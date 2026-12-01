@@ -1,17 +1,66 @@
 <% content_for :title, "Woods Map · gen #{@status['generation']}" %>
+<% type_counts = @status['counts'].select { |_, n| n.to_i.positive? }.sort_by { |_, n| -n.to_i } %>
 <div class="crumbs"><span><a href="<%= woods_map.root_path %>">woods</a> › <span class="bright">status</span></span></div>
-<div class="ident"><h1 class="t1">Status<span class="sub">gen <%= @status['generation'] %>, <%= short_sha(@status['git_sha']) %>, extracted <%= date_abbr(@status['extracted_at']) %></span></h1><div class="ctl"></div></div>
-<div class="pad4">
-  <dl class="det framed status-det">
-    <dt>generation</dt><dd><%= @status['generation'] %> of <%= @status['generations'].max %>, <%= @status['generations'].size %> retained (<%= @status['generations'].join(', ') %>)</dd>
-    <dt>pinned</dt><dd><%= render 'woods_map/status/pins', retention: @retention, retained: @status['generations'] %></dd>
-    <dt id="freshness">freshness</dt><dd><%= render 'woods_map/status/freshness', freshness: @freshness %></dd>
-    <dt>HEAD at extraction</dt><dd><%= short_sha(@status['git_sha']) %>, <%= @status['git_branch'].presence || 'unknown branch' %>, <%= date_abbr(@status['extracted_at']) %></dd>
-    <dt>extractors</dt><dd><%= @status['counts'].count { |_, n| n.to_i.positive? } %> types with units: <%= @status['counts'].select { |_, n| n.to_i.positive? }.sort_by { |_, n| -n.to_i }.map { |type, n| "#{type} #{n}" }.join(', ').presence || 'none' %></dd>
-    <dt>payload</dt><dd><%= @status['total_units'] %> units, read through PublishedIndex, generation pinned per request</dd>
-    <dt>extracted with</dt><dd>Woods <%= @status['woods_version'].presence || 'unknown' %>, Rails <%= @status['rails_version'].presence || 'unknown' %>, Ruby <%= @status['ruby_version'].presence || 'unknown' %></dd>
-    <dt>index build</dt><dd><%= @build_comparison.state %>; writer <%= @build_comparison.writer_version || 'unknown' %> <%= @build_comparison.writer_revision || 'revision not recorded' %>; reader <%= @build_comparison.reader_version %> <%= @reader_revision || (@build_comparison.writer_revision ? 'revision not recorded' : 'revision not compared') %></dd>
-    <dt>design</dt><dd><a href="<%= woods_map.guidelines_path %>">guidelines</a>, the component boards rendered from the engine's partials</dd>
-    <dt>host</dt><dd>Rails <%= Rails.version %>, Ruby <%= RUBY_VERSION %>, mounted at <%= woods_map.root_path.chomp('/') %>, <%= loopback_request? ? 'loopback' : 'remote' %>, <%= woods_map_config.token? ? 'token configured' : 'no token' %></dd>
-  </dl>
+<div class="ident"><h1 class="t1">Woods Map<span class="sub">gen <%= @status['generation'] %>, <%= short_sha(@status['git_sha']) %>, extracted <%= date_abbr(@status['extracted_at']) %></span></h1><div class="ctl"></div></div>
+<div class="pad4 home-shell">
+  <section class="home-hero" aria-label="Explore this codebase">
+    <p class="home-lead">Explore <%= @status['total_units'] %> indexed <%= 'unit'.pluralize(@status['total_units'].to_i) %> across <%= type_counts.size %> <%= 'type'.pluralize(type_counts.size) %> from generation <%= @status['generation'] %>.</p>
+    <form class="home-search" role="search" aria-label="Search the index" action="<%= woods_map.search_path %>" method="get">
+      <input class="filter home-search-input" type="search" name="q" placeholder="Search models, controllers, routes, tables, or code…" aria-label="Search units, files, routes, tables, or code" autocomplete="off">
+      <button class="btn primary" type="submit">Search</button>
+    </form>
+    <nav class="home-jumps" aria-label="Explore views">
+      <%= link_to 'Units', woods_map.units_path, class: 'btn' %>
+      <%= link_to 'Landscape', woods_map.landscape_path, class: 'btn' %>
+      <%= link_to 'Graph', woods_map.graph_path, class: 'btn' %>
+      <%= link_to 'ERD', woods_map.erd_path, class: 'btn' %>
+      <%= link_to 'Impact', woods_map.impact_path, class: 'btn' %>
+      <%= link_to 'History', woods_map.history_path, class: 'btn' %>
+      <%= link_to 'Trail', woods_map.trail_path, class: 'btn' %>
+    </nav>
+  </section>
+
+  <% if type_counts.any? || @hubs.any? %>
+    <div class="home-grid">
+      <% if type_counts.any? %>
+        <section class="home-card" aria-labelledby="home-types">
+          <header><h2 class="t3" id="home-types">Browse by type</h2></header>
+          <ul class="home-types">
+            <% type_counts.each do |type, count| %>
+              <li><%= link_to woods_map.units_path(type: type), class: 'home-type-link' do %><span><%= type.tr('_', ' ') %></span><span class="cnt"><%= count %></span><% end %></li>
+            <% end %>
+          </ul>
+        </section>
+      <% end %>
+      <% if @hubs.any? %>
+        <section class="home-card" aria-labelledby="home-hubs">
+          <header><h2 class="t3" id="home-hubs">Most connected hubs</h2></header>
+          <ul class="home-hubs">
+            <% @hubs.each do |hub| %>
+              <li>
+                <span class="home-hub-name"><%= link_to hub[:identifier], woods_map.unit_path(type: hub[:type], identifier: hub[:identifier]), class: 'id' %> <span class="mut"><%= hub[:type].tr('_', ' ') %></span></span>
+                <span class="home-hub-meta"><span class="cnt"><%= hub[:dependents] %> dep</span> · <%= link_to 'graph', woods_map.graph_path(centre: hub[:identifier], type: hub[:type], depth: 2) %></span>
+              </li>
+            <% end %>
+          </ul>
+        </section>
+      <% end %>
+    </div>
+  <% end %>
+
+  <section class="sec home-status" aria-labelledby="home-status-heading">
+    <header><h2 class="t2" id="home-status-heading">Index &amp; host status</h2></header>
+    <dl class="det framed status-det">
+      <dt>generation</dt><dd><%= @status['generation'] %> of <%= @status['generations'].max %>, <%= @status['generations'].size %> retained (<%= @status['generations'].join(', ') %>)</dd>
+      <dt>pinned</dt><dd><%= render 'woods_map/status/pins', retention: @retention, retained: @status['generations'] %></dd>
+      <dt id="freshness">freshness</dt><dd><%= render 'woods_map/status/freshness', freshness: @freshness %></dd>
+      <dt>HEAD at extraction</dt><dd><%= short_sha(@status['git_sha']) %>, <%= @status['git_branch'].presence || 'unknown branch' %>, <%= date_abbr(@status['extracted_at']) %></dd>
+      <dt>extractors</dt><dd><%= type_counts.size %> types with units: <%= type_counts.map { |type, n| "#{type} #{n}" }.join(', ').presence || 'none' %></dd>
+      <dt>payload</dt><dd><%= @status['total_units'] %> units, read through PublishedIndex, generation pinned per request</dd>
+      <dt>extracted with</dt><dd>Woods <%= @status['woods_version'].presence || 'unknown' %>, Rails <%= @status['rails_version'].presence || 'unknown' %>, Ruby <%= @status['ruby_version'].presence || 'unknown' %></dd>
+      <dt>index build</dt><dd><%= @build_comparison.state %>; writer <%= @build_comparison.writer_version || 'unknown' %> <%= @build_comparison.writer_revision || 'revision not recorded' %>; reader <%= @build_comparison.reader_version %> <%= @reader_revision || (@build_comparison.writer_revision ? 'revision not recorded' : 'revision not compared') %></dd>
+      <dt>design</dt><dd><a href="<%= woods_map.guidelines_path %>">guidelines</a>, the component boards rendered from the engine's partials</dd>
+      <dt>host</dt><dd>Rails <%= Rails.version %>, Ruby <%= RUBY_VERSION %>, mounted at <%= woods_map.root_path.chomp('/') %>, <%= loopback_request? ? 'loopback' : 'remote' %>, <%= woods_map_config.token? ? 'token configured' : 'no token' %></dd>
+    </dl>
+  </section>
 </div>

@@ -2,6 +2,25 @@
     the same shape as Woods' PR comment, rendered from the report's records;
     no Markdown is rendered or offered. Locals: rr (RangeReport), range_url. %>
 <% sample = 6 %>
+<% risks_summary = WoodsMap::ImpactRisks.new(rr.risks) %>
+<% risk_counts = risks_summary.counts_by_kind %>
+<div class="frame-facts gap-top">
+  <%= render 'woods_map/components/facts', tiles: [
+        { eyebrow: "Changed #{rr.changed.size}", rows: [
+            ['units', rr.changed.any? ? safe_join(rr.changed.first(3).map { |c| impact_identity(c, rr, generation: rr.generation_of_change(c), since: rr.from_generation) }, ', ') : empty_value],
+            ['tables / templates', "#{rr.tables.size} / #{rr.templates.size}"]
+          ] },
+        { eyebrow: "Affected #{rr.affected.size}", rows: [
+            ['direct (1 hop)', rr.affected.count { |a| a['distance'] == 1 }],
+            ['depth', rr.depth || empty_value]
+          ] },
+        { eyebrow: "Risks #{risks_summary.total}", rows: risk_counts.any? ? risk_counts.first(3).map { |kind, n| [kind, n] } : [['recorded', empty_value]] },
+        { eyebrow: "Tests #{rr.tests.size}", rows: [
+            ['coverage', rr.coverage['tests'] || 'not recorded'],
+            ['unknowns', link_to(rr.unknowns.size.to_s, range_url.call(lens: 'unknown'))]
+          ] }
+      ] %>
+</div>
 <section class="sec" aria-labelledby="ov-head">
   <header><h2 class="t2" id="ov-head">Change impact <%= count_tag(rr.complete? ? 'declared complete' : 'incomplete report') %><%= info_tip('Woods computed this report from two retained payloads (W-12). Counts are its records; a section Woods did not compute says so, and an empty section is not a conclusive zero.') %></h2></header>
   <% if !rr.complete? %><%= render 'woods_map/components/banner', severity: :mod, lead: "Incomplete: #{rr.unknowns.size} unknown #{'record'.pluralize(rr.unknowns.size)}.", text: 'Read every count beside coverage and the Unknown tab.' %><% end %>

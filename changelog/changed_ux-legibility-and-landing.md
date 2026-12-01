@@ -1,0 +1,3 @@
+- Use Inter as the default reading typeface for UI prose while reserving Fira Code for code, identifiers, paths, counts, numbers and file trees, with calmer table link hierarchy and bounded prose line width.
+- Upgrade `/woods` into a codebase entry page with direct search, view jumps, clickable unit-type counts and top connected hubs above the index and host status details.
+- Surface changed method names (linked to `#L<line>` with `?since=`) on the Impact Changed tab using published `metadata.methods` extents, and add a Key signals summary strip (including risk breakdown by kind) at the top of Impact Overview.

@@ -23,14 +23,25 @@
     <% offset = (changed_page.number - 1) * changed_page.size %>
     <% rows = changed_page.records.each_with_index.map do |c, i| %>
       <% reached = rr.reached_from(c) %>
+      <% methods = rr.changed_methods(c) %>
+      <% method_links = methods.map do |m|
+           label = m.candidate ? "#{m.label} (#{m.candidate})" : m.label
+           if m.line
+             link_to(label, woods_map.unit_path(type: c['type'], identifier: c['identifier'], since: (rr.from_generation ? "gen:#{rr.from_generation}" : nil), anchor: "L#{m.line}"), class: 'id')
+           else
+             tag.span(label, class: 'id')
+           end
+         end %>
       <% detail = tag.dl(safe_join([
+           (safe_join([tag.dt("changed methods #{methods.size}"), tag.dd(safe_join(method_links, ', '), class: 'p')]) if methods.any?),
            tag.dt('metadata keys'), tag.dd(Array(c['metadata_keys']).join(', ').presence || 'none moved'),
            tag.dt('source sizes'), tag.dd(safe_join([size.call(c.dig('diff_stats', 'source_before')), ' → ', size.call(c.dig('diff_stats', 'source_after'))])),
            tag.dt('diff'), tag.dd(changed_diff(c, rr, range_url)),
            tag.dt("reaches #{reached.size}"), tag.dd(reached.any? ? safe_join(reached.first(12).map { |a| safe_join([impact_identity(a, rr), ' ', tag.span("#{a['distance']} #{'hop'.pluralize(a['distance'].to_i)}", class: 'mut')]) }, ', ') : 'no witness path recorded', class: 'p')
-         ]), class: 'det') %>
+         ].compact), class: 'det') %>
+      <% unit_cell = methods.any? ? safe_join([impact_identity(c, rr, generation: rr.generation_of_change(c), since: rr.from_generation), tag.span(" · #{methods.first(3).map(&:label).join(', ')}#{" +#{methods.size - 3}" if methods.size > 3}", class: 'mut')]) : impact_identity(c, rr, generation: rr.generation_of_change(c), since: rr.from_generation) %>
       <% { tip: identity_tip(c['identifier'], c['type']), id: "changed-#{offset + i + 1}", current: rr.focused?(c), open: rr.focused?(c), classes: (rr.focused?(c) ? 'focus' : nil), detail: detail,
-           cells: [impact_identity(c, rr, generation: rr.generation_of_change(c), since: rr.from_generation), c['type'].to_s.tr('_', ' '), c['status'].to_s, Array(c['facets']).join(', ').presence || empty_value, Array(c['categories']).join(', ').presence || empty_value, lines.call(c), "gen #{rr.generation_of_change(c)}"] } %>
+           cells: [unit_cell, c['type'].to_s.tr('_', ' '), c['status'].to_s, Array(c['facets']).join(', ').presence || empty_value, Array(c['categories']).join(', ').presence || empty_value, lines.call(c), "gen #{rr.generation_of_change(c)}"] } %>
     <% end %>
     <%= render 'woods_map/components/table', label: 'Changed units', min_width: '860px', grouped: true,
                columns: [{ label: 'unit', cell_class: 'id' }, { label: 'type', width: '130px', cell_class: 'nw mut' }, { label: 'status', width: '100px', cell_class: 'nw' }, { label: 'facets moved', width: '190px' }, { label: 'categories', width: '160px' }, { label: 'lines', width: '90px', cell_class: 'num nw' }, { label: 'payload', width: '90px', cell_class: 'nw mut' }],

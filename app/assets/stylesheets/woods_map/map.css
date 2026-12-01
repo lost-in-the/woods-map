@@ -525,3 +525,50 @@ html.no-js .wm .amb-pop[hidden]{display:block}
   .wm .body{margin-inline:var(--s3)}
   .wm .main .sec{margin-inline:var(--s3)}
 }
+
+/* ===== UX & legibility pass (separate review branch) =====
+   1. Inter is the default reading face for UI prose; Fira Code stays for code,
+      identifiers, paths, counts, numbers, SHAs, keyboard shortcuts and file trees.
+   2. Tables and dense lists use calmer --bright/--text link hierarchy, keeping
+      cobalt --link for inline prose links and hover/focus states (CVD always underlined).
+   3. Landing page (/woods) provides search, type browsing and connected hubs above status. */
+.wm{font-family:var(--ff-ui);line-height:1.55}
+.wm .id,.wm .mono,.wm code,.wm kbd,.wm .sub,.wm .cnt,.wm .kbd,.wm .tbl td.id,.wm .tbl td.num,
+.wm .bar-fresh,.wm .codeview,.wm .cv,.wm .difft,.wm .path,.wm .tree,.wm .pick-units .f,
+.wm .facts .val .id,.wm .st .ln{font-family:var(--ff-data)}
+.wm .t1{letter-spacing:-0.015em;line-height:1.15}
+.wm .t1 .sub{font-size:var(--fs-13);font-weight:400}
+.wm .t2{letter-spacing:-0.01em}
+.wm .sec > p,.wm .empty-state p,.wm .banner .txt,.wm .cap{max-width:72ch;line-height:1.6}
+.wm .facts dt{color:var(--mut)}
+.wm .facts dd{line-height:1.55}
+/* Calmer table links: names read cleanly in --bright/--text and lift to --link on hover/focus. */
+.wm:not([data-cvd="on"]) .tbl tbody td a{color:var(--text)}
+.wm:not([data-cvd="on"]) .tbl tbody td.id a{color:var(--bright);font-weight:600}
+.wm:not([data-cvd="on"]) .tbl tbody td a:hover,
+.wm:not([data-cvd="on"]) .tbl tbody td a:focus-visible{color:var(--link);text-decoration:underline;text-underline-offset:3px}
+/* Clear focus ring on disclosure toggles and interactive summaries. */
+.wm summary:focus-visible{outline:2px solid var(--select);outline-offset:2px;border-radius:var(--r-chip)}
+/* Landing page (/woods): Explore hero, type browse grid and top hubs above status details. */
+.wm .home-shell{display:flex;flex-direction:column;gap:var(--s6);max-width:1160px}
+.wm .home-hero{display:flex;flex-direction:column;gap:var(--s4);padding:var(--s5);border:1px solid var(--rule2);border-radius:var(--r-ctl);background:var(--panel)}
+.wm .home-lead{font-size:var(--fs-15);color:var(--bright);line-height:1.45;max-width:64ch}
+.wm .home-search{display:flex;gap:var(--s3);align-items:center;flex-wrap:wrap}
+.wm .home-search-input{box-sizing:border-box;flex:1 1 280px;min-width:0;max-width:520px;height:34px;margin:0;padding:0 var(--s4);border:1px solid var(--rule2);border-radius:var(--r-ctl);background:var(--bg);color:var(--bright);font-family:var(--ff-ui);font-size:var(--fs-13)}
+.wm .home-jumps{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.wm .home-jumps .btn{text-decoration:none}
+.wm .home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s5);align-items:start}
+.wm .home-card{padding:var(--s4) var(--s5);border:1px solid var(--rule);border-radius:var(--r-ctl);background:var(--panel);min-width:0}
+.wm .home-card header{margin-bottom:var(--s3);padding-bottom:var(--s2);border-bottom:1px solid var(--rule)}
+.wm .home-types{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:var(--s2)}
+.wm .home-type-link{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);padding:var(--s2) var(--s3);border:1px solid var(--rule);border-radius:var(--r-ctl);background:var(--ground2);color:var(--text);text-decoration:none;font-size:var(--fs-12)}
+.wm .home-type-link:hover{border-color:var(--select);background:var(--hover);color:var(--bright);text-decoration:none}
+.wm .home-hubs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.wm .home-hubs li{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3);padding:var(--s2) 0;border-bottom:1px solid var(--rule);min-width:0}
+.wm .home-hubs li:last-child{border-bottom:0}
+.wm .home-hub-name{min-width:0;overflow-wrap:anywhere}
+.wm .home-hub-name a{color:var(--bright);font-weight:600}
+.wm .home-hub-name a:hover{color:var(--link)}
+.wm .home-hub-meta{flex:none;white-space:nowrap;font-size:var(--fs-12);color:var(--mut)}
+.wm .home-status{margin-top:0}
+@container wm (max-width:799px){ .wm .home-grid{grid-template-columns:1fr} }
