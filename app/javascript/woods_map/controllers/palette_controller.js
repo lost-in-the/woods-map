@@ -94,7 +94,26 @@ export default class extends Controller {
   move(delta) {
     if (this.hits.length === 0) return
     this.selected = (this.selected + delta + this.hits.length) % this.hits.length
-    this.render()
+    const options = this.panelTarget.querySelectorAll('[role="option"]')
+    if (options.length === this.hits.length) {
+      options.forEach((opt, i) => opt.setAttribute("aria-selected", String(i === this.selected)))
+      const active = options[this.selected]
+      if (active) {
+        this.inputTarget.setAttribute("aria-activedescendant", active.id)
+        this.revealOption(active)
+      }
+    } else {
+      this.render()
+    }
+  }
+
+  revealOption(option) {
+    const scroller = this.panelTarget
+    if (!scroller || scroller.scrollHeight <= scroller.clientHeight) return
+    const top = option.offsetTop
+    const bottom = top + option.offsetHeight
+    if (top < scroller.scrollTop) scroller.scrollTop = top
+    else if (bottom > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = bottom - scroller.clientHeight
   }
 
   query() {

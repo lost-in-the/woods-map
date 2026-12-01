@@ -590,11 +590,18 @@ export default class extends Controller {
     const key = this.positionsKey()
     try { if (key) window.localStorage.removeItem(key) } catch (_error) { /* storage is a convenience */ }
     delete this.element.dataset.graphPositions
-    if (this.hasResetLayoutTarget) this.resetLayoutTarget.hidden = true
+    if (this.hasResetLayoutTarget) {
+      if (document.activeElement === this.resetLayoutTarget) {
+        const fallbackFocus = this.panelTarget.querySelector(".dia-zoom button") || this.canvasTarget
+        fallbackFocus?.focus({ preventScroll: true })
+      }
+      this.resetLayoutTarget.hidden = true
+    }
     if (!this.cy) return
     const positions = this.butterflyPositions
     this.cy.nodes().positions((node) => ({ ...positions.get(node.id()) }))
     this.fit()
+    if (this.hasStatusTarget) this.statusTarget.textContent = "Layout reset to automatic positions."
   }
 
   // Blast radius tint (E-9): units a change to this one reaches, from the

@@ -25,6 +25,7 @@ export default class extends Controller {
         // Fall through to execCommand fallback (e.g. non-HTTPS Tailscale/LAN origin).
       }
     }
+    const prior = document.activeElement
     const area = document.createElement("textarea")
     area.value = value
     area.setAttribute("readonly", "")
@@ -38,7 +39,11 @@ export default class extends Controller {
     try {
       copied = document.execCommand("copy")
     } finally {
+      const hadFocus = document.activeElement === area
       area.remove()
+      if (hadFocus && prior && prior.isConnected && typeof prior.focus === "function") {
+        prior.focus({ preventScroll: true })
+      }
     }
     if (!copied) throw new Error("execCommand copy failed")
   }

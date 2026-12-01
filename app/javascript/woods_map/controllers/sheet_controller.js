@@ -58,10 +58,17 @@ export default class extends Controller {
       this.asideTarget.hidden = !this.borrowed.some(({ nav }) => nav.classList.contains("rail"))
     }
     this.overlayTarget.hidden = false
+    this.setBackgroundInert(true)
     if (this.hasScrollTarget) this.scrollTarget.scrollTop = 0
     this.opener?.setAttribute("aria-expanded", "true")
     if (this.hasCloseTarget) this.closeTarget.focus()
     this.loadTree()
+  }
+
+  setBackgroundInert(state) {
+    this.element.querySelectorAll(":scope > .skip-link, :scope > .app-shell, :scope > .bottom-nav").forEach((el) => {
+      if (el !== this.overlayTarget && !el.contains(this.overlayTarget)) el.inert = state
+    })
   }
 
   // The tree arrives once per page; the browser keeps the response per
@@ -93,6 +100,7 @@ export default class extends Controller {
     for (const { nav, parent, next } of this.borrowed.reverse()) parent.insertBefore(nav, next)
     this.borrowed = []
     if (this.hasAsideTarget) this.asideTarget.hidden = true
+    this.setBackgroundInert(false)
     this.overlayTarget.hidden = true
     this.opener?.setAttribute("aria-expanded", "false")
     this.opener?.focus()

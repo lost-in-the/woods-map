@@ -1060,7 +1060,7 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .ws-title{display:flex;flex:1 1 320px;flex-direction:column;gap:2px;min-width:0}
 .wm .ws-head .t1{margin:0;color:var(--bright);font-size:20px;line-height:28px;font-weight:600;overflow-wrap:anywhere}
 .wm .facts-line{margin:0;overflow:hidden;color:var(--mut);font-family:var(--ff-data);font-size:var(--fs-12);line-height:20px;white-space:nowrap;text-overflow:ellipsis}
-.wm .facts-line a{color:var(--mut);text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px}
+.wm .facts-line a{color:var(--mut);text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,currentColor 70%,transparent);text-underline-offset:3px}
 .wm .facts-line a:hover{color:var(--bright);text-decoration-thickness:2px;text-decoration-color:currentColor}
 .wm .facts-line .sep,.wm .facts-line .path{color:var(--dim)}
 .wm .facts-line .copy-path{color:var(--dim);text-decoration:none}
@@ -1139,6 +1139,7 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .units-table thead th:first-child{width:38%}
 .wm .units-table thead th{position:static}
 .wm .units-table tr.grp-head th{position:sticky;top:var(--bar-h,44px);z-index:1;padding:var(--s3) var(--s5) var(--s2);background:var(--canvas);border-bottom:1px solid var(--rule);color:var(--bright);font-family:var(--ff-ui);font-size:var(--fs-13);letter-spacing:0;text-transform:none;white-space:normal}
+.wm .units-table tr.grp-head .grp-name{font-weight:600}
 .wm .units-table tr.grp-head .cnt{margin-left:var(--s1);color:var(--mut);font-family:var(--ff-data);font-weight:400}
 .wm .units-table tr.grp-head .cap{margin-left:var(--s3);color:var(--mut);font-weight:400}
 .wm .units-table td{padding-inline:var(--s5)}
@@ -1564,13 +1565,15 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 
 /* ── Live-review pass 3: tab/seg hover & focus, diagram toolbar buttons, canvas pan cursor, copy feedback, timeline UX ── */
 
-/* Tabs & segmented controls: clear hover lift and unclipped inset focus rings. */
+/* Tabs & segmented controls: clear hover lift and unclipped inset focus rings (3px in HC). */
+.wm{--focus-w:2px}
+.wm[data-theme=hc]{--focus-w:3px}
 .wm .tab{transition:background-color 120ms var(--ease-expo),color 120ms var(--ease-expo)}
 .wm .tab:hover:not([aria-current]):not([aria-selected=true]){background:var(--hover);color:var(--bright)}
-.wm .tab:focus-visible{outline:2px solid var(--select);outline-offset:-2px;background:var(--hover);color:var(--bright)}
+.wm .tab:focus-visible{outline:var(--focus-w) solid var(--select);outline-offset:calc(-1 * var(--focus-w));background:var(--hover);color:var(--bright)}
 .wm .seg a,.wm .seg button{transition:background-color 120ms var(--ease-expo),color 120ms var(--ease-expo)}
 .wm .seg a:hover:not([aria-current]),.wm .seg button:hover:not([aria-pressed=true]){background:var(--hover);color:var(--bright)}
-.wm .seg a:focus-visible,.wm .seg button:focus-visible{position:relative;z-index:1;outline:2px solid var(--select);outline-offset:-2px;background:var(--select-tint);color:var(--bright)}
+.wm .seg a:focus-visible,.wm .seg button:focus-visible{position:relative;z-index:1;outline:var(--focus-w) solid var(--select);outline-offset:calc(-1 * var(--focus-w));background:var(--select-tint);color:var(--bright)}
 
 /* Diagram header toolbar: distinct clickable buttons and proper-sized zoom controls. */
 .wm .dia .dh{flex-wrap:wrap;gap:var(--s3);row-gap:var(--s2)}
@@ -1579,16 +1582,44 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .copy-staging{position:fixed;top:0;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none}
 .wm .dia .dh .tools .tool{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:26px;box-sizing:border-box;padding:0 var(--s2);border:1px solid var(--rule);border-radius:var(--r-ctl);background:var(--canvas);color:var(--text);font-family:var(--ff-ui);font-size:var(--fs-12);line-height:1;text-decoration:none;cursor:pointer;transition:background-color 120ms var(--ease-expo),border-color 120ms var(--ease-expo),color 120ms var(--ease-expo)}
 .wm .dia .dh .tools .tool:hover{border-color:var(--control);background:var(--hover);color:var(--bright);text-decoration:none}
-.wm .dia .dh .tools .tool:focus-visible{outline:2px solid var(--select);outline-offset:1px;border-color:var(--select);color:var(--bright)}
+.wm .dia .dh .tools .tool:focus-visible{outline:var(--focus-w) solid var(--select);outline-offset:1px;border-color:var(--select);color:var(--bright)}
+@container wm (max-width:639px){
+  .wm .dia .dh .tools{margin-left:0;flex:1 1 100%;flex-shrink:1;min-width:0}
+  .wm .dia .dh .tools .tool{min-height:36px}
+}
+@media (pointer:coarse){
+  .wm .dia-zoom button,.wm .gcanvas-hud .hud-reset{min-height:44px;min-width:44px}
+}
 .wm .dia .dh .tools .tool[aria-pressed=true]{border-color:var(--select);background:var(--select-tint);color:var(--bright);font-weight:600}
 .wm .dia .dh .tools .tool[hidden]{display:none}
 .wm .dia .dh .tools .tool[data-copied]{border-color:var(--fresh);color:var(--fresh)}
 .wm .dia .dh .tools .tool[data-copy-error]{border-color:var(--risk);color:var(--risk)}
 .wm .tool[data-copy-error]{color:var(--risk)}
-.wm .dia-zoom{display:inline-flex;align-items:stretch;border-color:var(--rule);border-radius:var(--r-ctl)}
-.wm .dia-zoom button{height:26px;min-width:28px;padding:0 var(--s2);background:var(--canvas);color:var(--text);font-family:var(--ff-ui);font-size:var(--fs-12);font-weight:500;border-right-color:var(--rule)}
-.wm .dia-zoom button:hover{background:var(--hover);color:var(--bright)}
+.wm .dia-zoom{display:inline-flex;align-items:stretch;border:0;border-radius:0;background:transparent;box-shadow:none}
+.wm .dia-zoom button{height:28px;min-width:30px;padding:0 var(--s2);background:var(--surface);color:var(--text);font-family:var(--ff-ui);font-size:var(--fs-12);font-weight:500;border-right:1px solid var(--rule)}
+.wm .dia-zoom button:last-child{border-right:0}
+.wm .dia-zoom button:hover,.wm .dia-zoom button.is-sim-hover{background:var(--hover);color:var(--bright)}
+.wm .dia-zoom button:focus-visible,.wm .dia-zoom button.is-sim-focus{position:relative;z-index:1;outline:2px solid var(--select);outline-offset:-2px;background:var(--select-tint);color:var(--bright)}
+.wm .gcanvas-stage{position:relative}
+.wm .gcanvas-hud{position:absolute;left:0;bottom:0;z-index:3;display:inline-flex;align-items:stretch;border-top:1px solid var(--rule);border-right:1px solid var(--rule);border-top-right-radius:var(--r-ctl);background:var(--surface);overflow:hidden;pointer-events:auto}
+.wm .gcanvas-hud .hud-reset{display:inline-flex;align-items:center;height:28px;box-sizing:border-box;padding:0 var(--s3);border:0;border-left:1px solid var(--rule);border-radius:0;background:var(--surface);color:var(--text);font-family:var(--ff-ui);font-size:var(--fs-12);text-decoration:none;box-shadow:none;cursor:pointer}
+.wm .gcanvas-hud .hud-reset:hover{background:var(--hover);color:var(--bright)}
+.wm .gcanvas-hud .hud-reset:focus-visible{position:relative;z-index:1;outline:2px solid var(--select);outline-offset:-2px;background:var(--select-tint);color:var(--bright)}
+.wm .gcanvas-hud .hud-reset[hidden]{display:none}
+.wm .comp-card .dia-zoom{border:1px solid var(--rule);border-radius:var(--r-ctl)}
 .wm #graph-flowchart:not([hidden]){margin-top:var(--s3)}
+
+/* Simulated interaction states on /woods/guidelines so automated audits and humans can inspect every state statically. */
+.wm .tab.is-sim-hover{background:var(--hover);color:var(--bright)}
+.wm .tab.is-sim-focus{outline:2px solid var(--select);outline-offset:-2px;background:var(--hover);color:var(--bright)}
+.wm .seg a.is-sim-hover,.wm .seg button.is-sim-hover{background:var(--hover);color:var(--bright)}
+.wm .seg a.is-sim-focus,.wm .seg button.is-sim-focus{position:relative;z-index:1;outline:2px solid var(--select);outline-offset:-2px;background:var(--select-tint);color:var(--bright)}
+.wm .btn.is-sim-hover{border-color:var(--mut);background:var(--raised);color:var(--bright)}
+.wm .btn.is-sim-focus{outline:2px solid var(--select);outline-offset:2px}
+.wm .dia-tools-sample{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}
+.wm .dia-tools-sample .tool{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:26px;box-sizing:border-box;padding:0 var(--s2);border:1px solid var(--rule);border-radius:var(--r-ctl);background:var(--canvas);color:var(--text);font-family:var(--ff-ui);font-size:var(--fs-12);line-height:1;text-decoration:none}
+.wm .dia-tools-sample .tool[aria-pressed=true]{border-color:var(--select);background:var(--select-tint);color:var(--bright);font-weight:600}
+.wm .dia-tools-sample .tool[data-copied]{border-color:var(--fresh);color:var(--fresh)}
 
 /* Graph canvas pan/drag affordance. */
 .wm .gcanvas{cursor:grab}

@@ -66,6 +66,61 @@
     </article>
   </div>
 
+  <h3 class="t3 h-next" id="comp-states">Interactive states</h3>
+  <div class="comp-grid state-matrix">
+    <article class="comp-card">
+      <header><h4 class="t3">Page tabs</h4><span class="cnt">default · hover · focus · active</span></header>
+      <div class="tabs" role="group" aria-label="Simulated tab states">
+        <a class="tab" href="#comp-states">Default</a>
+        <a class="tab is-sim-hover" href="#comp-states">Hover</a>
+        <a class="tab is-sim-focus" href="#comp-states">Focus</a>
+        <a class="tab" href="#comp-states" aria-current="page">Current <span class="cnt">16</span></a>
+      </div>
+      <p class="cap">Unselected tabs lift to <code>--hover</code> and <code>--bright</code> on hover; keyboard focus draws an inset 2px <code>--select</code> ring; the current tab keeps a 2px bottom indicator.</p>
+    </article>
+
+    <article class="comp-card">
+      <header><h4 class="t3">Segmented switches</h4><span class="cnt">inset focus ring</span></header>
+      <div class="comp-row">
+        <span class="seg" role="group" aria-label="Simulated switch states">
+          <a href="#comp-states" aria-current="true">Both</a>
+          <a href="#comp-states" class="is-sim-hover">Used by (hover)</a>
+          <a href="#comp-states" class="is-sim-focus">Uses (focus)</a>
+        </span>
+      </div>
+      <p class="cap">Inset <code>-2px</code> focus outlines stay visible inside rounded <code>overflow: hidden</code> groups so keyboard navigation never clips.</p>
+    </article>
+
+    <article class="comp-card">
+      <header><h4 class="t3">Action buttons</h4><span class="cnt">hover · focus · pressed · disabled</span></header>
+      <div class="comp-row">
+        <button class="btn" type="button">Default</button>
+        <button class="btn is-sim-hover" type="button">Hover</button>
+        <button class="btn is-sim-focus" type="button">Focus</button>
+        <button class="btn" type="button" aria-pressed="true">Pressed</button>
+        <button class="btn" type="button" disabled>Disabled</button>
+      </div>
+      <p class="cap">Hover raises to <code>--raised</code>; focus draws a 2px <code>--select</code> ring; disabled keeps its shape with a dashed border.</p>
+    </article>
+
+    <article class="comp-card">
+      <header><h4 class="t3">Canvas HUD &amp; diagram tools</h4><span class="cnt">corner zoom · toggle · copy</span></header>
+      <div class="comp-row">
+        <span class="seg dia-zoom" role="group" aria-label="Simulated canvas zoom">
+          <button type="button" aria-label="Zoom out">−</button>
+          <button type="button" class="is-sim-hover">Fit</button>
+          <button type="button" class="is-sim-focus" aria-label="Zoom in">+</button>
+        </span>
+        <span class="dia-tools-sample">
+          <button class="tool" type="button">Mermaid view</button>
+          <button class="tool" type="button" aria-pressed="true">Mermaid view</button>
+          <button class="tool" type="button" data-copied="true">✓ Copied</button>
+        </span>
+      </div>
+      <p class="cap">Canvas zoom (<code>− | Fit | +</code>) and <code>Reset layout</code> dock flush into the lower-left corner of the graph canvas with a flat hairline border to keep the panel header uncluttered.</p>
+    </article>
+  </div>
+
   <h3 class="t3 h-next" id="comp-alerts">Alert &amp; finding rows</h3>
   <ul class="alert-list" aria-label="Sample finding rows">
     <li class="alert-row is-risk" aria-selected="true">
