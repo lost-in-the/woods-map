@@ -1718,3 +1718,10 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .lanes-table-fold{margin-top:var(--s3)}
 .wm .lanes-table-fold > summary{cursor:pointer;color:var(--link);font-size:var(--fs-12);width:max-content;margin-bottom:var(--s2)}
 .wm .lanes-table-fold > summary:focus-visible{outline:var(--focus-w) solid var(--select);outline-offset:2px}
+
+/* Sidebar rail: remove empty bullet-gutter indent on unkeyed lists and render static notes as calm prose instead of clickable nav rows. */
+.wm .rail ol.rail-plain li{display:block;padding:var(--s2) var(--s5)}
+.wm .rail ul.rail-notes{list-style:none;margin:0;padding:var(--s1) var(--s5) var(--s3);display:grid;gap:var(--s2)}
+.wm .rail ul.rail-notes li{display:block;padding:0;color:var(--mut);font-family:var(--ff-ui);font-size:var(--fs-12);line-height:1.45}
+.wm .rail ul.rail-notes li:hover{background:none;outline:0}
+.wm .rail ul.rail-notes li a{color:var(--link)}

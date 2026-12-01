@@ -15,7 +15,7 @@
 <% transitions = @state_machines.flat_map { |machine| machine.transitions.map { |t| [machine, t] } } %>
 <% limits = lifecycle_callback_limits(@lifecycle) + [{ key: '·', text: 'Woods does not analyse proc callbacks.' }, (@lifecycle.views.include?('dynamic') ? { key: '·', text: 'which process saves the model is not in the index', own: layer_chip('Container flow') } : { key: '·', text: 'no Container flow view: it needs container attribution', own: layer_chip('metadata.container') }), { key: '·', text: 'nothing here proves a path ran', own: layer_chip('static') }] %>
 <div class="body" data-controller="trail" data-trail-url-value="<%= trail_url %>" data-trail-title-value="<%= @page.identifier %>">
-  <%= render 'woods_map/components/rail', heading: 'Lifecycle, as Rails runs it', groups: [
+  <%= render 'woods_map/components/rail', heading: 'Lifecycle', groups: [
         { label: 'events', count: 'steps', items: chains.map { |event, list| { key: '·', text: link_to(event, here.call(event: event)), own: "#{list.size} #{'step'.pluralize(list.size)}#{list.any?(&:async?) ? ', async' : ''}", current: event == @event } } },
         ({ label: 'transitions', count: 'state machine', items: transitions.map { |_, t| { key: '·', text: t.event || 'transition', own: "#{t.from} → #{t.to}#{", guard #{t.guard}" if t.guard}" } } } if transitions.any?),
         { label: 'limits', count: limits.size, items: limits }
