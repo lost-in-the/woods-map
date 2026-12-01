@@ -2,8 +2,8 @@
 <% content_for :banner, render('woods_map/shared/freshness', freshness: @freshness) %>
 <%= render 'woods_map/shared/crumbs', crumbs: [['trail', nil]], trail: tag.span('', data: { trail_target: 'list' }) %>
 <%= render 'woods_map/shared/ident', title: 'Trail', subtitle: "a lifecycle across async hops, gen #{@repository.generation_number}" %>
-<div class="body" data-controller="trail" data-trail-url-value="<%= trail_url %>" data-trail-title-value="Trail">
-  <div class="main inset">
+<div class="body chooser-body" data-controller="trail" data-trail-url-value="<%= trail_url %>" data-trail-title-value="Trail">
+  <div class="main">
     <% missing = @board.entry && !@repository.graph_node(@board.entry_unit) %>
     <%= render 'woods_map/components/empty_state',
           title: missing ? "No unit named #{@board.entry_unit} in gen #{@repository.generation_number}" : (@board.rejected_entry ? "#{@board.rejected_entry} is not a flow entry" : 'Choose an entry'),
@@ -12,8 +12,10 @@
       <header><h2 class="t2" id="trail-entry">Entry</h2></header>
       <form class="trail-form" method="get" action="<%= woods_map.trail_path %>">
         <label for="trail-entry-field">entry</label>
-        <input id="trail-entry-field" type="text" name="entry" value="<%= @board.entry || @board.rejected_entry %>" placeholder="NotifySubscribersJob#perform" spellcheck="false" autocomplete="off">
-        <button class="btn primary" type="submit">Follow</button>
+        <div class="input-group">
+          <input id="trail-entry-field" type="text" name="entry" value="<%= @board.entry || @board.rejected_entry %>" placeholder="NotifySubscribersJob#perform" spellcheck="false" autocomplete="off">
+          <button class="btn outline" type="submit">Follow</button>
+        </div>
         <p class="cap">A job's <code>Job#perform</code>, a mailer action <code>Mailer#action</code>, a controller action <code>Controller#action</code>, or a model event: <code>Post@create</code>, <code>Post@update</code>, <code>Post@destroy</code>, <code>Post@after_commit(create)</code>.</p>
       </form>
     </section>

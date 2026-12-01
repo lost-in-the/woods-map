@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
-# Guards every Ghostly Pigeon / Coop at Night / High Contrast (AAA) / Daylight
+# Guards every Night Violet / Coop at Night / High Contrast (AAA) / Daylight
 # palette and its colour-vision safe overlay in map.css against WCAG 2.1
 # contrast regressions (AA >= 4.5, AAA >= 7.0, UI controls >= 3.0).
 RSpec.describe WoodsMap::Assets do
   let(:map_css) { File.read(File.expand_path('../../app/assets/stylesheets/woods_map/map.css', __dir__)) }
   let(:roles) { %w[bright text mut select link mod hot risk fresh] }
-  let(:surfaces) { %w[panel bg ground2 hover raised field] }
+  let(:surfaces) { %w[page panel bg ground2 hover raised field] }
 
   def parse_block(selector)
     body = map_css[/^#{Regexp.escape(selector)}\{\n(.*?)^\}/m, 1]
@@ -51,11 +51,11 @@ RSpec.describe WoodsMap::Assets do
   end
 
   [
-    ['Ghostly Violet (default)', '.wm', nil, 4.5],
+    ['Night Violet (default)', '.wm', nil, 4.5],
     ['Coop at Night', '.wm[data-theme=coop]', nil, 4.5],
     ['High Contrast Dark (AAA)', '.wm[data-theme=hc]', nil, 7.0],
     ['Daylight', '.wm[data-theme=light]', nil, 4.5],
-    ['Ghostly Violet + CVD', '.wm', '.wm[data-cvd=on]', 4.5],
+    ['Night Violet + CVD', '.wm', '.wm[data-cvd=on]', 4.5],
     ['Coop at Night + CVD', '.wm[data-theme=coop]', '.wm[data-theme=coop][data-cvd=on]', 4.5],
     ['High Contrast Dark + CVD (AAA)', '.wm[data-theme=hc]', '.wm[data-theme=hc][data-cvd=on]', 7.0],
     ['Daylight + CVD', '.wm[data-theme=light]', '.wm[data-theme=light][data-cvd=on]', 4.5]

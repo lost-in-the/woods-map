@@ -79,8 +79,10 @@
       <form class="trail-form" method="get" action="<%= woods_map.trail_path %>">
         <% board.to_query.each do |name, value| %><% Array(value).each do |v| %><input type="hidden" name="<%= name == 'pin' ? 'pin[]' : name %>" value="<%= v %>"><% end %><% end %>
         <label for="trail-pin-field">pin</label>
-        <input id="trail-pin-field" type="text" name="pin[]" placeholder="mailer:MailingListMailer" spellcheck="false" autocomplete="off">
-        <button class="btn" type="submit">Pin</button>
+        <div class="input-group">
+          <input id="trail-pin-field" type="text" name="pin[]" placeholder="mailer:MailingListMailer" spellcheck="false" autocomplete="off">
+          <button class="btn outline" type="submit">Pin</button>
+        </div>
       </form>
       <% if board.pins.any? %>
         <%= render 'woods_map/components/table', label: 'Pins', min_width: '860px', columns: [{ label: 'unit', width: '22%', cell_class: 'id' }, { label: 'type', width: '120px' }, { label: 'flags', width: '22%' }, { label: 'note' }, { label: 'pin', width: '70px' }],

@@ -1,43 +1,50 @@
 <% content_for :title, "Woods Map · gen #{@status['generation']}" %>
 <% type_counts = @status['counts'].select { |_, n| n.to_i.positive? }.sort_by { |_, n| -n.to_i } %>
 <div class="crumbs"><span><a href="<%= woods_map.root_path %>">woods</a> › <span class="bright">status</span></span></div>
-<div class="ident"><h1 class="t1">Woods Map<span class="sub">gen <%= @status['generation'] %>, <%= short_sha(@status['git_sha']) %>, extracted <%= date_abbr(@status['extracted_at']) %></span></h1><div class="ctl"></div></div>
 <div class="pad4 home-shell">
-  <section class="home-hero" aria-label="Explore this codebase">
-    <p class="home-lead">Explore <%= @status['total_units'] %> indexed <%= 'unit'.pluralize(@status['total_units'].to_i) %> across <%= type_counts.size %> <%= 'type'.pluralize(type_counts.size) %> from generation <%= @status['generation'] %>.</p>
-    <form class="home-search" role="search" aria-label="Search the index" action="<%= woods_map.search_path %>" method="get">
-      <input class="filter home-search-input" type="search" name="q" placeholder="Search models, controllers, routes, tables, or code…" aria-label="Search units, files, routes, tables, or code" autocomplete="off">
-      <button class="btn primary" type="submit">Search</button>
-    </form>
-  </section>
+  <header class="home-head">
+    <h1 class="t1">Woods Map<span class="sub">gen <%= @status['generation'] %>, <%= short_sha(@status['git_sha']) %>, extracted <%= date_abbr(@status['extracted_at']) %></span></h1>
+  </header>
 
-  <% if type_counts.any? || @hubs.any? %>
-    <div class="home-grid">
-      <% if type_counts.any? %>
-        <section class="home-card" aria-labelledby="home-types">
-          <header><h2 class="t3" id="home-types">Browse by type</h2></header>
-          <ul class="home-types">
-            <% type_counts.each do |type, count| %>
-              <li><%= link_to woods_map.units_path(type: type), class: 'home-type-link' do %><span><%= type.tr('_', ' ') %></span><span class="cnt"><%= count %></span><% end %></li>
-            <% end %>
-          </ul>
-        </section>
-      <% end %>
-      <% if @hubs.any? %>
-        <section class="home-card" aria-labelledby="home-hubs">
-          <header><h2 class="t3" id="home-hubs">Most connected hubs</h2></header>
-          <ul class="home-hubs">
-            <% @hubs.each do |hub| %>
-              <li>
-                <span class="home-hub-name"><%= link_to hub[:identifier], woods_map.unit_path(type: hub[:type], identifier: hub[:identifier]), class: 'id' %> <span class="mut"><%= hub[:type].tr('_', ' ') %></span></span>
-                <span class="home-hub-meta"><span class="cnt"><%= hub[:dependents] %> dep</span> · <%= link_to 'graph', woods_map.graph_path(centre: hub[:identifier], type: hub[:type], depth: 2) %></span>
-              </li>
-            <% end %>
-          </ul>
-        </section>
-      <% end %>
-    </div>
-  <% end %>
+  <div class="home-board">
+    <section class="home-hero" aria-label="Explore this codebase">
+      <p class="home-lead">Explore <%= @status['total_units'] %> indexed <%= 'unit'.pluralize(@status['total_units'].to_i) %> across <%= type_counts.size %> <%= 'type'.pluralize(type_counts.size) %> from generation <%= @status['generation'] %>.</p>
+      <form class="home-search" role="search" aria-label="Search the index" action="<%= woods_map.search_path %>" method="get">
+        <div class="input-group home-search-group">
+          <input class="filter home-search-input" type="search" name="q" placeholder="Search models, controllers, routes, tables, or code…" aria-label="Search units, files, routes, tables, or code" autocomplete="off">
+          <button class="btn outline" type="submit">Search</button>
+        </div>
+      </form>
+    </section>
+
+    <% if type_counts.any? || @hubs.any? %>
+      <div class="home-grid">
+        <% if type_counts.any? %>
+          <section class="home-pane" aria-labelledby="home-types">
+            <header><h2 class="t3" id="home-types">Browse by type</h2></header>
+            <ul class="home-types">
+              <% type_counts.each do |type, count| %>
+                <li><%= link_to woods_map.units_path(type: type), class: 'home-type-link' do %><span><%= type.tr('_', ' ') %></span><span class="cnt"><%= count %></span><% end %></li>
+              <% end %>
+            </ul>
+          </section>
+        <% end %>
+        <% if @hubs.any? %>
+          <section class="home-pane" aria-labelledby="home-hubs">
+            <header><h2 class="t3" id="home-hubs">Most connected hubs</h2></header>
+            <ul class="home-hubs">
+              <% @hubs.each do |hub| %>
+                <li>
+                  <span class="home-hub-name"><%= link_to hub[:identifier], woods_map.unit_path(type: hub[:type], identifier: hub[:identifier]), class: 'id' %> <span class="mut"><%= hub[:type].tr('_', ' ') %></span></span>
+                  <span class="home-hub-meta"><span class="cnt"><%= hub[:dependents] %> dep</span> · <%= link_to 'graph', woods_map.graph_path(centre: hub[:identifier], type: hub[:type], depth: 2) %></span>
+                </li>
+              <% end %>
+            </ul>
+          </section>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
 
   <section class="sec home-status" aria-labelledby="home-status-heading">
     <header><h2 class="t2" id="home-status-heading">Index &amp; host status</h2></header>

@@ -1,6 +1,6 @@
 <%# C1 · Tokens: palette in three themes, type, spacing, borders, glyphs, dates. %>
 <% meaning = [
-     ['--select', 'ghostly lavender', '#B993F2', '#5E3F94', 'selected, active, focus, the one primary button'],
+     ['--select', 'lavender', '#B993F2', '#5E3F94', 'selected, active, focus, primary actions'],
      ['--link', 'slate blue', '#86B9D9', '#2B5C99', 'links'],
      ['--mod', 'eye amber', '#EBCA47', '#7A6400', 'modified (M), changed rows, changed-box tint: least severe'],
      ['--hot', 'warm ochre', '#F59A52', '#A3480F', 'hot, warning: more severe'],
@@ -20,7 +20,7 @@
    token_rows = ->(list) { list.map { |token, palette, dark, light, means| { cells: [tag.code(token), palette, swatch.call(dark), swatch.call(light), means] } } }
    columns = [{ label: 'token', width: '110px', cell_class: 'nw' }, { label: 'palette', width: '120px', cell_class: 'nw' }, { label: 'dark on #1B1A20', width: '150px', cell_class: 'nw' }, { label: 'light on #F7F6F9', width: '150px', cell_class: 'nw' }, { label: 'means' }]
    now = Time.utc(2026, 10, 16, 14, 0, 0) %>
-<section class="sec" id="tokens"><header><h2 class="t2">C1 · Tokens</h2><span class="n">Ghostly Violet, Coop at Night, High Contrast (AAA), Daylight and colour-vision overlays</span></header>
+<section class="sec" id="tokens"><header><h2 class="t2">C1 · Tokens</h2><span class="n">Night Violet, Coop at Night, High Contrast (AAA), Daylight and colour-vision overlays</span></header>
   <h3 class="t3 h-first" id="tokens-meaning">Meaning tokens</h3>
   <%= render 'woods_map/components/table', columns: columns, rows: token_rows.call(meaning), label: 'Meaning tokens' %>
   <div class="spec-note"><b>Tints</b>: --select-tint behind a checked row; --mod-tint behind a changed box in diagrams; diff tints --diff-add / --diff-del / --diff-chg for hunk rows. <b>Colour-vision safe</b> (data-cvd="on"): remaps status roles for deuteranopia/protanopia/tritanopia separation and forces link underlines across every theme.</div>

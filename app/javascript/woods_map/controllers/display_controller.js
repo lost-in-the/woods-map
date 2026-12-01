@@ -7,7 +7,7 @@ import { Controller } from "@hotwired/stimulus"
 const KEY = "woods_map.display"
 const THEMES = ["dark", "coop", "hc", "light", "system"]
 const THEME_NAMES = {
-  dark: "Ghostly Violet",
+  dark: "Night Violet",
   coop: "Coop at Night",
   hc: "High contrast",
   light: "Daylight",
@@ -182,7 +182,7 @@ export default class extends Controller {
     try { this.storage().removeItem(KEY) } catch (_) {}
     this.apply()
     this.fill()
-    this.announce("Display reset to defaults: Ghostly Violet, 100% text, motion matches system.")
+    this.announce("Display reset to defaults: Night Violet, 100% text, motion matches system.")
   }
 
   announceChange(control) {
