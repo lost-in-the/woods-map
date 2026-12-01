@@ -1661,13 +1661,28 @@ html.no-js .wm .amb-pop[hidden]{display:block}
   .wm .main > .sec .tblwrap{overflow-x:auto}
 }
 
-/* Precision vertical centering: match Recent font/baseline to crumbs, stop line-height:1 from pushing glyphs upward, avoid half-pixel bar jitter. */
+/* Precision vertical centering: optical cap-height centering (text-box-trim) so Inter/Fira Code descender space doesn't push labels up 1.5-2px inside flex bars/buttons. */
 .wm .bar .crumbs .path.trail.recent-pop,
 .wm .bar .crumbs .path.trail.recent-pop > summary{font-family:var(--ff-ui);font-size:var(--fs-13);line-height:1.25}
+.wm .bar .crumb-list a,
+.wm .bar .crumb-list span,
+.wm .bar .crumb-list li + li::before,
+.wm .bar .recent-pop > summary,
+.wm .bar .files-toggle .files-word,
+.wm .bar .bar-fresh > summary .chip-text,
+.wm .bar .bar-search .kbd,
+.wm .tab,
+.wm .btn,
+.wm .seg a,
+.wm .seg button,
+.wm .dia .dh .tools .tool,
+.wm .dia-tools-sample .tool{text-box:trim-both cap alphabetic}
+.wm .bar .crumb-list li{padding-block:4px}
 .wm .bar .crumb-list li + li::before{line-height:1.25}
 .wm .bar .bar-search,
 .wm .bar .files-toggle,
 .wm .bar .bar-fresh > summary{height:29px;line-height:1.25}
+.wm .bar .bar-search input.q{padding-top:2px;box-sizing:border-box}
 .wm .bar .bar-fresh > summary .chip-text,
 .wm .bar .files-toggle .files-word{line-height:1.25}
 .wm .bar .bar-search .kbd{line-height:1.15}
@@ -1679,8 +1694,27 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .tab{display:inline-flex;align-items:center;gap:var(--s2);line-height:1.25}
 .wm .tab .cnt{line-height:1.25}
 @container wm (max-width:639px){
+  .wm .bar .crumbs .recent-pop{display:none}
   .wm .bar .files-toggle,
   .wm .bar .bar-fresh.is-differs > summary,
   .wm .bar .bar-search{height:44px}
   .wm .bar .bar-search:focus-within{height:40px}
 }
+
+/* Graph Mermaid view: swap cleanly in place instead of stacking two identical charts. */
+.wm .dia.graph.is-mermaid-view .gcanvas-stage,
+.wm .dia.graph.is-mermaid-view .gstatus,
+.wm .dia.graph.is-mermaid-view .legend{display:none}
+.wm .dia.graph.is-mermaid-view{border-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
+.wm .dia.graph.is-mermaid-view ~ #graph-flowchart:not([hidden]){margin-top:0}
+.wm .dia.graph.is-mermaid-view ~ #graph-flowchart .dia{border-top:0;border-top-left-radius:0;border-top-right-radius:0}
+.wm .dia.graph.is-mermaid-view ~ #graph-flowchart .dia > .dh{min-height:0;padding:var(--s2) var(--s4);background:var(--canvas);border-bottom:0}
+.wm .dia.graph.is-mermaid-view ~ #graph-flowchart .dia > .dh > b,
+.wm .dia.graph.is-mermaid-view ~ #graph-flowchart .dia > .dh > span:not(.tools),
+.wm .dia.graph.is-mermaid-view ~ #graph-flowchart .dia > .dh .tools > :not([data-diagram-target=toggle]){display:none}
+.wm .dia.graph.is-mermaid-view ~ #graph-flowchart .dia > .dh .tools{margin-left:0}
+
+/* Trail lanes table fold: keep plain-HTML swimlane table available without duplicating the diagram above it. */
+.wm .lanes-table-fold{margin-top:var(--s3)}
+.wm .lanes-table-fold > summary{cursor:pointer;color:var(--link);font-size:var(--fs-12);width:max-content;margin-bottom:var(--s2)}
+.wm .lanes-table-fold > summary:focus-visible{outline:var(--focus-w) solid var(--select);outline-offset:2px}

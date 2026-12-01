@@ -76,7 +76,7 @@
           <a class="tool" href="<%= woods_map.unit_path(type: type, identifier: identifier) %>" data-graph-target="openCode" title="Open the selected unit's code">code: <%= identifier %></a>
           <a class="tool" href="#edge-list" title="Jump to the edge list below">list</a>
           <%= render 'woods_map/components/mermaid_tools', text: n.mermaid, name: "#{identifier} neighbourhood depth #{n.depth}", url: local_assigns[:mermaid_url], refused: n.refusal.present? %>
-          <button class="tool" type="button" aria-pressed="false" aria-controls="graph-flowchart" data-graph-target="flowchart" data-action="graph#flowchart" title="Show or hide the static Mermaid flowchart and source below this graph">Mermaid view</button>
+          <button class="tool" type="button" aria-pressed="false" aria-controls="graph-flowchart" data-graph-target="flowchart" data-action="graph#flowchart" title="Switch to the static Mermaid flowchart and source">Mermaid view</button>
         </span></div>
         <div class="gcanvas-stage">
           <div class="gcanvas" tabindex="0" role="application" aria-roledescription="graph" aria-label="<%= graph_label %>" aria-describedby="graph-status" data-graph-target="canvas"></div>

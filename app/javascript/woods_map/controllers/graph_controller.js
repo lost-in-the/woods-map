@@ -833,14 +833,21 @@ tintWindow(from, to) {
     this.cy.zoom({ level: this.cy.zoom() * factor, position: { x: (extent.x1 + extent.x2) / 2, y: (extent.y1 + extent.y2) / 2 } })
   }
 
-  // The flowchart (Pele, D-21) under the canvas: the Mermaid view of the same edges.
+  // Swap between the interactive Cytoscape canvas and the Mermaid flowchart/source (D-21).
   flowchart() {
     this.show(this.fallbackTarget.hidden)
   }
 
   show(flowchart) {
     this.fallbackTarget.hidden = !flowchart
-    if (this.hasFlowchartTarget) this.flowchartTarget.setAttribute("aria-pressed", String(flowchart))
+    this.panelTarget.classList.toggle("is-mermaid-view", flowchart)
+    if (this.hasFlowchartTarget) {
+      this.flowchartTarget.setAttribute("aria-pressed", String(flowchart))
+      this.flowchartTarget.textContent = flowchart ? "Interactive graph" : "Mermaid view"
+      this.flowchartTarget.title = flowchart
+        ? "Switch back to the interactive draggable graph"
+        : "Switch to the static Mermaid flowchart and source"
+    }
   }
 
   key(event) {
