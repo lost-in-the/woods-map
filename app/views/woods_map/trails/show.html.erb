@@ -58,7 +58,7 @@
         </details>
       </section>
       <section class="sec" data-controller="rows" aria-labelledby="trail-steps">
-        <header><h2 class="t2" id="trail-steps">Steps <%= count_tag(lc.steps.size) %><%= info_tip("Woods' flow for the entry, assembled on demand (the trace_flow assembler), each step with its operations as the flow records them. Receiverless calls and dynamic dispatch stay as labelled.") %><span class="goto tools"><button class="tool" type="button" data-action="rows#expandAll" data-needs-js>expand all</button></span></h2></header>
+        <header><h2 class="t2" id="trail-steps">Steps <%= count_tag(lc.steps.size) %><%= info_tip('Each step in this flow with its recorded operations and line numbers. Dynamic and receiverless calls stay labelled as unresolved.') %><span class="goto tools"><button class="tool" type="button" data-action="rows#expandAll" data-needs-js>expand all</button></span></h2></header>
         <%= render 'woods_map/components/table', label: 'Steps', min_width: '860px', columns: [{ label: '#', width: '48px' }, { label: 'step', width: '34%', cell_class: 'id' }, { label: 'pin', width: '76px' }, { label: 'lane', width: '90px' }, { label: 'process', width: '80px' }, { label: 'operations', width: '100px' }, { label: 'flags' }],
               rows: lc.steps.map { |s|
                 step_flags = @flags.for_step(s)

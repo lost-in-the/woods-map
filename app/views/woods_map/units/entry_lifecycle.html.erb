@@ -19,7 +19,7 @@
         ({ label: (@page.type == 'job' ? 'entry' : 'actions'), count: el.actions.size, items: el.actions.map { |a| { text: link_to(a, here.call(action_name: a)), current: a == el.action } } } if el.actions.any?),
         ({ label: 'processes', count: lc.steps.map(&:process).uniq.size, items: lc.steps.group_by(&:process).map { |process, members| { key: process, text: process.zero? ? el.entry : (members.first.hop ? members.first.hop.label : members.first.label), own: "#{members.size} #{'step'.pluralize(members.size)}" } } } if lc&.steps&.any?),
         { label: 'static limits', count: '', notes: true, items: [
-          *Array(lc&.limits).map { |limit, count| { text: "#{count} #{limit.to_s.sub(/\s*\([^)]*\)\z/, '')}" } },
+          *Array(lc&.limits).map { |limit, count| { text: "#{count} #{limit.to_s.sub(/\s*\([^)]*\)\z/, '').sub(/\Amodel events\b/, 'model event'.pluralize(count))}" } },
           ({ text: safe_join(["#{lc.beyond.size} more #{'step'.pluralize(lc.beyond.size)} beyond #{lc.hops} async hops — ", (trail ? link_to('open in Trail', trail) : 'increase hops in Trail')]) } if lc&.beyond&.any?),
           { text: 'Dynamic calls (send, procs, receiverless) stay unresolved.' },
           { text: 'Static analysis only; does not prove a branch ran at runtime.' }
@@ -46,7 +46,7 @@
               legend: panel[:legend], provenance: [el.source == 'precomputed' ? 'precomputed flow' : 'assembled flow', "gen #{gen}"] %>
       </section>
       <section class="sec" aria-labelledby="entry-steps">
-        <header><h2 class="t2" id="entry-steps">Steps of <%= el.entry %> <%= count_tag("#{steps.size} steps, in flow order") %><%= info_tip("Woods' flow for this entry, the trace_flow assembler's. Each step lists the operations the flow records, with their lines; a dashed rule is an async hop into another process. The Trail follows the same steps across processes and pins them.") %></h2></header>
+        <header><h2 class="t2" id="entry-steps">Steps of <%= el.entry %> <%= count_tag("#{steps.size} steps, in flow order") %><%= info_tip('Each step in this action flow with the operations and line numbers Woods found statically. A dashed rule marks an async hop into another process. Open Trail to follow across processes and pin units.') %></h2></header>
         <% if steps.any? %>
           <%= render 'woods_map/components/table', label: "Operations of #{el.entry}", min_width: '860px', columns: [{ label: '#', width: '48px' }, { label: 'step', width: '30%', cell_class: 'id inline-links' }, { label: 'operations, with lines', cell_class: 'inline-links' }, { label: 'flags', width: '26%' }],
                 rows: steps.map { |s|
