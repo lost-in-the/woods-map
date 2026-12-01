@@ -14,21 +14,30 @@
   <% elsif t.commits.empty? %>
     <% unless t.author %><p class="cap">No commit in the table's window touched a unit drawn here.</p><% end %>
   <% else %>
+    <% oldest = t.commits.last&.date.to_s.slice(0, 10) %>
+    <% newest = t.commits.first&.date.to_s.slice(0, 10) %>
     <div class="scrub" data-graph-target="scrub" hidden>
-      <label class="f">from <input type="range" min="0" max="<%= t.commits.size - 1 %>" value="0" step="1" data-graph-target="scrubFrom" data-action="input->graph#scrub" aria-label="Window start, oldest commit first"></label>
-      <label class="f">to <input type="range" min="0" max="<%= t.commits.size - 1 %>" value="<%= t.commits.size - 1 %>" step="1" data-graph-target="scrubTo" data-action="input->graph#scrub" aria-label="Window end, newest commit last"></label>
-      <output class="cap" data-graph-target="window" aria-live="polite">Move the window to tint the units its commits touched.</output>
-      <button class="tool" type="button" data-action="graph#clearWindow">clear</button>
+      <div class="scrub-presets" role="group" aria-label="Quick commit windows">
+        <button class="btn" type="button" data-action="graph#pickPreset" data-count="1">Latest commit</button>
+        <% if t.commits.size >= 3 %><button class="btn" type="button" data-action="graph#pickPreset" data-count="3">Last 3</button><% end %>
+        <button class="btn" type="button" data-action="graph#pickPreset" data-count="0">All <%= t.commits.size %></button>
+        <button class="btn" type="button" data-action="graph#clearWindow">Clear</button>
+      </div>
+      <div class="scrub-sliders">
+        <label class="f"><span class="scrub-lbl">From <%= oldest if oldest.present? %></span><input type="range" min="0" max="<%= t.commits.size - 1 %>" value="0" step="1" data-graph-target="scrubFrom" data-action="input->graph#scrub" aria-label="Window start, oldest commit first"></label>
+        <label class="f"><span class="scrub-lbl">To <%= newest if newest.present? %></span><input type="range" min="0" max="<%= t.commits.size - 1 %>" value="<%= t.commits.size - 1 %>" step="1" data-graph-target="scrubTo" data-action="input->graph#scrub" aria-label="Window end, newest commit last"></label>
+      </div>
+      <output class="cap" data-graph-target="window" aria-live="polite">Pick a commit or window to highlight the units it changed on the graph.</output>
     </div>
-    <details class="gcommits">
+    <details class="gcommits"<%= ' open' if t.commits.size <= 12 %>>
       <summary>the <%= t.commits.size %> <%= 'commit'.pluralize(t.commits.size) %><%= " of #{t.total}" if t.total > t.commits.size %><%= ', the table stopped at its own bound' if t.truncated? %></summary>
       <%= render 'woods_map/components/table', label: 'Commits touching the units drawn', min_width: '720px',
-            columns: [{ label: 'date', width: '96px' }, { label: 'commit', width: '128px' }, { label: 'message', width: '32%' }, { label: 'author', width: '16%' }, { label: 'units drawn' }],
+            columns: [{ label: 'date', width: '96px' }, { label: 'commit', width: '164px' }, { label: 'message', width: '32%' }, { label: 'author', width: '16%' }, { label: 'units drawn' }],
             rows: t.commits.each_with_index.map { |c, i|
               position = t.commits.size - 1 - i
               { data: { commit: position },
                 cells: [date_abbr(c.date),
-                        safe_join([tag.code(short_sha(c.sha)), tag.button('tint', class: 'tool', type: 'button', 'aria-label': "Tint the units #{short_sha(c.sha)} touched", data: { action: 'graph#pickCommit', commit: position, needs_js: true })], ' '),
+                        safe_join([tag.code(short_sha(c.sha)), tag.button('Highlight', class: 'tool commit-tint', type: 'button', 'aria-label': "Highlight the units #{short_sha(c.sha)} touched", data: { action: 'graph#pickCommit', commit: position, needs_js: true })], ' '),
                         c.message.presence || empty_value, who(c.author, href: current_page_url(author: c.author)),
                         safe_join(c.units.map { |identifier, type| unit_link(identifier, type) }, ', ')] }
             } %>

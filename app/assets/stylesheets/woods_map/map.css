@@ -1561,3 +1561,47 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm[data-theme=light] [data-gtype=test_mapping]{--g:#475569}
 .wm[data-theme=light] [data-gtype=configuration],.wm[data-theme=light] [data-gtype=initializer],.wm[data-theme=light] [data-gtype=engine]{--g:#0284C7}
 .wm .legend i.gsw{background:color-mix(in srgb,var(--g) 28%,var(--surface));border-color:color-mix(in srgb,var(--g) 70%,var(--surface))}
+
+/* ── Live-review pass 3: tab/seg hover & focus, diagram toolbar buttons, canvas pan cursor, copy feedback, timeline UX ── */
+
+/* Tabs & segmented controls: clear hover lift and unclipped inset focus rings. */
+.wm .tab{transition:background-color 120ms var(--ease-expo),color 120ms var(--ease-expo)}
+.wm .tab:hover:not([aria-current]):not([aria-selected=true]){background:var(--hover);color:var(--bright)}
+.wm .tab:focus-visible{outline:2px solid var(--select);outline-offset:-2px;background:var(--hover);color:var(--bright)}
+.wm .seg a,.wm .seg button{transition:background-color 120ms var(--ease-expo),color 120ms var(--ease-expo)}
+.wm .seg a:hover:not([aria-current]),.wm .seg button:hover:not([aria-pressed=true]){background:var(--hover);color:var(--bright)}
+.wm .seg a:focus-visible,.wm .seg button:focus-visible{position:relative;z-index:1;outline:2px solid var(--select);outline-offset:-2px;background:var(--select-tint);color:var(--bright)}
+
+/* Diagram header toolbar: distinct clickable buttons and proper-sized zoom controls. */
+.wm .dia .dh{flex-wrap:wrap;gap:var(--s3);row-gap:var(--s2)}
+.wm .dia .dh .gfacts{gap:var(--s3)}
+.wm .dia .dh .tools{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px}
+.wm .copy-staging{position:fixed;top:0;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none}
+.wm .dia .dh .tools .tool{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:26px;box-sizing:border-box;padding:0 var(--s2);border:1px solid var(--rule);border-radius:var(--r-ctl);background:var(--canvas);color:var(--text);font-family:var(--ff-ui);font-size:var(--fs-12);line-height:1;text-decoration:none;cursor:pointer;transition:background-color 120ms var(--ease-expo),border-color 120ms var(--ease-expo),color 120ms var(--ease-expo)}
+.wm .dia .dh .tools .tool:hover{border-color:var(--control);background:var(--hover);color:var(--bright);text-decoration:none}
+.wm .dia .dh .tools .tool:focus-visible{outline:2px solid var(--select);outline-offset:1px;border-color:var(--select);color:var(--bright)}
+.wm .dia .dh .tools .tool[aria-pressed=true]{border-color:var(--select);background:var(--select-tint);color:var(--bright);font-weight:600}
+.wm .dia .dh .tools .tool[hidden]{display:none}
+.wm .dia .dh .tools .tool[data-copied]{border-color:var(--fresh);color:var(--fresh)}
+.wm .dia .dh .tools .tool[data-copy-error]{border-color:var(--risk);color:var(--risk)}
+.wm .tool[data-copy-error]{color:var(--risk)}
+.wm .dia-zoom{display:inline-flex;align-items:stretch;border-color:var(--rule);border-radius:var(--r-ctl)}
+.wm .dia-zoom button{height:26px;min-width:28px;padding:0 var(--s2);background:var(--canvas);color:var(--text);font-family:var(--ff-ui);font-size:var(--fs-12);font-weight:500;border-right-color:var(--rule)}
+.wm .dia-zoom button:hover{background:var(--hover);color:var(--bright)}
+.wm #graph-flowchart:not([hidden]){margin-top:var(--s3)}
+
+/* Graph canvas pan/drag affordance. */
+.wm .gcanvas{cursor:grab}
+.wm .gcanvas.is-grabbing{cursor:grabbing}
+
+/* Graph timeline: presets + dated range sliders in a calm bordered bar, Highlight button in commit rows. */
+.wm .gtimeline .scrub{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3) var(--s4);margin:var(--s3) 0 var(--s4);padding:var(--s3) var(--s4);border:1px solid var(--rule);border-radius:var(--r-ctl);background:var(--surface)}
+.wm .gtimeline .scrub[hidden]{display:none}
+.wm .gtimeline .scrub-presets{display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
+.wm .gtimeline .scrub-presets .btn{height:26px;min-height:26px;padding:0 var(--s2);font-size:var(--fs-12)}
+.wm .gtimeline .scrub-sliders{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3) var(--s4)}
+.wm .gtimeline .scrub-sliders label.f{display:inline-flex;align-items:center;gap:var(--s2);font-size:var(--fs-12);color:var(--mut)}
+.wm .gtimeline .scrub-sliders input[type=range]{width:140px;margin:0}
+.wm .gtimeline .scrub output{flex:1 1 220px;margin:0;color:var(--text);font-size:var(--fs-12)}
+.wm .gtimeline .commit-tint{display:inline-flex;align-items:center;height:22px;padding:0 var(--s2);margin-left:var(--s2);border:1px solid var(--rule);border-radius:var(--r-ctl);background:var(--canvas);color:var(--text);font-family:var(--ff-ui);font-size:var(--fs-11);text-decoration:none}
+.wm .gtimeline .commit-tint:hover{border-color:var(--select);background:var(--hover);color:var(--bright);text-decoration:none}

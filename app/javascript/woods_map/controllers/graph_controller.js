@@ -32,7 +32,7 @@ import { Controller } from "@hotwired/stimulus"
 // the set the guide panel sends as context; a "woods-map:graph-pick" event
 // carries the set and "woods-map:graph-pick-clear" empties it.
 export default class extends Controller {
-  static targets = ["panel", "canvas", "facts", "status", "message", "fallback", "flowchart", "positions", "list", "play", "scrub", "scrubFrom", "scrubTo", "window", "openCode"]
+  static targets = ["panel", "canvas", "facts", "status", "message", "fallback", "flowchart", "positions", "resetLayout", "list", "play", "scrub", "scrubFrom", "scrubTo", "window", "openCode"]
   static values = { url: String, unitUrl: String, codeUrl: String, label: String, generation: Number, cache: String, blast: Array, emphasis: String, flow: Object, timeline: Array, pick: Boolean, fitAll: Boolean }
 
   static POSITIONS_KEY = "woods-map:graph-positions"
@@ -242,6 +242,10 @@ export default class extends Controller {
     })
     this.cy.on("mouseover", "node", (event) => { this.canvasTarget.style.cursor = "pointer"; this.light(event.target) })
     this.cy.on("mouseout", "node", () => { this.canvasTarget.style.cursor = ""; this.light(this.cy.nodes(".sel")) })
+    this.cy.on("grab", "node", () => { this.canvasTarget.classList.add("is-grabbing") })
+    this.cy.on("free", "node", () => { this.canvasTarget.classList.remove("is-grabbing") })
+    this.cy.on("mousedown", (event) => { if (event.target === this.cy) this.canvasTarget.classList.add("is-grabbing") })
+    this.cy.on("mouseup", () => { this.canvasTarget.classList.remove("is-grabbing") })
     this.cy.on("dragfree", "node", () => this.remember())
     this.restore()
     this.tint()
@@ -566,6 +570,7 @@ export default class extends Controller {
       storage.setItem(this.constructor.POSITIONS_KEY, JSON.stringify(index))
       this.element.dataset.graphPositions = "kept"
     } catch (_error) { /* storage is a convenience */ }
+    if (this.hasResetLayoutTarget) this.resetLayoutTarget.hidden = false
   }
 
   restore() {
@@ -577,6 +582,7 @@ export default class extends Controller {
     this.cy.nodes().positions((node) => ({ x: positions[node.id()][0], y: positions[node.id()][1] }))
     this.fit()
     this.element.dataset.graphPositions = "restored"
+    if (this.hasResetLayoutTarget) this.resetLayoutTarget.hidden = false
     return true
   }
 
@@ -584,6 +590,7 @@ export default class extends Controller {
     const key = this.positionsKey()
     try { if (key) window.localStorage.removeItem(key) } catch (_error) { /* storage is a convenience */ }
     delete this.element.dataset.graphPositions
+    if (this.hasResetLayoutTarget) this.resetLayoutTarget.hidden = true
     if (!this.cy) return
     const positions = this.butterflyPositions
     this.cy.nodes().positions((node) => ({ ...positions.get(node.id()) }))
@@ -701,6 +708,16 @@ pickCommit(event) {
   this.scrubFromTarget.value = index
   this.scrubToTarget.value = index
   this.tintWindow(index, index)
+}
+
+pickPreset(event) {
+  if (!this.hasScrubTarget || !this.hasTimelineValue || !this.timelineValue.length) return
+  const count = Number(event.currentTarget.dataset.count)
+  const last = this.timelineValue.length - 1
+  const from = Number.isInteger(count) && count > 0 ? Math.max(0, last - count + 1) : 0
+  this.scrubFromTarget.value = from
+  this.scrubToTarget.value = last
+  this.tintWindow(from, last)
 }
 
 clearWindow() {
