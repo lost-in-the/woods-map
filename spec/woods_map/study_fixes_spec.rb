@@ -144,4 +144,17 @@ RSpec.describe 'Blind usability study fixes', type: :request do
       expect(neighbourhood.type_counts).to eq('job' => 1, 'model' => 2)
     end
   end
+
+  describe 'host-app compatibility', type: :request do
+    it 'emits an inline SVG favicon and discards Rack::MiniProfiler on engine responses' do
+      profiler = Class.new { def self.discard_results; end }
+      stub_const('Rack::MiniProfiler', profiler)
+      allow(profiler).to receive(:discard_results)
+
+      get '/woods'
+
+      expect(profiler).to have_received(:discard_results)
+      expect(response.body).to include('<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,')
+    end
+  end
 end

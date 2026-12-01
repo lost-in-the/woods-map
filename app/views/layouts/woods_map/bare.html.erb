@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= content_for?(:title) ? yield(:title) : 'Woods Map' %></title>
+  <%= woods_map_favicon_tag %>
   <%= csrf_meta_tags %>
   <%= woods_map_stylesheet_tags %>
 </head>

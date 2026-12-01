@@ -31,6 +31,7 @@ module WoodsMap
     layout 'woods_map/application'
 
     before_action :apply_content_security_policy
+    before_action :discard_host_profiler
     before_action :authorize_host!
     before_action :check_origin!
     before_action :exchange_query_token!
@@ -124,6 +125,14 @@ module WoodsMap
       policy = WoodsMap::ContentSecurityPolicy.new(request, nonce: content_security_policy_nonce,
                                                             config: woods_map_config)
       response.headers['Content-Security-Policy'] = policy.header
+    end
+
+    # Keep rack-mini-profiler from injecting its dev script tag into engine
+    # HTML responses, where Woods Map's strict CSP would block it.
+    def discard_host_profiler
+      return unless defined?(::Rack::MiniProfiler) && ::Rack::MiniProfiler.respond_to?(:discard_results)
+
+      ::Rack::MiniProfiler.discard_results
     end
 
     def enforce_rate_limit!(group)
