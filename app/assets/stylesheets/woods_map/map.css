@@ -1012,7 +1012,7 @@ html.no-js .wm .amb-pop[hidden]{display:block}
    by single hairlines. Reading pages are one centred 960px column with no card box.
    Tables are hairline lists: no vertical gridlines, stripe zebra, raised hover without an
    outline jump, permanently underlined links that thicken on hover. */
-.wm .body{margin:0;border:0;border-radius:0;background:transparent}
+.wm .body{margin:0;border:0;border-radius:0;background:transparent;overflow:visible}
 .wm .body + .body,.wm .body + .sec,.wm .sec + .body{border-top:1px solid var(--rule)}
 .wm .body > .main{background:transparent}
 .wm .page-main[data-layout=reading]{box-sizing:border-box;width:100%;max-width:1008px;margin-inline:auto;padding:var(--s6) var(--s5) var(--s7)}
@@ -1431,3 +1431,61 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .kpi-strip .kpi-d.bad-count{color:var(--risk);font-weight:600}
 /* A lifecycle's async hop spans the step columns in regular weight; only the job's link stays bold. */
 .wm .tbl tr.bnd td.id{font-family:var(--ff-ui);font-weight:400}
+
+/* ── Live-review polish: sticky table/section headers, vertical alignment, and badge breathing room ── */
+
+/* Sticky headers & sidebar rail on desktop/tablet; static on phones (< 640px) so small screens stay open. */
+.wm .units-table{border-collapse:separate;border-spacing:0}
+.wm .units-table thead{position:static}
+.wm .units-table thead th{position:sticky;top:var(--bar-h,44px);z-index:3;box-sizing:border-box;height:33px;padding:0 var(--s5);vertical-align:middle;line-height:16px;background:var(--surface);border-bottom:1px solid var(--rule);box-shadow:none}
+.wm .units-table tr.grp-head th{position:sticky;top:calc(var(--bar-h,44px) + 33px);z-index:2;background:var(--canvas);border-bottom:1px solid var(--rule);box-shadow:none}
+@container wm (min-width:960px){
+  .wm .body > nav.rail{position:sticky;top:var(--bar-h,44px);align-self:flex-start;min-height:calc(100vh - var(--bar-h,44px));min-height:calc(100dvh - var(--bar-h,44px));max-height:calc(100vh - var(--bar-h,44px));max-height:calc(100dvh - var(--bar-h,44px));overflow-y:auto;box-sizing:border-box}
+  .wm .body > nav.rail + .main{border-left:1px solid var(--rule);margin-left:-1px}
+  .wm .page-main:has(.ws-tabs) .body > nav.rail{top:calc(var(--bar-h,44px) + 41px);min-height:calc(100vh - var(--bar-h,44px) - 41px);min-height:calc(100dvh - var(--bar-h,44px) - 41px);max-height:calc(100vh - var(--bar-h,44px) - 41px);max-height:calc(100dvh - var(--bar-h,44px) - 41px)}
+}
+@container wm (max-width:959px){
+  .wm .type-pills{z-index:4}
+  .wm .units-table thead th{top:calc(var(--bar-h,44px) + 49px);padding-inline:var(--s4)}
+  .wm .units-table tr.grp-head th{top:calc(var(--bar-h,44px) + 49px + 33px);padding-inline:var(--s4)}
+}
+@container wm (max-width:639px){
+  .wm .units-table thead,.wm .units-table thead th,.wm .units-table tr.grp-head th{position:static}
+}
+
+/* Vertical alignment: remove baseline SVG drop inside flex nav/bars/chips, center top bar, rail, and checklists. */
+.wm .activity-rail svg,.wm .bar svg,.wm .bottom-nav svg,.wm .status-chip svg,.wm .coverage-note svg,.wm .home-status svg,.wm .home-search svg,.wm .btn svg,.wm .start-icon svg{display:block;vertical-align:middle}
+.wm .activity-rail .rail-mark{height:44px;flex:0 0 44px}
+.wm .activity-rail .rail-mark .wm-mark{display:block}
+.wm .activity-rail .rail-link,.wm .activity-rail .rail-tool{gap:4px;text-decoration:none}
+.wm .activity-rail .rail-tool .aa{display:flex;align-items:center;justify-content:center;width:16px;height:16px;line-height:1}
+.wm .bar .crumbs{align-items:center}
+.wm .bar .crumb-list{align-items:center}
+.wm .bar .crumb-list li{display:inline-flex;align-items:center;line-height:1.25}
+.wm .bar .crumb-list li + li::before{display:inline-flex;align-items:center;line-height:1}
+.wm .bar .crumbs .path{display:inline-flex;align-items:center;gap:var(--s1);line-height:1.25}
+.wm .bar .recent-pop{display:inline-flex;align-items:center}
+.wm .bar .recent-pop > summary{display:inline-flex;align-items:center;line-height:1.25}
+.wm .bar .bar-search{align-items:center}
+.wm .bar .bar-search .search-icon{display:inline-flex;align-items:center;justify-content:center;line-height:1}
+.wm .bar .bar-search input.q{height:100%;line-height:1.25;margin:0}
+.wm .bar .bar-search .kbd{display:inline-flex;align-items:center;justify-content:center;height:18px;box-sizing:border-box;line-height:1}
+@container wm (max-width:639px){ .wm .bar .bar-search .kbd{display:none} }
+.wm .bar .files-toggle{line-height:1}
+.wm .bar .bar-fresh > summary{line-height:1}
+.wm .bar .bar-fresh > summary > span:first-child,.wm .bar .bar-pop .why > span:first-child,.wm .coverage-note > span:first-child,.wm .home-status .status-sum > span:first-child{display:inline-flex;align-items:center;justify-content:center;line-height:1}
+.wm .bar .bar-pop .why{display:inline-flex;align-items:center;gap:var(--s2)}
+.wm .home-status > summary,.wm .coverage-details > summary{align-items:center}
+.wm .share > summary.btn{line-height:1}
+.wm .rail > a.f{align-items:center;line-height:1.35}
+.wm .rail > a.f .cnt{line-height:1}
+.wm .pick-units .pick-grid label.f{cursor:pointer;align-items:center}
+.wm .pick-units .pick-grid label.f input[type=checkbox]{display:block;margin:0;align-self:center}
+.wm .pick-units .pick-grid .pick-name,.wm .pick-units .pick-grid .mut,.wm .pick-units .pick-grid .cnt{line-height:1.35;align-self:center}
+
+/* Badge & chip breathing room: keep chips separated from adjacent text and punctuation. */
+.wm .chip-pair{display:inline-flex;align-items:center;flex-wrap:wrap;gap:var(--s2)}
+.wm .trail-lanes td .status-chip{margin-left:var(--s2);vertical-align:middle}
+.wm .tbl td .status-chip + *,.wm .tbl td a + .status-chip,.wm .tbl td .fl + *{margin-left:var(--s2)}
+.wm .iv{padding:1px 5px}
+.wm .iv.bad{display:inline-flex;align-items:center;gap:5px;padding:1px 7px;margin-inline:3px;line-height:1.35}

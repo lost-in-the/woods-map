@@ -20,7 +20,7 @@
     <section class="sec" aria-labelledby="assoc" data-controller="rows">
       <header><h2 class="t2" id="assoc">Associations <%= count_tag(assocs.size) %></h2></header>
       <%= render 'woods_map/components/table', label: 'Associations', min_width: '860px', columns: [{ label: 'macro', width: '200px', cell_class: 'nw id' }, { label: 'target', width: '140px' }, { label: 'options' }, { label: 'foreign key', width: '190px', cell_class: 'nw' }, { label: 'db enforced', width: '110px', cell_class: 'nw' }, { label: 'finding', width: '220px' }],
-            rows: assocs.map { |a| { cells: [a.macro, unit_link(a.target), a.options.presence || empty_value(applicable: false), a.foreign_key || tag.span('derived', class: 'dim'), a.enforced, a.finding ? safe_join([chip(:note), ' ', a.finding]) : empty_value(applicable: false)] } } %>
+            rows: assocs.map { |a| { cells: [a.macro, unit_link(a.target), a.options.presence || empty_value(applicable: false), a.foreign_key || tag.span('derived', class: 'dim'), a.enforced, a.finding ? tag.span(safe_join([chip(:note), tag.span(a.finding)]), class: 'chip-pair') : empty_value(applicable: false)] } } %>
     </section>
     <section class="sec" aria-labelledby="colsh">
       <% since_from = current_since&.available? ? current_since.from_generation : nil %>

@@ -2,8 +2,8 @@
 <% content_for :banner, render('woods_map/shared/freshness', freshness: @freshness) %>
 <%= render 'woods_map/shared/crumbs', crumbs: @units_index.type ? [['units', woods_map.units_path], [@units_index.type.tr('_', ' '), nil]] : [['units', nil]] %>
 <%# The Units Explorer (Pillar 5, workspace mode): one hairline table, one tbody per type (#type-<type>, the
-    anchors other pages link to) under a sticky rowgroup head. ?type= filters to one type a page at a time.
-    The type facet is the rail from 960 up and a sticky row of pills below it; both are plain GET links. %>
+    anchors other pages link to) under a sticky column header and rowgroup head. Clicking any type in the
+    rail (960 up) or pills (below 960) filters via ?type= to show only that type; All types clears the filter. %>
 <% total = @units_index.type_counts.values.sum %>
 <% facts = @units_index.type ? "#{pluralize(@units_index.type_counts[@units_index.type], 'unit')}#{", page #{@units_index.list.number} of #{@units_index.list.pages}" if @units_index.list.paged?} · gen #{@repository.generation_number}" : "#{@units_index.unit_count} units · #{@units_index.type_counts.size} types · gen #{@repository.generation_number}" %>
 <header class="ident ws-head">
@@ -23,7 +23,7 @@
     <h2 class="t3 on">Types</h2>
     <%= link_to(woods_map.units_path, class: 'f', 'aria-current': (@units_index.type ? nil : 'page')) do %>All types<span class="cnt"><%= total %></span><% end %>
     <% @units_index.type_counts.each do |type, count| %>
-      <%= link_to(@units_index.type ? woods_map.units_path(type: type) : woods_map.units_path(anchor: "type-#{type}"), class: 'f', 'aria-current': (@units_index.type == type ? 'page' : nil)) do %><%= type_label(type, count: count).upcase_first %><span class="cnt"><%= count %></span><% end %>
+      <%= link_to(woods_map.units_path(type: type), class: 'f', 'aria-current': (@units_index.type == type ? 'page' : nil)) do %><%= type_label(type, count: count).upcase_first %><span class="cnt"><%= count %></span><% end %>
     <% end %>
   </nav>
   <div class="main">

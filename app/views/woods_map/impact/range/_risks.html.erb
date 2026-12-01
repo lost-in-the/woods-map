@@ -11,14 +11,14 @@
     <%= render 'woods_map/components/empty_state', title: 'No risk records', text: tag.p("Woods recorded no warning. Coverage: #{coverage_words(rr.coverage['risks'])}. Read Missing data before you trust a zero.", class: 'lead') %>
   <% else %>
     <%= render 'woods_map/components/table', label: 'Risks', min_width: '760px', grouped: true,
-          columns: [{ label: 'kind', width: '170px', cell_class: 'nw id' }, { label: 'unit' }, { label: 'evidence', width: '260px' }, { label: 'endpoint', width: '120px', cell_class: 'nw' }],
+          columns: [{ label: 'kind', width: '200px', cell_class: 'nw id' }, { label: 'unit' }, { label: 'evidence', width: '260px' }, { label: 'endpoint', width: '120px', cell_class: 'nw' }],
           rows: rows.first(300).map { |row|
             unit = row.unit
             kind_label = row.count > 1 ? "#{risk_label(row.kind)} ×#{row.count}" : risk_label(row.kind)
             evidences = row.evidences.map { |e| e.is_a?(Hash) ? e.except('artifact', 'family') : e }
             detail = row.count > 1 ? impact_evidence(evidences) : impact_evidence(evidences.first)
             { current: unit && rr.focused?(unit), classes: (unit && rr.focused?(unit) ? 'focus' : nil), detail: detail,
-              cells: [safe_join([tag.span('⚑', class: 'flag'), ' ', tag.span(kind_label, title: row.kind)]), unit ? impact_identity(unit, rr) : empty_value, tag.span(risk_reason(row), title: row.summary.presence), impact_context('endpoint' => row.endpoint, 'generation' => row.generation)] }
+              cells: [tag.span(render('woods_map/components/status_chip', kind: risk_chip(row.kind), label: kind_label), title: row.kind), unit ? impact_identity(unit, rr) : empty_value, tag.span(risk_reason(row), title: row.summary.presence), impact_context('endpoint' => row.endpoint, 'generation' => row.generation)] }
           }, caption: (rows.size > 300 ? "first 300 of #{rows.size} rows (#{risks_view.total} risk records)" : (rows.size < risks_view.total ? "#{rows.size} rows from #{risks_view.total} risk records (cycles folded per unit)" : nil)) %>
   <% end %>
 </section>
