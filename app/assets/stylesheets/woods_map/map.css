@@ -882,7 +882,27 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .display-dialog label{display:inline-flex;align-items:center;gap:var(--s2);cursor:pointer}
 .wm .display-dialog input[type=radio]{margin:0;width:14px;height:14px;accent-color:var(--select)}
 .wm .display-dialog .display-foot{margin-top:var(--s5);padding-top:var(--s3);border-top:1px solid var(--rule);display:flex;justify-content:flex-end}
-.wm .sheet .sh .sheet-display{margin-left:auto;font-family:var(--ff-ui);font-size:var(--fs-12)}
+.wm .sheet .sh{padding:0 var(--s3) 0 var(--s1);gap:var(--s2);height:auto;min-height:44px}
+.wm .sheet .rail{display:block}
+.wm .sheet .sh .sheet-display{margin-left:auto;font-family:var(--ff-ui);font-size:var(--fs-12);padding:0 var(--s3);text-decoration:none;border:1px solid var(--rule2);border-radius:var(--r-ctl);background:var(--ground2);color:var(--text);min-height:30px;min-width:0;display:inline-flex;align-items:center}
+.wm .sheet .sh .sheet-display:hover{border-color:var(--select);color:var(--bright)}
+.wm .sheet-nav{flex-shrink:0}
+.wm .sheet-nav ul{padding:var(--s2) var(--s3);gap:var(--s1) var(--s2)}
+.wm .sheet-nav a{display:inline-flex;align-items:center;padding:0 var(--s2);border-radius:var(--r-ctl);text-decoration:none}
+.wm .sheet-nav a:hover{background:var(--hover);color:var(--bright);text-decoration:none}
+/* Keep embedded .bar specimens inside <section class="sec"> from inheriting .sec header baseline/rule/margin. */
+.wm .sec header.bar{align-items:center;padding:0 var(--s5);border-bottom:0;margin-bottom:0}
+.wm .ctl-grp{display:inline-flex;align-items:center;gap:var(--s2)}
+/* Guidelines navigation specimens stay visible at tablet and phone widths (tokens.css hides page-level .rail/.tree). */
+.wm .spec .box .rail{display:block;width:min(260px,100%);flex:none;border:1px solid var(--rule);border-radius:var(--r-ctl)}
+.wm .spec .box .tree:not(.strip){display:block;width:min(260px,100%);flex:none;border:1px solid var(--rule);border-radius:var(--r-ctl)}
+.wm .spec .box .tree:not(.strip) > *{display:flex}
+.wm .spec .box .tree:not(.strip) .th{display:flex;writing-mode:horizontal-tb;border-bottom:1px solid var(--rule);padding:var(--s3) var(--s4)}
+.wm .spec .box .tree:not(.strip) .filter{display:block}
+.wm .spec .box .tree:not(.strip) .tree-status:empty{display:none}
+.wm .spec .box .tree.strip{display:block;width:28px;flex:none;border:1px solid var(--rule);border-radius:var(--r-ctl)}
+.wm .spec .box .tree.strip > *{display:none}
+.wm .spec .box .tree.strip .th{display:flex;writing-mode:vertical-rl;border:0;padding:var(--s3) var(--s2)}
 .wm[data-text=lg]{--fs-11:12px;--fs-12:13.5px;--fs-13:14.5px;--fs-15:17px;--fs-18:20px;--fs-24:27px}
 .wm[data-text=lg] .dia{--dia-fs:14px}
 .wm[data-text=xl]{--fs-11:14px;--fs-12:15px;--fs-13:16px;--fs-15:19px;--fs-18:22.5px;--fs-24:30px}
@@ -910,11 +930,13 @@ html.no-js .wm .amb-pop[hidden]{display:block}
   .wm .bar .tool:not(.menu-toggle)::after,.wm .bar .why::after{content:"";position:absolute;inset:-12px -10px}
   .wm .tab,.wm .seg a,.wm .seg button,.wm .btn,.wm .sheet-nav a,.wm .rail > a.f,.wm .home-type-link{min-height:40px}
   .wm .seg a,.wm .seg button{display:inline-flex;align-items:center;justify-content:center}
-  .wm .sheet .sh .tool{min-height:40px;min-width:40px;display:inline-flex;align-items:center;justify-content:center}
+  .wm .sheet .sh .tool:not(.sheet-display){min-height:40px;min-width:40px;display:inline-flex;align-items:center;justify-content:center}
+  .wm .sheet .sh .sheet-display{min-height:32px}
 }
 @media (pointer:coarse){
   .wm .tab,.wm .seg a,.wm .seg button,.wm .btn,.wm .sheet-nav a,.wm .rail > a.f,.wm .home-type-link{min-height:44px}
   .wm .bar .tool:not(.menu-toggle),.wm .bar .why{position:relative}
   .wm .bar .tool:not(.menu-toggle)::after,.wm .bar .why::after{content:"";position:absolute;inset:-14px -12px}
-  .wm .sheet .sh .tool{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center}
+  .wm .sheet .sh .tool:not(.sheet-display){min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center}
+  .wm .sheet .sh .sheet-display{min-height:32px}
 }

@@ -48,7 +48,7 @@ export default class extends Controller {
     this.opener = event?.currentTarget
     this.borrowed = []
     this.element.querySelectorAll("nav.tree, nav.rail").forEach((nav) => {
-      if (this.overlayTarget.contains(nav)) return
+      if (this.overlayTarget.contains(nav) || nav.closest(".spec .box")) return
       this.borrowed.push({ nav, parent: nav.parentNode, next: nav.nextSibling })
       this.bodyTarget.appendChild(nav)
     })
