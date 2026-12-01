@@ -77,6 +77,18 @@ module WoodsMap
       end
     end
 
+    # Distinct geometric status glyph per freshness class (never colour alone).
+    #
+    # @param fresh_class [String] class returned by {#freshness_words}
+    # @return [String]
+    def freshness_glyph(fresh_class)
+      case fresh_class
+      when 'fresh' then '●'
+      when 'hot', 'mod' then '▲'
+      else '○'
+      end
+    end
+
     # @param freshness [Hash] the repository's freshness report
     # @return [String, nil] how much the check read without finding drift
     def freshness_coverage(freshness)

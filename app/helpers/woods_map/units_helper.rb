@@ -157,7 +157,7 @@ module WoodsMap
     # @param text [#to_s]
     # @return [ActiveSupport::SafeBuffer]
     def breakable(text)
-      safe_join(text.to_s.split(%r{(?<=::|/)}), tag.wbr)
+      safe_join(text.to_s.split(%r{(?<=::|/)|(?=[#.@])}), tag.wbr)
     end
 
     # @param value [Hash] a tile value with :who and :date, or :text and :hot

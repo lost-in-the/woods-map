@@ -16,7 +16,7 @@
   <nav aria-label="<%= local_assigns.fetch(:label, 'Primary') %>"><% nav.each do |label, href, current| %><a href="<%= href %>"<%= ' aria-current="page"'.html_safe if current %>><%= label %></a><% end %></nav>
   <span class="bar-fresh">
     <% if generation %>
-      <a class="why" href="<%= woods_map.root_path %>#freshness"<%= " title=\"#{ERB::Util.html_escape(fresh_detail)}\"".html_safe if fresh_detail %>><span class="<%= fresh_class %>">●</span><span class="w"> <%= fresh_words %></span><span class="sr-only"><%= ", #{fresh_detail}" if fresh_detail %></span></a>
+      <a class="why" href="<%= woods_map.root_path %>#freshness"<%= " title=\"#{ERB::Util.html_escape(fresh_detail)}\"".html_safe if fresh_detail %>><span class="<%= fresh_class %>" aria-hidden="true"><%= freshness_glyph(fresh_class) %></span><span class="w"> <%= fresh_words %></span><span class="sr-only"><%= ", #{fresh_detail}" if fresh_detail %></span></a>
       <span class="w">gen <b class="bright"><%= generation['generation'] %></b></span>
       <span class="w"><%= short_sha(generation['git_sha']) %></span>
       <span class="w"><%= generation['git_branch'].presence || 'branch not recorded' %></span>
@@ -28,5 +28,5 @@
     <% if guide_status == :ready %><button class="btn guide-toggle" type="button" aria-controls="wm-guide" aria-expanded="false" aria-keyshortcuts="g" data-guide-target="toggle" data-action="guide#toggle" data-needs-js>Guide ▸</button>
     <% else %><button class="btn guide-toggle" type="button" disabled aria-describedby="wm-guide-why" title="<%= WoodsMap::Guide.notice(woods_map_config) %>">Guide ▸</button><span class="sr-only" id="wm-guide-why"><%= WoodsMap::Guide.notice(woods_map_config) %></span><% end %>
   <% end %>
-  <% if local_assigns.fetch(:label, 'Primary') == 'Primary' %><button class="tool" type="button" aria-label="Keyboard shortcuts" aria-controls="wm-keyboard-help" aria-haspopup="dialog" aria-keyshortcuts="?" data-action="help#open" data-needs-js>?</button><% end %>
+  <% if local_assigns.fetch(:label, 'Primary') == 'Primary' %><button class="tool" type="button" aria-label="Keyboard shortcuts" aria-controls="wm-keyboard-help" aria-haspopup="dialog" aria-keyshortcuts="?" data-action="help#open" data-needs-js>?</button><button class="tool display-toggle" type="button" aria-label="Accessibility and display" aria-controls="wm-display" aria-haspopup="dialog" aria-keyshortcuts="," data-action="display#open" data-needs-js>Aa</button><% end %>
 </header>

@@ -23,13 +23,13 @@ module WoodsMap
     # @return [ActiveSupport::SafeBuffer] the step's unit page (at its method line when known)
     def trail_step_link(step)
       identifier, type = step.identity
+      title = breakable(trail_step_title(step))
       if step.type == 'model_event'
-        return link_to(trail_step_title(step),
-                       woods_map.unit_lifecycle_path(type: type, identifier: identifier))
+        return link_to(title, woods_map.unit_lifecycle_path(type: type, identifier: identifier))
       end
-      return ERB::Util.html_escape(trail_step_title(step)) unless current_repository.graph_node(identifier, type: type)
+      return title unless current_repository.graph_node(identifier, type: type)
 
-      method_or_unit_link(identifier, step.method_name, type: type, label: trail_step_title(step))
+      method_or_unit_link(identifier, step.method_name, type: type, label: title)
     end
 
     # @param step [LifecycleBuilder::Step]

@@ -1,27 +1,29 @@
 <%# C1 · Tokens: palette in three themes, type, spacing, borders, glyphs, dates. %>
 <% meaning = [
-     ['--select', 'purple+', '#B580BC', '#7E4384', 'selected, active, focus, the one primary button'],
-     ['--link', 'cobalt+', '#7EB1D4', '#4D597A', 'links'],
-     ['--mod', 'sun', '#F1B73A', '#7A5200', 'modified (M), changed rows, changed-box tint: least severe'],
-     ['--hot', 'orange′', '#EF8A3C', '#B9561D', 'hot, warning: more severe'],
-     ['--risk', 'beak', '#E64D47', '#C0392B', 'risk, blocking, errors; bold + glyph'],
-     ['--fresh', 'forest+', '#7DAA9E', '#436961', 'fresh, passing, added']
+     ['--select', 'ghostly lavender', '#B993F2', '#5E3F94', 'selected, active, focus, the one primary button'],
+     ['--link', 'slate blue', '#86B9D9', '#2B5C99', 'links'],
+     ['--mod', 'eye amber', '#EBCA47', '#7A6400', 'modified (M), changed rows, changed-box tint: least severe'],
+     ['--hot', 'warm ochre', '#F59A52', '#A3480F', 'hot, warning: more severe'],
+     ['--risk', 'beak coral', '#FF6B61', '#B82E00', 'risk, blocking, errors; bold + glyph'],
+     ['--fresh', 'neck green', '#7EF1AE', '#186243', 'fresh, passing, added']
    ]
    neutral = [
-     ['--bg', 'black', '#222126', '#FCFCFD', 'page'], ['--panel', '', '#1B1A1F', '#F4F5F7', 'bands, heads, bars'],
-     ['--ground2', '', '#28272D', '#EEF0F2', 'controls, gutters'], ['--rule', 'dusk', '#3B3942', '#E5E8EB', 'every divider'],
-     ['--rule2', '', '#4A4852', '#C9CDD3', 'things you press, frames'], ['--hover', 'dusk', '#3B3942', '#E5E8EB', 'hovered row'],
-     ['--text', 'smoke', '#E5E8EB', '#222126', 'body'], ['--bright', 'snow', '#FCFCFD', '#141317', 'titles, champion cells'],
-     ['--mut', 'slate', '#9BA5B0', '#5C6675', 'meta, heads, counts'], ['--dim', 'gray', '#6E7987', '#6E7987', 'de-emphasis only']
+     ['--bg', 'night violet', '#1B1A20', '#F7F6F9', 'page canvas'], ['--panel', '', '#16151B', '#EFEDF3', 'bands, heads, bars'],
+     ['--ground2', '', '#222128', '#EBE9F0', 'controls, gutters'], ['--raised', '', '#2A2831', '#FFFFFF', 'popovers, dialogs, sheet'],
+     ['--field', '', '#131218', '#FFFFFF', 'input wells'], ['--rule', 'dusk', '#37343F', '#DEDBE4', 'every divider'],
+     ['--rule2', '', '#45414E', '#C9C5D1', 'frames, card edges'], ['--control', '', '#7F7A8B', '#7D7887', 'interactive control edges (3:1+)'],
+     ['--hover', '', '#2A2831', '#E6E3EC', 'hovered row'],
+     ['--text', 'plum mist', '#ECE9F2', '#221F29', 'body'], ['--bright', 'snow', '#F7F5FA', '#16131C', 'titles, champion cells'],
+     ['--mut', 'dove slate', '#AAA5B5', '#5E5968', 'meta, heads, counts'], ['--dim', 'muted plumage', '#9C97A8', '#686372', 'de-emphasis only']
    ]
    swatch = ->(hex) { tag.svg(tag.rect(width: 1, height: 1, fill: hex), class: 'sw', viewBox: '0 0 1 1', 'aria-hidden': 'true') + hex }
    token_rows = ->(list) { list.map { |token, palette, dark, light, means| { cells: [tag.code(token), palette, swatch.call(dark), swatch.call(light), means] } } }
-   columns = [{ label: 'token', width: '110px', cell_class: 'nw' }, { label: 'palette', width: '90px', cell_class: 'nw' }, { label: 'dark on #222126', width: '150px', cell_class: 'nw' }, { label: 'light on #FCFCFD', width: '150px', cell_class: 'nw' }, { label: 'means' }]
+   columns = [{ label: 'token', width: '110px', cell_class: 'nw' }, { label: 'palette', width: '120px', cell_class: 'nw' }, { label: 'dark on #1B1A20', width: '150px', cell_class: 'nw' }, { label: 'light on #F7F6F9', width: '150px', cell_class: 'nw' }, { label: 'means' }]
    now = Time.utc(2026, 10, 16, 14, 0, 0) %>
-<section class="sec" id="tokens"><header><h2 class="t2">C1 · Tokens</h2><span class="n">palette for dark, light and colour-vision, type, spacing, borders, glyphs, dates</span></header>
+<section class="sec" id="tokens"><header><h2 class="t2">C1 · Tokens</h2><span class="n">Ghostly Violet, Coop at Night, High Contrast (AAA), Daylight and colour-vision overlays</span></header>
   <h3 class="t3 h-first" id="tokens-meaning">Meaning tokens</h3>
   <%= render 'woods_map/components/table', columns: columns, rows: token_rows.call(meaning), label: 'Meaning tokens' %>
-  <div class="spec-note"><b>Tints</b>: --select-tint 8% purple+ behind a checked row; --mod-tint 10% sun behind a changed box in diagrams; diff tints --diff-add / --diff-del / --diff-chg for hunk rows. <b>Colour-vision theme</b> (data-cvd="on"): --mod takes the link hue and links are always underlined; nothing else changes.</div>
+  <div class="spec-note"><b>Tints</b>: --select-tint behind a checked row; --mod-tint behind a changed box in diagrams; diff tints --diff-add / --diff-del / --diff-chg for hunk rows. <b>Colour-vision safe</b> (data-cvd="on"): remaps status roles for deuteranopia/protanopia/tritanopia separation and forces link underlines across every theme.</div>
   <h3 class="t3 h-next" id="tokens-neutral">Neutral tokens</h3>
   <%= render 'woods_map/components/table', columns: columns.each_with_index.map { |c, i| i == 4 ? c.merge(label: 'used for') : c }, rows: token_rows.call(neutral), label: 'Neutral tokens' %>
   <h3 class="t3 h-next" id="tokens-type">Type</h3>

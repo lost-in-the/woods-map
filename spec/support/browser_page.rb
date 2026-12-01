@@ -11,7 +11,7 @@ module WoodsMap
   # answered from +fetches+ (URL fragment => body). The +runner+ is a module
   # body that may await; it ends by calling report(result).
   module BrowserPage
-    CONTROLLERS = %w[cliff tooltip rows tree sheet copy share palette peek card trail keys help settings
+    CONTROLLERS = %w[cliff tooltip rows tree sheet copy share palette peek card trail keys help settings display
                      disambiguation pinboard brush matrix graph].freeze
 
     # @param html [String] a full page from a request

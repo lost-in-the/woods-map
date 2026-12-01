@@ -11,7 +11,9 @@
   <script type="importmap" nonce="<%= content_security_policy_nonce %>"><%= raw WoodsMap::Importmap.to_json(url_for: ->(digest, path) { woods_map.engine_asset_path(digest: digest, path: path) }) %></script>
   <script type="module" nonce="<%= content_security_policy_nonce %>">import "woods_map";</script>
 </head>
-<body class="wm page" data-theme="dark" data-controller="tooltip sheet keys help settings reveal<%= ' guide' if guide_status == :ready %>">
+<body class="wm page" data-theme="dark" data-controller="tooltip sheet keys help settings display reveal<%= ' guide' if guide_status == :ready %>">
+  <script nonce="<%= content_security_policy_nonce %>">(function(b){var s={};try{s=JSON.parse(localStorage.getItem("woods_map.display")||"{}")||{}}catch(e){}var t=s.theme;if(t==="system")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";if(["dark","coop","hc","light"].indexOf(t)>-1)b.dataset.theme=t;if(s.cvd)b.dataset.cvd="on";if(s.text==="lg"||s.text==="xl")b.dataset.text=s.text;if(s.reading)b.dataset.reading="on";if(s.underline)b.dataset.underline="on";if(s.motion==="reduce"||s.motion==="full")b.dataset.motion=s.motion})(document.body)</script>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <%= render 'woods_map/shared/bar', generation: @generation, nav: @nav, freshness: @freshness, query: params[:q] %>
   <% if flash[:alert] %><%= render 'woods_map/components/banner', severity: :risk, lead: 'Refused.', text: flash[:alert] %><% end %>
   <% if @build_comparison&.mismatch? %><%= render 'woods_map/components/banner', severity: :warn, lead: 'Index build differs.', text: @build_comparison.message, tools: link_to('Build status', woods_map.root_path) %><% end %>
@@ -19,11 +21,14 @@
   <% if guide_visible? && guide_status != :ready %><%= render 'woods_map/components/banner', severity: :mod, lead: 'Guide unavailable.', text: WoodsMap::Guide.notice(woods_map_config) %><% end %>
   <div class="page-row">
     <main class="page-main<%= ' centered-state' if content_for?(:centered_state) %>">
+      <span id="main-content" tabindex="-1"></span>
       <%= yield %>
     </main>
     <% if guide_status == :ready && current_repository %><%= render 'woods_map/guide/panel' %><% end %>
   </div>
   <%= render 'woods_map/shared/sheet', tree_url: files_sheet_tree_url(@files_sheet), current_path: @file_path || @page&.path, nav: @nav || primary_nav %>
   <%= render 'woods_map/shared/keyboard_help' %>
+  <%= render 'woods_map/shared/display' %>
+  <p id="wm-display-status" class="sr-only" role="status" aria-live="polite" data-display-target="status"></p>
 </body>
 </html>

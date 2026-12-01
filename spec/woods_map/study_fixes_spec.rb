@@ -156,5 +156,20 @@ RSpec.describe 'Blind usability study fixes', type: :request do
       expect(profiler).to have_received(:discard_results)
       expect(response.body).to include('<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,')
     end
+
+    it 'renders the skip link and global Display & accessibility dialog' do
+      get '/woods'
+
+      expect(response.body).to include('class="skip-link" href="#main-content"')
+      expect(response.body).to include('id="wm-display"')
+      expect(response.body).to include('id="wm-display-status"')
+    end
+
+    it 'normalizes canonical table: focus prefix on ERD' do
+      get '/woods/erd', params: { focus: 'table:users' }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).not_to include('Table table:users is not')
+    end
   end
 end

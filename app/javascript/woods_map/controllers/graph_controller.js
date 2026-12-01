@@ -637,7 +637,9 @@ playFlow() {
   this.stopFlow()
   const total = this.flowValue.total || this.flowSteps.length
   const name = (step) => `${step.position}. ${step.identifier}`
-  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+  const motion = document.body?.dataset?.motion
+  const reduceMotion = motion === "reduce" || (motion !== "full" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+  if (reduceMotion) {
     this.cy.batch(() => this.flowSteps.forEach((step) => this.lightStep(step, false)))
     this.statusTarget.textContent = `Flow ${this.flowValue.entry_point}, ${this.flowSteps.length} of ${total} steps drawn: ${this.flowSteps.map(name).join(" → ")}`
     return

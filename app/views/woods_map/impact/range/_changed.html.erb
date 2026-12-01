@@ -43,8 +43,8 @@
       <% { tip: identity_tip(c['identifier'], c['type']), id: "changed-#{offset + i + 1}", current: rr.focused?(c), open: rr.focused?(c), classes: (rr.focused?(c) ? 'focus' : nil), detail: detail,
            cells: [unit_cell, c['type'].to_s.tr('_', ' '), c['status'].to_s, Array(c['facets']).join(', ').presence || empty_value, Array(c['categories']).join(', ').presence || empty_value, lines.call(c), "gen #{rr.generation_of_change(c)}"] } %>
     <% end %>
-    <%= render 'woods_map/components/table', label: 'Changed units', min_width: '860px', grouped: true,
-               columns: [{ label: 'unit', cell_class: 'id' }, { label: 'type', width: '108px', cell_class: 'nw mut' }, { label: 'status', width: '82px', cell_class: 'nw' }, { label: 'facets moved', width: '145px' }, { label: 'categories', width: '120px' }, { label: 'lines', width: '82px', cell_class: 'num nw' }, { label: 'payload', width: '72px', cell_class: 'nw mut' }],
+    <%= render 'woods_map/components/table', label: 'Changed units', min_width: '880px', grouped: true,
+               columns: [{ label: 'unit', cell_class: 'id' }, { label: 'type', width: '136px', cell_class: 'nw mut' }, { label: 'status', width: '82px', cell_class: 'nw' }, { label: 'facets moved', width: '145px' }, { label: 'categories', width: '120px' }, { label: 'lines', width: '82px', cell_class: 'num nw' }, { label: 'payload', width: '72px', cell_class: 'nw mut' }],
                rows: rows %>
     <%= impact_pager(changed_page, 'chg') %>
   <% end %>
@@ -72,7 +72,7 @@
     <% if records.empty? %>
       <p class="mut">None recorded (coverage: <%= rr.coverage[key] || 'not recorded' %>).</p>
     <% else %>
-      <%= render 'woods_map/components/table', label: label, min_width: '640px', columns: [{ label: 'unit', cell_class: 'id' }, { label: 'evidence', width: '260px' }, { label: 'endpoint', width: '120px', cell_class: 'nw' }],
+      <%= render 'woods_map/components/table', label: label, min_width: '640px', cards: true, columns: [{ label: 'unit', cell_class: 'id' }, { label: 'evidence', width: '260px' }, { label: 'endpoint', width: '120px', cell_class: 'nw' }],
             rows: records.first(100).map { |t| { current: rr.focused?(t), classes: (rr.focused?(t) ? 'focus' : nil), cells: [impact_identity(t, rr), Array(t['evidence']).map { |e| e.is_a?(Hash) ? e['kind'] : e }.compact.uniq.join(', ').presence || empty_value, impact_context(t)] } } %>
     <% end %>
   </section>

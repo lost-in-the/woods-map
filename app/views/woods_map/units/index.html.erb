@@ -21,7 +21,7 @@
         <% caption = if !@units_index.type && units.size < total
                        safe_join(["The first #{units.size} of #{total}, by name. ", link_to("All #{total} #{type.tr('_', ' ')} units", woods_map.units_path(type: type))])
                      end %>
-        <%= render 'woods_map/components/table', label: "#{type.tr('_', ' ')} units", min_width: '640px', columns: [{ label: 'unit', width: '300px', cell_class: 'id' }, { label: 'indexed file' }], rows: units.map { |unit| { cells: [unit_link(unit['identifier'], type, listed: true), unit['file_path'].presence || tag.span('No indexed file', class: 'dim')] } }, caption: caption %>
+        <%= render 'woods_map/components/table', label: "#{type.tr('_', ' ')} units", min_width: '640px', cards: true, columns: [{ label: 'unit', width: '300px', cell_class: 'id' }, { label: 'indexed file' }], rows: units.map { |unit| { cells: [unit_link(unit['identifier'], type, listed: true), unit['file_path'].presence || tag.span('No indexed file', class: 'dim')] } }, caption: caption %>
         <% if @units_index.list %><%= render 'woods_map/components/pager', list: @units_index.list, noun: "#{type.tr('_', ' ')} units" %><% end %>
       </section>
     <% end %>
