@@ -14,6 +14,7 @@
     <fieldset>
       <legend>Code</legend>
       <label><input type="checkbox" name="wrap"> wrap long lines</label>
+      <label><input type="checkbox" name="notes" checked> show margin notes</label>
       <div class="opts" role="radiogroup" aria-label="Font size">
         <span class="lbl" aria-hidden="true">font size</span>
         <% %w[small medium large].each do |size| %><label><input type="radio" name="size" value="<%= size %>"> <%= size %></label><% end %>

@@ -1636,3 +1636,51 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .gtimeline .scrub output{flex:1 1 220px;margin:0;color:var(--text);font-size:var(--fs-12)}
 .wm .gtimeline .commit-tint{display:inline-flex;align-items:center;height:22px;padding:0 var(--s2);margin-left:var(--s2);border:1px solid var(--rule);border-radius:var(--r-ctl);background:var(--canvas);color:var(--text);font-family:var(--ff-ui);font-size:var(--fs-11);text-decoration:none}
 .wm .gtimeline .commit-tint:hover{border-color:var(--select);background:var(--hover);color:var(--bright);text-decoration:none}
+
+/* ── Live-review pass 4: calm code gutter + Notes toggle, full-bleed mobile data surfaces, optical vertical centering ── */
+
+/* Code gutter: remove cursor:help and let the Notes toggle hide the margin lane on wide screens. */
+.wm .cv .mg,.wm .cv .mg.has-src{cursor:default}
+.wm .notes-toggle[aria-pressed=true]{border-color:var(--control);background:var(--surface);color:var(--bright)}
+.wm .notes-toggle[aria-pressed=false]{color:var(--mut)}
+.wm[data-code-notes=off] .cvwrap .cv{grid-template-columns:8px 44px minmax(max-content,1fr)}
+.wm[data-code-notes=off][data-code-wrap=on] .cvwrap .cv{grid-template-columns:8px 44px minmax(0,1fr)}
+.wm[data-code-notes=off] .cv .mg{display:none}
+@container wm (max-width:1099px){ .wm .notes-toggle{display:none} }
+
+/* Mobile (< 640px) full-bleed data surfaces: keep side padding on prose/headings, reclaim 32-48px for diagrams, timeline, and tables. */
+@container wm (max-width:639px){
+  .wm .main > .sec .dia,
+  .wm .main > .sec .tblwrap,
+  .wm .main > .sec.gtimeline .scrub,
+  .wm .main > .dia{margin-inline:calc(var(--s4) * -1);border-inline:0;border-radius:0}
+  .wm .main > .sec .dia .dh{padding:var(--s2) var(--s3)}
+  .wm .main > .sec .dia .dw{padding:var(--s2)}
+  .wm .main > .sec .dia .legend{padding:var(--s2) var(--s3)}
+  .wm .main > .sec.gtimeline .scrub{padding:var(--s3)}
+  .wm .main > .sec .tblwrap{overflow-x:auto}
+}
+
+/* Precision vertical centering: match Recent font/baseline to crumbs, stop line-height:1 from pushing glyphs upward, avoid half-pixel bar jitter. */
+.wm .bar .crumbs .path.trail.recent-pop,
+.wm .bar .crumbs .path.trail.recent-pop > summary{font-family:var(--ff-ui);font-size:var(--fs-13);line-height:1.25}
+.wm .bar .crumb-list li + li::before{line-height:1.25}
+.wm .bar .bar-search,
+.wm .bar .files-toggle,
+.wm .bar .bar-fresh > summary{height:29px;line-height:1.25}
+.wm .bar .bar-fresh > summary .chip-text,
+.wm .bar .files-toggle .files-word{line-height:1.25}
+.wm .bar .bar-search .kbd{line-height:1.15}
+.wm .seg a,.wm .seg button,
+.wm .dia .dh .tools .tool,
+.wm .dia-tools-sample .tool,
+.wm .share > summary.btn,
+.wm .btn{line-height:1.25}
+.wm .tab{display:inline-flex;align-items:center;gap:var(--s2);line-height:1.25}
+.wm .tab .cnt{line-height:1.25}
+@container wm (max-width:639px){
+  .wm .bar .files-toggle,
+  .wm .bar .bar-fresh.is-differs > summary,
+  .wm .bar .bar-search{height:44px}
+  .wm .bar .bar-search:focus-within{height:40px}
+}

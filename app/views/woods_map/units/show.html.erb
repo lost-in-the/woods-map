@@ -13,6 +13,7 @@
 <% noted = @code.rows.select { |row| row.note && row.number } %>
 <% dock = safe_join([lens_controls,
      tag.details(safe_join([tag.summary('Outline ▾', class: 'btn'), tag.div(render('woods_map/components/rail', heading: 'Outline, as Rails runs it', groups: groups), class: 'pop-panel')]), class: 'ws-pop outline-pop'),
+     (@code.annotated? ? tag.button('Notes', type: 'button', class: 'btn notes-toggle', 'aria-pressed': 'true', title: 'Hide Rails margin notes to widen the code', data: { settings_target: 'notesToggle', action: 'settings#toggleNotes', needs_js: true }) : nil),
      (noted.any? ? tag.details(safe_join([tag.summary("Rails notes (#{noted.size})", class: 'btn'), tag.div(tag.ol(safe_join(noted.map { |row| tag.li(safe_join([link_to("L#{row.number}", "#L#{row.number}", class: 'ln-link'), ' ', tag.span(marginalia_note_html(row.note))])) }), class: 'notes-list'), class: 'pop-panel', role: 'group', 'aria-label': 'Rails notes by line')]), class: 'ws-pop mobile-notes') : nil)].compact) %>
 <%# The code header band leaves at every width (source first, one toolbar row), so its counts, where the source
     came from, Settings and path:line move into Details. %>
