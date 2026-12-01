@@ -49,6 +49,13 @@ RSpec.describe 'Navigation in Chromium', type: :request do
     end
   end
 
+  it 'keeps the page sidebar on the page when opening Files at desktop width' do
+    html = page_html('/woods/units')
+    result = run_page(html, runner: desktop_files_only_runner, width: 1280,
+                            fetches: { '/woods/tree' => tree_fragment })
+    expect(result).to eq('sheetRails' => 0, 'pageRails' => 1, 'asideHidden' => true)
+  end
+
   it 'keeps search, the primary nav, the status bar and the sheet header usable at 390' do
     html = page_html('/woods/units/model/User')
     runner = phone_runner
@@ -118,6 +125,18 @@ RSpec.describe 'Navigation in Chromium', type: :request do
         foldedHideChildren: folded.length > 0 && folded.every((dir) => rows[rows.indexOf(dir) + 1].hidden),
         current: current?.dataset.path, currentShown: shown(current), none, restored: visible() === start,
         cleared: document.querySelector(".sheet nav.tree [data-tree-target=status]").textContent
+      })
+    JS
+  end
+
+  def desktop_files_only_runner
+    <<~JS
+      document.querySelector(".bar .menu-toggle").click()
+      await settle(100)
+      report({
+        sheetRails: document.querySelectorAll(".sheet nav.rail").length,
+        pageRails: document.querySelectorAll(".body > nav.rail").length,
+        asideHidden: document.querySelector(".sheet .eyebrow.aside").hidden
       })
     JS
   end

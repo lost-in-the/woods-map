@@ -9,7 +9,7 @@ import { Controller } from "@hotwired/stimulus"
 //
 // Lives on the .wm root; the ☰ button calls sheet#open.
 export default class extends Controller {
-  static targets = ["overlay", "body", "close", "scroll", "tree", "treeStatus"]
+  static targets = ["overlay", "body", "close", "scroll", "tree", "treeStatus", "aside"]
 
   connect() {
     this.onKey = (event) => {
@@ -49,9 +49,14 @@ export default class extends Controller {
     this.borrowed = []
     this.element.querySelectorAll("nav.tree, nav.rail").forEach((nav) => {
       if (this.overlayTarget.contains(nav) || nav.closest(".spec .box")) return
+      // On desktop (>= 960px) nav.rail is already visible on the page; only borrow it when hidden below 960px.
+      if (nav.classList.contains("rail") && nav.getClientRects().length > 0) return
       this.borrowed.push({ nav, parent: nav.parentNode, next: nav.nextSibling })
       this.bodyTarget.appendChild(nav)
     })
+    if (this.hasAsideTarget) {
+      this.asideTarget.hidden = !this.borrowed.some(({ nav }) => nav.classList.contains("rail"))
+    }
     this.overlayTarget.hidden = false
     if (this.hasScrollTarget) this.scrollTarget.scrollTop = 0
     this.opener?.setAttribute("aria-expanded", "true")
@@ -87,6 +92,7 @@ export default class extends Controller {
     if (!this.isOpen) return
     for (const { nav, parent, next } of this.borrowed.reverse()) parent.insertBefore(nav, next)
     this.borrowed = []
+    if (this.hasAsideTarget) this.asideTarget.hidden = true
     this.overlayTarget.hidden = true
     this.opener?.setAttribute("aria-expanded", "false")
     this.opener?.focus()

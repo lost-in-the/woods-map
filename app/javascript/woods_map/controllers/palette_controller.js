@@ -13,6 +13,8 @@ export default class extends Controller {
   connect() {
     this.onKeydown = (e) => this.globalKey(e)
     document.addEventListener("keydown", this.onKeydown)
+    this.onPointerdown = (e) => { if (!this.wrapTarget.hidden && !this.element.contains(e.target)) this.close() }
+    document.addEventListener("pointerdown", this.onPointerdown)
     this.onFocusout = (e) => { if (!this.element.contains(e.relatedTarget)) this.close() }
     this.element.addEventListener("focusout", this.onFocusout)
     this.request = 0
@@ -22,6 +24,7 @@ export default class extends Controller {
 
   disconnect() {
     document.removeEventListener("keydown", this.onKeydown)
+    document.removeEventListener("pointerdown", this.onPointerdown)
     this.element.removeEventListener("focusout", this.onFocusout)
     this.close()
   }

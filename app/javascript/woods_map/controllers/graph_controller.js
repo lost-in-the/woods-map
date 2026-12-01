@@ -38,7 +38,8 @@ export default class extends Controller {
   static POSITIONS_KEY = "woods-map:graph-positions"
   static POSITIONS_KEPT = 24
   static ASSOCIATIONS = new Set(["belongs_to", "has_many", "has_one", "has_and_belongs_to_many", "through", "polymorphic"])
-  static TINT = 0.18
+  static TINT = 0.24
+  static BORDER_TINT = 0.58
   static LIGHT_NODES = 120
   static LIGHT_EDGES = 150
   static READABLE_ZOOM = 0.75
@@ -75,7 +76,10 @@ export default class extends Controller {
     if (!this.cy || !this.payload) return
     const palette = this.palette(this.payload.elements.nodes)
     this.cy.batch(() => {
-      this.cy.nodes().forEach((node) => node.data("fill", palette.get(this.byId.get(node.id())?.type)))
+      this.cy.nodes().forEach((node) => {
+        const tone = palette.get(this.byId.get(node.id())?.type)
+        if (tone) node.data({ fill: tone.fill, border: tone.border })
+      })
       this.cy.style(this.stylesheet(this.font()))
     })
   }
@@ -130,7 +134,7 @@ export default class extends Controller {
       this.element.appendChild(host)
       const elements = []
       for (let i = 0; i < 24; i++) {
-        elements.push({ group: "nodes", data: { id: `w${i}`, label: `w${i}\nwarm`, w: 80, h: 40, fill: "rgb(0, 0, 0)" }, position: { x: (i % 6) * 120, y: Math.floor(i / 6) * 60 }, classes: i % 2 ? "detail" : "" })
+        elements.push({ group: "nodes", data: { id: `w${i}`, label: `w${i}\nwarm`, w: 80, h: 40, fill: "rgb(0, 0, 0)", border: "rgb(60, 60, 60)" }, position: { x: (i % 6) * 120, y: Math.floor(i / 6) * 60 }, classes: i % 2 ? "detail" : "" })
       }
       for (let i = 1; i < 24; i++) {
         elements.push({ group: "edges", data: { id: `we${i}`, source: `w${i - 1}`, target: `w${i}`, label: "via", turn: -16, off: 20 }, classes: i % 2 ? "detail dep taxi lt" : "assoc" })
@@ -175,9 +179,10 @@ export default class extends Controller {
       const name = d.label.length > 44 ? `${d.label.slice(0, 43)}…` : d.label
       const width = Math.ceil(Math.max(this.measure(name, font), this.measure(meta + more, font))) + 26
       const weight = maxRank > 0 && typeof d.pagerank === "number" ? Math.sqrt(d.pagerank / maxRank) : 0
+      const tone = palette.get(d.type)
       elements.push({
         group: "nodes",
-        data: { id: d.id, label: `${meta}${more}\n${name}`, w: width, h: Math.round(40 + 16 * weight), fill: palette.get(d.type) },
+        data: { id: d.id, label: `${meta}${more}\n${name}`, w: width, h: Math.round(40 + 16 * weight), fill: tone.fill, border: tone.border },
         classes: [d.focus ? "focus" : "", boundary ? "boundary" : ""].join(" ").trim()
       })
     }
@@ -493,7 +498,7 @@ export default class extends Controller {
     return [
       { selector: "node", style: {
         shape: "round-rectangle", width: "data(w)", height: "data(h)",
-        "background-color": "data(fill)", "border-width": 1, "border-color": t.rule2
+        "background-color": "data(fill)", "border-width": 1.25, "border-color": "data(border)"
       } },
       { selector: "node.detail, node.sel", style: {
         label: "data(label)", "text-wrap": "wrap", "text-valign": "center", "text-halign": "center",
@@ -1086,10 +1091,13 @@ tintWindow(from, to) {
     return this.ruler.measureText(text).width
   }
 
-  // Each type's tint: the --g its [data-gtype] rule sets in map.css, mixed
-  // into the panel colour as the legend's swatches mix it.
+  // Each type's tint and border: the --g its [data-gtype] rule sets in map.css,
+  // mixed into the panel colour as the legend's swatches mix it.
   palette(nodes) {
-    const panel = this.rgb(getComputedStyle(this.canvasTarget).getPropertyValue("--panel"))
+    const computed = getComputedStyle(this.canvasTarget)
+    const fallbackFill = computed.getPropertyValue("--panel").trim()
+    const fallbackBorder = computed.getPropertyValue("--rule2").trim()
+    const panel = this.rgb(fallbackFill)
     const probe = document.createElement("i")
     probe.hidden = true
     this.canvasTarget.appendChild(probe)
@@ -1097,7 +1105,10 @@ tintWindow(from, to) {
     for (const type of new Set(nodes.map((node) => node.data.type))) {
       probe.dataset.gtype = type || ""
       const hue = this.rgb(getComputedStyle(probe).getPropertyValue("--g"))
-      tints.set(type, hue && panel ? this.mix(hue, panel, this.constructor.TINT) : getComputedStyle(this.canvasTarget).getPropertyValue("--panel").trim())
+      tints.set(type, {
+        fill: hue && panel ? this.mix(hue, panel, this.constructor.TINT) : fallbackFill,
+        border: hue && panel ? this.mix(hue, panel, this.constructor.BORDER_TINT) : fallbackBorder
+      })
     }
     probe.remove()
     return tints

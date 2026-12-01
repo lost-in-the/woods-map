@@ -1489,3 +1489,75 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .tbl td .status-chip + *,.wm .tbl td a + .status-chip,.wm .tbl td .fl + *{margin-left:var(--s2)}
 .wm .iv{padding:1px 5px}
 .wm .iv.bad{display:inline-flex;align-items:center;gap:5px;padding:1px 7px;margin-inline:3px;line-height:1.35}
+
+/* ── Live-review pass 2: attached search palette, files sheet, unified diagrams, controls alignment, graph colors ── */
+
+/* Search palette: attach directly under its search input (top bar or Home hero) instead of a modal overlay covering the input. */
+.wm .bar .bar-search{z-index:10}
+.wm .home-search{z-index:10}
+.wm .palette-wrap{position:absolute;top:calc(100% + 6px);right:0;bottom:auto;left:auto;z-index:12;display:block;width:min(600px,calc(100vw - 32px));padding:0;background:none}
+.wm .home-search .palette-wrap{left:0;right:0;width:auto}
+.wm .palette-wrap .palette{width:100%;max-width:none;max-height:min(65vh,520px);overflow-y:auto;border:1px solid var(--rule2);border-radius:var(--r-ctl);background:var(--raised);box-shadow:var(--shadow-pop)}
+.wm .palette .foot{align-items:center}
+.wm .palette .foot > span{display:inline-flex;align-items:center;gap:4px}
+@container wm (max-width:639px){
+  .wm .bar .bar-search:focus-within{z-index:12}
+  .wm .bar .bar-search .palette-wrap{left:0;right:0;width:auto}
+}
+
+/* Files sheet: generous horizontal padding so "× FILES" and status text never butt against the edge. */
+.wm .sheet .sh{padding:0 var(--s4);gap:var(--s3);height:44px;min-height:44px;align-items:center}
+.wm .sheet .sh .sheet-close{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:28px;margin-left:0;padding:0;line-height:1;text-decoration:none}
+.wm .sheet .sh .eyebrow{line-height:1}
+.wm .sheet .sh .eyebrow.aside{margin-left:auto;color:var(--dim)}
+.wm .sheet .sh .eyebrow[hidden]{display:none}
+.wm .sheet .tree-status{margin:0;padding:var(--s2) var(--s4);color:var(--mut);font-size:var(--fs-12)}
+
+/* Vertical alignment: Graph/sidebar checkboxes, rail group tooltips, segmented controls, top bar brand & crumbs. */
+.wm .bar .brand{line-height:1}
+.wm .bar .recent-pop > summary{font-size:var(--fs-13);line-height:1.25}
+.wm .rail .grp{align-items:center;gap:var(--s2);line-height:1.3}
+.wm .rail .grp button.info,.wm .ident .ctl .lbl button.info{display:inline-flex;align-items:center;justify-content:center;line-height:1;vertical-align:middle}
+.wm .ident .ctl .lbl{display:inline-flex;align-items:center;gap:4px}
+.wm .rail label.f{display:flex;align-items:center;gap:var(--s3);line-height:1.35}
+.wm .rail label.f input[type=checkbox]{display:block;margin:0;flex:none}
+.wm .rail label.f .cnt{margin-left:auto;line-height:1}
+.wm .seg{align-items:stretch}
+.wm .seg a,.wm .seg button{display:inline-flex;align-items:center;justify-content:center;height:28px;box-sizing:border-box;line-height:1}
+.wm .rail .seg{display:flex;width:100%}
+.wm .rail .seg a,.wm .rail .seg button{flex:1 1 0;min-width:0}
+
+/* Unified diagram frame: identical surface header, hairline rules, canvas body, and footer across Mermaid and Cytoscape. */
+.wm .dia{border:1px solid var(--rule);border-radius:var(--r-frame);background:var(--canvas);overflow:hidden}
+.wm .dia .dh{display:flex;align-items:center;gap:var(--s4);min-height:38px;box-sizing:border-box;padding:var(--s2) var(--s4);background:var(--surface);border-bottom:1px solid var(--rule);line-height:1.25}
+.wm .dia .dh > b,.wm .dia .dh > span{line-height:1.25}
+.wm .dia .dh .gfacts{display:inline-flex;align-items:center;gap:var(--s4);flex-wrap:wrap}
+.wm .dia .dh .tools{margin-left:auto;display:inline-flex;align-items:center;gap:var(--s3);flex-shrink:0}
+.wm .dia .dh .tools > *{display:inline-flex;align-items:center;gap:3px;line-height:1.25;vertical-align:middle}
+.wm .dia .dw{background:var(--canvas);padding:var(--s4)}
+.wm .gcanvas{background:var(--canvas);border-top:0}
+.wm .gstatus{margin:0;padding:var(--s2) var(--s4);background:var(--surface);border-top:1px solid var(--rule);font-size:var(--fs-12);color:var(--mut);line-height:1.45}
+.wm .dia .legend{background:var(--surface);border-top:1px solid var(--rule);border-bottom:0;padding:var(--s2) var(--s4);align-items:center}
+.wm .dia .legend span{display:inline-flex;align-items:center;gap:var(--s2);line-height:1.35}
+
+/* Distinct graph type palette: separate hues per unit category in both node tints/borders and legend swatches. */
+.wm [data-gtype]{--g:#94A3B8}
+.wm [data-gtype=model]{--g:#60A5FA}
+.wm [data-gtype=database_table],.wm [data-gtype=database_view],.wm [data-gtype=migration]{--g:#2DD4BF}
+.wm [data-gtype=controller],.wm [data-gtype=route],.wm [data-gtype=middleware]{--g:#A78BFA}
+.wm [data-gtype=view_template],.wm [data-gtype=component],.wm [data-gtype=view_component],.wm [data-gtype=phlex]{--g:#34D399}
+.wm [data-gtype=job],.wm [data-gtype=mailer],.wm [data-gtype=scheduled_job]{--g:#F59E0B}
+.wm [data-gtype=concern],.wm [data-gtype=service],.wm [data-gtype=poro],.wm [data-gtype=helper]{--g:#FB7185}
+.wm [data-gtype=state_machine]{--g:#E879F9}
+.wm [data-gtype=test_mapping]{--g:#94A3B8}
+.wm [data-gtype=configuration],.wm [data-gtype=initializer],.wm [data-gtype=engine]{--g:#38BDF8}
+.wm[data-theme=light] [data-gtype=model]{--g:#2563EB}
+.wm[data-theme=light] [data-gtype=database_table],.wm[data-theme=light] [data-gtype=database_view],.wm[data-theme=light] [data-gtype=migration]{--g:#0D9488}
+.wm[data-theme=light] [data-gtype=controller],.wm[data-theme=light] [data-gtype=route],.wm[data-theme=light] [data-gtype=middleware]{--g:#7C3AED}
+.wm[data-theme=light] [data-gtype=view_template],.wm[data-theme=light] [data-gtype=component],.wm[data-theme=light] [data-gtype=view_component],.wm[data-theme=light] [data-gtype=phlex]{--g:#059669}
+.wm[data-theme=light] [data-gtype=job],.wm[data-theme=light] [data-gtype=mailer],.wm[data-theme=light] [data-gtype=scheduled_job]{--g:#D97706}
+.wm[data-theme=light] [data-gtype=concern],.wm[data-theme=light] [data-gtype=service],.wm[data-theme=light] [data-gtype=poro],.wm[data-theme=light] [data-gtype=helper]{--g:#E11D48}
+.wm[data-theme=light] [data-gtype=state_machine]{--g:#C026D3}
+.wm[data-theme=light] [data-gtype=test_mapping]{--g:#475569}
+.wm[data-theme=light] [data-gtype=configuration],.wm[data-theme=light] [data-gtype=initializer],.wm[data-theme=light] [data-gtype=engine]{--g:#0284C7}
+.wm .legend i.gsw{background:color-mix(in srgb,var(--g) 28%,var(--surface));border-color:color-mix(in srgb,var(--g) 70%,var(--surface))}
