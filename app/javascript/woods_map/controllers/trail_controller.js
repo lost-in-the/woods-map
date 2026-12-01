@@ -29,7 +29,7 @@ export default class extends Controller {
     const previous = trail.filter((t) => t.href !== here.href).slice(0, SIZE)
     const target = document.querySelector("[data-trail-target=list]")
     if (!target || previous.length === 0) return
-    target.textContent = "trail: "
+    target.textContent = "recent: "
     previous.forEach((t, index) => {
       const a = document.createElement("a")
       a.href = t.href

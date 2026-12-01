@@ -42,10 +42,10 @@ module WoodsMap
       type = record['type'].to_s
       if report.current?(record, generation: generation)
         params = since ? { since: "gen:#{since}" } : {}
-        return link_to(identifier, woods_map.unit_path(type: type, identifier: identifier, **params))
+        return link_to(breakable(identifier), woods_map.unit_path(type: type, identifier: identifier, **params))
       end
 
-      safe_join([ERB::Util.html_escape(identifier), (generation ? layer_chip("gen #{generation}") : nil)].compact, ' ')
+      safe_join([breakable(identifier), (generation ? layer_chip("gen #{generation}") : nil)].compact, ' ')
     end
 
     # @param record [Hash] a record with endpoint and generation
@@ -74,6 +74,17 @@ module WoodsMap
     def line_delta(added, removed)
       parts = [("+#{added}" if added.to_i.positive?), ("−#{removed}" if removed.to_i.positive?)].compact
       parts.empty? ? '0' : parts.join(' ')
+    end
+
+    # @param added [Integer, nil]
+    # @param removed [Integer, nil]
+    # @return [ActiveSupport::SafeBuffer] semantic green/red line-count shorthand
+    def line_delta_html(added, removed)
+      parts = [
+        (tag.span("+#{added}", class: 'delta-add') if added.to_i.positive?),
+        (tag.span("−#{removed}", class: 'delta-del') if removed.to_i.positive?)
+      ].compact
+      parts.empty? ? tag.span('0', class: 'mut') : safe_join(parts, ' ')
     end
 
     # One page of a long list (records, the page and its neighbours).

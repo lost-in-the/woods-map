@@ -24,9 +24,15 @@ module WoodsMap
     delegate :size, to: :@list
 
     # @param table [Erd::Table]
+    # @return [Array<Finding>] the findings that name this table, with severity intact
+    def for_table_findings(table)
+      select { |f| f.where.any? { |w| w == table.name || w.start_with?("#{table.name}.") } }
+    end
+
+    # @param table [Erd::Table]
     # @return [Array<String>] the rules of the findings that name this table
     def for_table(table)
-      select { |f| f.where.any? { |w| w == table.name || w.start_with?("#{table.name}.") } }.map(&:rule)
+      for_table_findings(table).map(&:rule)
     end
 
     # @return [Hash{Symbol => Integer}] the facts tiles' numbers

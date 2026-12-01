@@ -8,9 +8,9 @@ RSpec.describe WoodsMap::BrowserPage do
   it 'loads the shipped code font before measuring the fixture' do
     skip 'Set WOODS_MAP_BROWSER to run the Chromium regression' unless ENV['WOODS_MAP_BROWSER']
 
-    result = run_page('<body class="wm">Published source</body>',
+    result = run_page('<body class="wm">Published <code>source</code></body>',
                       runner: 'report([...document.fonts].filter(f => f.status === "loaded").map(f => f.family))')
-    expect(result).to include('Fira Code')
+    expect(result).to include('Inter', 'Fira Code')
   end
 
   [[390, 200], [640, 900], [960, 900], [1440, 1000]].each do |width, height|

@@ -12,7 +12,7 @@
 <%= render 'woods_map/shared/tabs', tabs: unit_tabs(page, tab) %>
 <%# One line that sticks while the page scrolls. Its text repeats the title block, so it is hidden from
     assistive technology; the link back to the top is not. %>
-<div class="ctx"><span class="ctx-id" aria-hidden="true"><b><%= page.identifier %></b><% if page.path %> <span class="ctx-path"><%= page.path %></span><% end %> <span class="ctx-gen"><%= local_assigns.fetch(:context) { "gen #{@repository&.generation_number}" } %></span></span><a class="tool ctx-top" href="#">Back to top</a></div>
+<div class="ctx"><span class="ctx-id" aria-hidden="true"><b><%= page.identifier %></b><% if page.path %> <span class="ctx-path"><%= page.path %></span><% end %> <span class="ctx-gen"><%= local_assigns.fetch(:context) { "gen #{@repository&.generation_number}" } %><% if current_since&.available? %> · compared with gen <%= current_since.from_generation %><% end %></span></span><% if current_since&.available? %><%= link_to('report', woods_map.impact_path(from: "gen:#{current_since.from_generation}", to: 'now', focus: page.identifier, lens: 'changed'), class: 'tool ctx-since') %><%= link_to('clear', raw_request_path, class: 'tool ctx-since') %><% end %><a class="tool ctx-top" href="#">Back to top</a></div>
 <% if current_since %><%= render 'woods_map/units/since', page: page, since: current_since %><% end %>
 <% tiles = local_assigns[:tiles] || page.tiles.map { |tile| { eyebrow: tile[:eyebrow], rows: tile[:rows].map { |label, value| [label, tile_value(value)] } } } %>
 <% if tiles.any? %><div class="frame-facts"><%= render 'woods_map/components/facts', tiles: tiles %></div><% end %>

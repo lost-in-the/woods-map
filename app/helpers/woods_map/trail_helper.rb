@@ -17,9 +17,7 @@ module WoodsMap
 
     # @param step [LifecycleBuilder::Step]
     # @return [String] `Unit#method`, `Unit@event` or the template
-    def trail_step_title(step)
-      step.title
-    end
+    def trail_step_title(step) = step.title
 
     # @param step [LifecycleBuilder::Step]
     # @return [ActiveSupport::SafeBuffer] the step's unit page (at its method line when known)
@@ -148,7 +146,10 @@ module WoodsMap
     # @param flag [TrailFlags::Flag]
     # @return [ActiveSupport::SafeBuffer]
     def trail_flag_chip(flag)
-      flag.severity == :warn ? chip(:risk, flag.rule) : chip(:note, flag.rule)
+      return chip(:blocking, flag.rule) if flag.severity == :warn
+      return tag.span(flag.rule, class: 'fl ctx-chip') if flag.rule == WoodsMap::TrailFlags::RULES[:hub]
+
+      chip(:note, flag.rule)
     end
   end
 end

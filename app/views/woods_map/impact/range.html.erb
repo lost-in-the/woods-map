@@ -8,7 +8,7 @@
   <% content_for :banner, render('woods_map/shared/freshness', freshness: @freshness) %>
   <% base = @saved_id ? ->(**p) { woods_map.saved_impact_path(id: @saved_id, **p) } : ->(**p) { woods_map.impact_path(from: @range.first, to: @range.last, **p) } %>
   <% range_url = ->(**changes) { base.call(**{ focus: params[:focus].presence, lens: (@lens == 'overview' ? nil : @lens) }.merge(changes).compact) } %>
-  <% controls = safe_join([render('woods_map/shared/share'), tag.button('⎘ copy focus URL', class: 'btn primary', type: 'button', data: { controller: 'copy', copy_text_value: focus_url, action: 'copy#copy', key: 'y' }, 'data-needs-js': '')], ' ') %>
+  <% controls = safe_join([render('woods_map/shared/share'), tag.button('⎘ copy focus URL', class: 'btn', type: 'button', data: { controller: 'copy', copy_text_value: focus_url, action: 'copy#copy', key: 'y' }, 'data-needs-js': '')], ' ') %>
   <% tabs = WoodsMap::RangeReport::LENSES.map { |lens| { label: lens.capitalize, count: rr.count(lens), href: range_url.call(lens: (lens == 'overview' ? nil : lens)), current: lens == @lens } } %>
   <% subtitle = [rr.sha('from'), rr.sha('to')].all? ? "#{rr.sha('from')} → #{rr.sha('to')}" : 'retained generation evidence' %>
   <%= render 'woods_map/impact/frame', title: title, subtitle: subtitle, crumb: (@saved_id ? "report #{@saved_id[0, 7]}" : 'range'), controls: controls, tabs: tabs %>

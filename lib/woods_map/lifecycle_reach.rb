@@ -22,7 +22,11 @@ module WoodsMap
         case op[:type]&.to_sym
         when :async
           target = op[:target].to_s
-          start_process(reach, [target, "#{target}#perform"], [process + 1, :async, true], op, label)
+          if op[:mailer_action].present?
+            start_process(reach, [target, op[:mailer_action].to_s], [process + 1, :delivery, true], op, label)
+          else
+            start_process(reach, [target, "#{target}#perform"], [process + 1, :async, true], op, label)
+          end
         when :callback then reach["#{op[:target]}##{op[:method]}"] ||= [process, :call, nil, label]
         when :call then map_call(op, label, process, reach)
         end
@@ -37,6 +41,7 @@ module WoodsMap
       elsif operation[:target]
         reach[operation[:target].to_s] ||= [process, :call, nil, label]
         reach["#{operation[:target]}##{operation[:method]}"] ||= [process, :call, nil, label]
+        reach["#{operation[:target]}.#{operation[:method]}"] ||= [process, :call, nil, label]
       end
     end
 

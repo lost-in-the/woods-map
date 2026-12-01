@@ -54,15 +54,7 @@ module WoodsMap
     # @return [String] what the unit is, for the subtitle: "model, table posts"
     def subtitle
       label = TYPE_LABELS.fetch(type) { type.tr('_', ' ') }
-      detail = case type
-               when 'model' then @metadata['table_name'] && "table #{@metadata['table_name']}"
-               when 'controller' then "#{Array(@metadata['actions']).size} actions"
-               when 'view_template' then [@metadata['template_engine'],
-                                          (@metadata['is_partial'] ? 'partial' : nil)].compact.join(', ')
-               when 'job' then @metadata['queue'] && "queue #{@metadata['queue']}"
-               when 'database_table' then "#{@metadata['column_count']} columns"
-               end
-      [label, detail].compact.join(', ')
+      [label, subtitle_detail].compact.join(', ')
     end
 
     # @return [String, nil] the unit's file, relative to the application root
@@ -96,7 +88,7 @@ module WoodsMap
     def tab_count(tab)
       case tab
       when 'code' then loc && "#{loc} loc"
-      when 'schema' then @metadata['column_count']
+      when 'schema' then column_count
       when 'passage' then Array(@metadata['actions']).size.nonzero?
       when 'routes' then routes_count
       when 'lifecycle' then lifecycle_count
@@ -148,12 +140,35 @@ module WoodsMap
 
       indexes = Array(table&.dig('metadata', 'indexes')).size
       fks = Array(table&.dig('metadata', 'foreign_keys'))
+      cols = [column_count, "#{indexes} #{'index'.pluralize(indexes)}"].compact.join(', ')
       { eyebrow: 'Table', rows: [
         ['name', { link: ["table:#{@metadata['table_name']}", 'database_table', @metadata['table_name']] }],
-        ['columns', "#{@metadata['column_count']}, #{indexes} #{'index'.pluralize(indexes)}"],
+        ['columns', cols],
         ['FK', fks.any? ? fks.map { |fk| "#{fk['column']} → #{fk['to_table']}" }.join(', ') : 'none'],
         ['source', { layer: 'model metadata' }]
       ] }
+    end
+
+    def subtitle_detail
+      case type
+      when 'model' then @metadata['table_name'] && "table #{@metadata['table_name']}"
+      when 'controller' then "#{Array(@metadata['actions']).size} actions"
+      when 'view_template'
+        [@metadata['template_engine'], (@metadata['is_partial'] ? 'partial' : nil)].compact.join(', ')
+      when 'job' then @metadata['queue'] && "queue #{@metadata['queue']}"
+      when 'database_table' then column_count && "#{column_count} #{'column'.pluralize(column_count)}"
+      end
+    end
+
+    def column_count
+      sources = [@metadata, table&.dig('metadata')].compact
+      sources.filter_map do |meta|
+        meta['column_count'] || array_count(meta['columns']) || array_count(meta['column_names'])
+      end.first
+    end
+
+    def array_count(value)
+      value.size.nonzero? if value.is_a?(Array)
     end
 
     def history_tile

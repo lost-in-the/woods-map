@@ -10,7 +10,33 @@
   <% groups = [{ label: 'nothing to outline', count: '', items: [{ key: '·', text: 'the index records no members for this unit' }] }] if groups.empty? %>
   <%= render 'woods_map/components/rail', heading: 'Outline, as Rails runs it', groups: groups %>
   <div class="main">
-    <%= render 'woods_map/units/code_view', code: @code, page: @page, heat: @heat, concern_paths: @concern_paths %>
+    <% if @state_machine %>
+      <section class="sec" aria-labelledby="sm-unit">
+        <header>
+          <h2 class="t2" id="sm-unit">State machine transitions <%= count_tag("#{@state_machine.events.size} #{'event'.pluralize(@state_machine.events.size)}, #{@state_machine.states.size} #{'state'.pluralize(@state_machine.states.size)}") %></h2>
+          <% if @state_machine_owner %>
+            <%= link_to("Open #{@state_machine_owner['identifier']} Lifecycle →", woods_map.unit_lifecycle_path(type: 'model', identifier: @state_machine_owner['identifier']), class: 'goto') %>
+          <% end %>
+        </header>
+        <%= render 'woods_map/components/diagram', title: 'State', facts: [@state_machine.identifier, @state_machine.gem].compact, name: "#{@state_machine.identifier} state", mermaid_url: woods_map.unit_lifecycle_mmd_path(type: 'state_machine', identifier: @state_machine.identifier), mermaid: @state_machine.mermaid, label: "State diagram of #{@state_machine.identifier}: #{@state_machine.states.size} states and the events that move between them", refusal: (@state_machine.refusal && "#{@state_machine.refusal}; the transitions below list every one."), legend: [['label', 'the event, its guard in brackets, then after / the callbacks the transition carries'], ['●', 'enters the initial state']], provenance: ['state_machine unit', "gen #{@repository.generation_number}"] %>
+        <% if @state_machine.structured? %>
+          <%= render 'woods_map/components/table', label: "Transitions of #{@state_machine.identifier}", min_width: '900px', columns: [{ label: 'event', width: '140px', cell_class: 'nw id' }, { label: 'from → to', width: '170px' }, { label: 'guard', width: '120px' }, { label: 'before', cell_class: 'inline-links' }, { label: 'around', cell_class: 'inline-links' }, { label: 'after', cell_class: 'inline-links' }],
+                rows: @state_machine.transitions.map { |t|
+                  carried = @state_machine.callbacks_for(t)
+                  owner_unit = @state_machine_owner || @unit
+                  { cells: [t.event || empty_value(applicable: false), "#{t.from} → #{t.to}", t.guard || empty_value(applicable: false),
+                            transition_callbacks_cell(carried['before'], owner_unit), transition_callbacks_cell(carried['around'], owner_unit),
+                            transition_callbacks_cell(Array(carried['after']) + Array(carried['after_failure']), owner_unit)] }
+                } %>
+        <% elsif @state_machine.transitions.any? %>
+          <%= render 'woods_map/components/table', label: "Transitions of #{@state_machine.identifier}", min_width: '560px', columns: [{ label: 'event', width: '180px', cell_class: 'nw id' }, { label: 'from → to' }, { label: 'guard', width: '200px' }],
+                rows: @state_machine.transitions.map { |t| { cells: [t.event || empty_value(applicable: false), "#{t.from} → #{t.to}", t.guard || empty_value(applicable: false)] } } %>
+        <% end %>
+      </section>
+    <% end %>
+    <% if !@state_machine || @code.line_count.positive? %>
+      <%= render 'woods_map/units/code_view', code: @code, page: @page, heat: @heat, concern_paths: @concern_paths %>
+    <% end %>
     <%= render 'woods_map/units/disambiguation', ambiguities: @code.ambiguities %>
     <%= render 'woods_map/units/callers', callers: @callers, page: @page %>
     <% @cards.each do |card| %><template data-card-target="card" data-href="<%= woods_map.unit_path(type: card.type, identifier: card.identifier) %>"><%= render 'woods_map/units/card', card: card %></template><% end %>

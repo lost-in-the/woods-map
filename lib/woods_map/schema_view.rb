@@ -49,7 +49,8 @@ module WoodsMap
 
     # @return [String, nil]
     def table_name
-      @metadata['table_name'] || @table_metadata['table_name']
+      @metadata['table_name'].presence || @table_metadata['table_name'].presence ||
+        (@unit['type'] == 'database_table' ? @unit['identifier'].to_s.delete_prefix('table:').presence : nil)
     end
 
     # @return [Array<Association>]
@@ -74,9 +75,7 @@ module WoodsMap
     def callbacks_published? = @metadata['callbacks'].is_a?(Array)
 
     # @return [Array<Hash>] the indexes of the table
-    def indexes
-      Array(@table_metadata['indexes'])
-    end
+    def indexes = Array(@table_metadata['indexes'])
 
     # @return [Array<Array(String, String, String)>] fact, value, source
     def facts
@@ -104,10 +103,7 @@ module WoodsMap
     def local_mermaid
       lines = ['erDiagram']
       lines << "  #{entity(table_name)}" if table_name.present?
-      er_associations.each do |a|
-        cardinality = a['type'].to_s.start_with?('belongs_to') ? '}o--||' : '||--o{'
-        lines << "  #{entity(table_name)} #{cardinality} #{entity(target_table(a))} : \"#{a['name']}\""
-      end
+      lines.concat(er_edges) if table_name.present?
       lines.join("\n")
     end
 
@@ -119,14 +115,10 @@ module WoodsMap
     end
 
     # @return [Boolean] whether the ER diagram would exceed {TABLE_BUDGET}
-    def over_budget?
-      table_count > TABLE_BUDGET
-    end
+    def over_budget? = table_count > TABLE_BUDGET
 
     # @return [String, nil] why the diagram is not drawn, nil within the budget
-    def refusal
-      "#{table_count} tables is over the ER budget of #{TABLE_BUDGET}" if over_budget?
-    end
+    def refusal = ("#{table_count} tables is over the ER budget of #{TABLE_BUDGET}" if over_budget?)
 
     private
 
@@ -138,16 +130,24 @@ module WoodsMap
       @tables[target].presence || target.tableize.tr('/', '_')
     end
 
-    def er_associations
-      Array(@metadata['associations']).reject { |a| a['through'] }
+    def er_associations = Array(@metadata['associations']).reject { |a| a['through'] }
+
+    def er_edges
+      return foreign_key_edges if er_associations.empty?
+
+      er_associations.map do |a|
+        card = a['type'].to_s.start_with?('belongs_to') ? '}o--||' : '||--o{'
+        "  #{entity(table_name)} #{card} #{entity(target_table(a))} : \"#{a['name']}\""
+      end
     end
 
-    # An ER entity as a quoted name: Mermaid keeps `audit.logs` and
-    # `audit_logs` apart and shows each as written. A double quote cannot be
-    # escaped inside the name, so it reads as a single one.
-    def entity(name)
-      "\"#{name.to_s.tr('"', "'")}\""
+    def foreign_key_edges
+      foreign_keys.filter_map do |fk|
+        "  #{entity(table_name)} }o--|| #{entity(fk['to_table'])} : \"#{fk['column']}\"" if fk['to_table'].present?
+      end
     end
+
+    def entity(name) = "\"#{name.to_s.tr('"', "'")}\""
 
     def options_text(assoc)
       opts = (assoc['options'] || {}).map { |k, v| "#{k}: #{v.inspect}" }
@@ -174,9 +174,7 @@ module WoodsMap
       Array(@metadata['associations']).reject { |a| a['through'] || a['polymorphic'] || owning?(a) }
     end
 
-    def foreign_keys
-      Array(@table_metadata['foreign_keys'].presence || @metadata['foreign_keys'])
-    end
+    def foreign_keys = Array(@table_metadata['foreign_keys'].presence || @metadata['foreign_keys'])
 
     def published_key(assoc)
       column = assoc['foreign_key']

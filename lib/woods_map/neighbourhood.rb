@@ -60,9 +60,10 @@ module WoodsMap
       all_edges.select { |e| keep_type?(e) && keep_via?(e) }
     end
 
-    # @return [Hash{String => Integer}] unit type => edges touching it (for the filters)
+    # @return [Hash{String => Integer}] unit type => distinct units in the neighbourhood (for the filters)
     def type_counts
-      all_edges.flat_map { |e| [e.from_type, e.to_type] }.compact.tally.sort_by { |type, _| type }.to_h
+      nodes = ([@focus] + all_edges.flat_map { |e| [[e.from, e.from_type], [e.to, e.to_type]] }).uniq
+      nodes.filter_map(&:last).tally.sort_by { |type, _| type }.to_h
     end
 
     # @return [Hash{String => Hash{String => Integer}}] family => via => count

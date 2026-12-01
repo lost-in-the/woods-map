@@ -56,7 +56,11 @@ module WoodsMap
       title, fields = FIELDS[@type]
       return nil unless fields
 
-      rows = fields.map { |label, key, format| [label, value(@metadata[key], format)] }
+      rows = fields.map do |label, key, format|
+        raw = @metadata[key]
+        raw = @metadata['columns'].size if raw.nil? && key == 'column_count' && @metadata['columns'].is_a?(Array)
+        [label, value(raw, format)]
+      end
       { eyebrow: title, rows: rows + NOTES.fetch(@type, []) + [['source', { layer: 'published unit metadata' }]] }
     end
 

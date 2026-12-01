@@ -8,7 +8,7 @@
      next empty_value(applicable: false) unless sc
      next tag.span('too large', class: 'mut', title: 'Woods did not diff this source line by line') if sc['coverage'] == 'too_large'
 
-     tag.span(line_delta(sc['added_lines'], sc['removed_lines']), title: "#{sc['added_lines']} added, #{sc['removed_lines']} removed#{', ranges truncated' if sc['coverage'] == 'truncated'}")
+     tag.span(line_delta_html(sc['added_lines'], sc['removed_lines']), title: "#{sc['added_lines']} added, #{sc['removed_lines']} removed#{', ranges truncated' if sc['coverage'] == 'truncated'}")
    end %>
 <section class="sec" aria-labelledby="chg" data-controller="rows">
   <header><h2 class="t2" id="chg">Changed units <%= count_tag(rr.changed.size) %><%= info_tip('Woods compares the two retained payloads per typed unit: source, metadata and dependency hashes (facets), and the metadata keys that moved. Lines counts the added and removed lines Woods found in each modified source (woods#802). Open a row for the units its witness paths reach; a focused row also shows Woods\' unified diff.') %></h2><button class="tool goto" type="button" data-action="rows#expandAll" data-needs-js>expand all</button></header>
@@ -44,7 +44,7 @@
            cells: [unit_cell, c['type'].to_s.tr('_', ' '), c['status'].to_s, Array(c['facets']).join(', ').presence || empty_value, Array(c['categories']).join(', ').presence || empty_value, lines.call(c), "gen #{rr.generation_of_change(c)}"] } %>
     <% end %>
     <%= render 'woods_map/components/table', label: 'Changed units', min_width: '860px', grouped: true,
-               columns: [{ label: 'unit', cell_class: 'id' }, { label: 'type', width: '130px', cell_class: 'nw mut' }, { label: 'status', width: '100px', cell_class: 'nw' }, { label: 'facets moved', width: '190px' }, { label: 'categories', width: '160px' }, { label: 'lines', width: '90px', cell_class: 'num nw' }, { label: 'payload', width: '90px', cell_class: 'nw mut' }],
+               columns: [{ label: 'unit', cell_class: 'id' }, { label: 'type', width: '108px', cell_class: 'nw mut' }, { label: 'status', width: '82px', cell_class: 'nw' }, { label: 'facets moved', width: '145px' }, { label: 'categories', width: '120px' }, { label: 'lines', width: '82px', cell_class: 'num nw' }, { label: 'payload', width: '72px', cell_class: 'nw mut' }],
                rows: rows %>
     <%= impact_pager(changed_page, 'chg') %>
   <% end %>

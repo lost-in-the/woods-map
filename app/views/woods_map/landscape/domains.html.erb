@@ -15,7 +15,7 @@
               name: 'landscape domains mindmap', mermaid_url: woods_map.landscape_diagram_mmd_path(diagram: 'mindmap'), mermaid: mindmap.mermaid, refusal: mindmap.refusal,
               label: "Mindmap of #{@landscape.system_name}'s domain clusters and their members; the table below has every cluster",
               provenance: ['graph_analysis domain_clusters', "gen #{@repository.generation_number}"] %>
-        <%= render 'woods_map/components/table', label: 'Domain clusters', min_width: '880px', columns: [{ label: 'cluster', width: '14%' }, { label: 'basis', width: '14%' }, { label: 'hub', width: '24%' }, { label: 'units', width: '8%' }, { label: 'types' }, { label: 'entry points', width: '22%' }, { label: 'graph', width: '12%' }],
+        <%= render 'woods_map/components/table', label: 'Domain clusters', min_width: '880px', columns: [{ label: 'cluster', width: '11%' }, { label: 'basis', width: '12%' }, { label: 'hub', width: '16%' }, { label: 'units', width: '6%' }, { label: 'types' }, { label: 'entry points', width: '18%' }, { label: 'graph', width: '10%' }],
               rows: @clusters.map { |cluster|
                 hub_type = Array(cluster['typed_members']).find { |m| m['identifier'] == cluster['hub'] }&.dig('type')
                 types = Hash(cluster['types']).sort_by { |type, n| [-n, type] }.map { |type, n| "#{n} #{type.tr('_', ' ').pluralize(n)}" }.join(', ')

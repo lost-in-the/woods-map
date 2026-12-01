@@ -585,3 +585,51 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .walkthrough-stops li a{display:inline-block;padding:var(--s1) var(--s3);border:1px solid var(--rule);border-radius:var(--r-ctl);background:var(--panel);font-family:var(--ff-data);font-size:var(--fs-12);color:var(--bright);text-decoration:none}
 .wm .walkthrough-stops li a:hover{border-color:var(--select);color:var(--link)}
 .wm .difft .peek{grid-column:1 / -1}
+
+/* ===== Blind-study UX, hierarchy & layout polish (P0 + P1) ===== */
+.wm{--r-ctl:6px;--r-chip:4px}
+.wm[data-theme=dark]{--mut:#AEB8C4;--dim:#95A0AE}
+.wm .main .sec + .sec{margin-top:var(--s6)}
+/* P0-1: Prevent Passage stage labels (e.g. POST /print_runs/:id/release) overlapping adjacent rows. */
+.wm .psg{grid-template-columns:minmax(180px,220px) minmax(0,1fr)}
+.wm .psg .stage{min-width:0;overflow-wrap:anywhere}
+.wm .psg .stage b{overflow-wrap:anywhere;word-break:break-word}
+/* Fix Rouge syntax spans inside unified diff cells inheriting line-number padding & right border. */
+.wm .difft .dl > span:last-child span{padding:0;border-right:0;text-align:inherit;color:inherit}
+.wm .difft .dl > span:last-child .k{color:var(--k)}
+.wm .difft .dl > span:last-child .fn{color:var(--fn)}
+.wm .difft .dl > span:last-child .var{color:var(--var)}
+.wm .difft .dl > span:last-child .str{color:var(--str)}
+.wm .difft .dl > span:last-child .const{color:var(--const)}
+.wm .difft .dl > span:last-child .op{color:var(--op)}
+.wm .difft .dl > span:last-child .cm{color:var(--cm);font-style:italic}
+/* Reclaim code width by narrowing marginalia lane and wrapping notes instead of clipping. */
+.wm .cv{grid-template-columns:8px 44px minmax(0,1fr) 310px}
+.wm[data-code-wrap=on] .cvwrap .cv{grid-template-columns:8px 44px minmax(0,1fr) 310px}
+.wm .cv .mg{white-space:normal;line-height:1.45;padding:2px var(--s3);font-size:var(--fs-12)}
+.wm .cv .mg b{font-size:var(--fs-11)}
+@container wm (max-width:959px){ .wm .cv,.wm[data-code-wrap=on] .cvwrap .cv{grid-template-columns:8px 44px minmax(0,1fr) 240px} }
+@container wm (max-width:639px){ .wm .cv,.wm[data-code-wrap=on] .cvwrap .cv{grid-template-columns:28px 40px minmax(0,1fr)} }
+/* Stronger deep-link :target focus on code lines while keeping ?since= amber mark visible. */
+.wm .cv .row:target > div{background:color-mix(in srgb,var(--select) 16%,var(--bg))}
+.wm .cv .row:target > .ln{box-shadow:inset 3px 0 0 var(--select);color:var(--bright);font-weight:600}
+.wm .cv .row.row-chg:target > .ln{box-shadow:inset 3px 0 0 var(--select),inset 6px 0 0 var(--mod)}
+.wm .ctx-since{flex:none;color:var(--mod)}
+/* Semantic flags, diff line counts, blocking schema counts, and clearly clickable callers. */
+.wm .fl{padding:1px var(--s2);line-height:1.45;white-space:normal;display:inline-block}
+.wm .fl.ctx-chip{background:var(--ground2);color:var(--mut);border:1px solid var(--rule2);font-weight:500}
+.wm .delta-add{color:var(--fresh);font-weight:600}
+.wm .delta-del{color:var(--risk);font-weight:600}
+.wm .bad-count{color:var(--risk);font-weight:700}
+.wm .tbl tbody td a.caller-link{color:var(--link);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--link) 50%,transparent);text-underline-offset:3px}
+/* Trail Lanes, Graph sidebar segmented control, tabs overflow, banners, legends, and Home balance. */
+.wm .trail-lanes td{overflow-wrap:anywhere;vertical-align:top}
+.wm .rail li a{overflow-wrap:break-word;word-break:normal}
+.wm .rail .seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));width:100%}
+.wm .rail .seg a{padding:0 var(--s2);text-align:center;font-size:var(--fs-11)}
+.wm .banner .txt{max-width:none}
+.wm .tabs.page-tabs{overflow-y:hidden}
+.wm .legend .ar{white-space:nowrap}
+.wm .home-shell{max-width:1320px}
+.wm .home-grid{align-items:stretch}
+.wm .det.status-det{max-width:none}

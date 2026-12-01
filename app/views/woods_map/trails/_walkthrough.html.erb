@@ -1,7 +1,7 @@
 <% if walkthrough.cards.any? %>
   <section class="sec" aria-labelledby="trail-walkthrough" data-controller="peek">
     <header><h2 class="t2" id="trail-walkthrough">Reading walkthrough <%= count_tag(walkthrough.cards.size) %></h2></header>
-    <p class="cap">Reading order, not an execution trace. These are your pins in URL order, with published source from gen <%= gen %>. No AI explanation is generated. Use the pinboard below to record your interpretation.</p>
+    <p class="cap">Reading order, not an execution trace. Pinned units in URL order, with published source from gen <%= gen %>. No AI explanation is generated. Use the pinboard below to record your interpretation.</p>
     <% stop_preview = walkthrough.cards.first(4).map { |c| c[:pin].identifier }.join(' → ') + (walkthrough.cards.size > 4 ? " +#{walkthrough.cards.size - 4}" : '') %>
     <details>
       <summary>Read the pinned source, one stop at a time <span class="mut">(<%= stop_preview %>)</span></summary>

@@ -30,16 +30,15 @@
 <% missing_pins = board.pins.reject { |pin| @pinned.identities.include?(pin.identity) } %>
 <div class="body" data-controller="trail pinboard" data-trail-url-value="<%= trail_url %>" data-trail-title-value="Trail <%= title %>" data-pinboard-key-value="<%= board.key %>" data-pinboard-title-value="<%= title %>" data-pinboard-url-value="<%= focus_url %>" data-pinboard-generation-value="<%= gen %>" data-pinboard-units-value="<%= board.pins.map { |pin| { pin: pin.to_param, label: pin.identifier, type: pin.type, url: (@pinned.identities.include?(pin.identity) ? public_url_for(woods_map.unit_path(type: pin.type, identifier: pin.identifier)) : nil) } }.to_json %>">
   <%= render 'woods_map/components/rail', label: 'Board', heading: 'On this board', groups: [
-        { label: 'pins', count: board.pins.size, items: board.pins.map { |pin| { key: (@flags.for(pin.identity).any? ? WoodsMap::Glyphs[:flag] : '·'), text: unit_link(pin.identifier, pin.type), own: pin.type.tr('_', ' ') } } },
-        { label: 'sections', count: (board.pins.any? ? 8 : 7), items: ((board.pins.any? ? [['reading walkthrough', 'trail-walkthrough']] : []) + [['flags', 'trail-flags'], ['lanes', 'trail-lanes'], ['steps', 'trail-steps'], ['pinboard', 'trail-pins'], ['graph of pinned', 'trail-graph'], ['ERD of pinned', 'trail-erd'], ['changed together', 'trail-cochange']]).map { |text, id| { text: text, href: "##{id}" } } }
+        { label: 'pins', count: board.pins.size, items: board.pins.map { |pin| { key: (@flags.for(pin.identity).any? ? WoodsMap::Glyphs[:flag] : '·'), text: unit_link(pin.identifier, pin.type, label: breakable(pin.identifier)), own: pin.type.tr('_', ' ') } } },
+        { label: 'sections', count: (board.pins.any? ? 8 : 7), items: ([['flags', 'trail-flags'], ['lanes', 'trail-lanes']] + (board.pins.any? ? [['reading walkthrough', 'trail-walkthrough']] : []) + [['steps', 'trail-steps'], ['pinboard', 'trail-pins'], ['graph of pinned', 'trail-graph'], ['ERD of pinned', 'trail-erd'], ['changed together', 'trail-cochange']]).map { |text, id| { text: text, href: "##{id}" } } }
       ] %>
   <div class="main">
-    <%= render 'woods_map/trails/walkthrough', walkthrough: @walkthrough, gen: gen %>
     <section class="sec" aria-labelledby="trail-flags">
       <header><h2 class="t2" id="trail-flags">Flags <%= count_tag(flags.size) %><%= info_tip('Derived from published facts only: job resilience (W-4), callback conditions, flow conditionals and dynamic dispatch, cross-database edges, hubs, and template ivars against the mailer action (advisory). Each names its evidence.') %></h2></header>
       <% if flags.any? %>
-        <%= render 'woods_map/components/table', label: 'Flags', min_width: '860px', columns: [{ label: 'flag', width: '220px' }, { label: 'unit', width: '220px', cell_class: 'id' }, { label: 'what', width: '34%' }, { label: 'evidence' }],
-              rows: flags.map { |f| { cells: [safe_join([trail_flag_chip(f), ' ', f.rule]), unit_link(*f.identity), safe_join([trail_flag_text(f), (f.file ? safe_join([' at ', code_line_link(f.file, f.line)]) : nil)].compact), layer_chip(f.evidence)] } } %>
+        <%= render 'woods_map/components/table', label: 'Flags', min_width: '860px', columns: [{ label: 'flag', width: '240px' }, { label: 'unit', width: '220px', cell_class: 'id' }, { label: 'what', width: '34%' }, { label: 'evidence' }],
+              rows: flags.map { |f| { cells: [trail_flag_chip(f), unit_link(*f.identity, label: breakable(f.identity.first)), safe_join([trail_flag_text(f), (f.file ? safe_join([' at ', code_line_link(f.file, f.line)]) : nil)].compact), layer_chip(f.evidence)] } } %>
       <% else %>
         <p class="cap">No flags: the published facts raise none for these units.</p>
       <% end %>
@@ -74,6 +73,7 @@
         <p class="cap"><%= link_to('pin every unit of this lifecycle', trail_board_path(board.to_query(pins: (board.pins + lc.identities.map { |i, t| WoodsMap::TrailBoard::Pin.new(identifier: i, type: t) }).uniq(&:to_param).first(WoodsMap::TrailBoard::MAX_PINS)))) %></p>
       </section>
     <% end %>
+    <%= render 'woods_map/trails/walkthrough', walkthrough: @walkthrough, gen: gen %>
     <section class="sec" aria-labelledby="trail-pins">
       <header><h2 class="t2" id="trail-pins">Pinboard <%= count_tag("#{board.pins.size} of #{WoodsMap::TrailBoard::MAX_PINS}") %><%= info_tip('Pins are typed units in the URL. Notes stay in this browser: a URL lands in logs and previews, so it carries identifiers and generation numbers only.') %></h2></header>
       <form class="trail-form" method="get" action="<%= woods_map.trail_path %>">

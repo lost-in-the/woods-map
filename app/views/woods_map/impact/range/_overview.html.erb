@@ -14,7 +14,7 @@
             ['direct (1 hop)', rr.affected.count { |a| a['distance'] == 1 }],
             ['depth', rr.depth || empty_value]
           ] },
-        { eyebrow: "Risks #{risks_summary.total}", rows: risk_counts.any? ? risk_counts.first(3).map { |kind, n| [kind, n] } : [['recorded', empty_value]] },
+        { eyebrow: "Risks #{risks_summary.total}", rows: risk_counts.any? ? (risk_counts.size <= 6 ? risk_counts.map { |kind, n| [kind.to_s.tr('_', ' '), n] } : risk_counts.first(5).map { |kind, n| [kind.to_s.tr('_', ' '), n] } + [["+#{risk_counts.size - 5} more", risk_counts.drop(5).sum(&:last)]]) : [['recorded', empty_value]] },
         { eyebrow: "Tests #{rr.tests.size}", rows: [
             ['coverage', rr.coverage['tests'] || 'not recorded'],
             ['unknowns', link_to(rr.unknowns.size.to_s, range_url.call(lens: 'unknown'))]

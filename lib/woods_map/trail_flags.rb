@@ -64,9 +64,21 @@ module WoodsMap
         found = step_flags(step)
         found += unit_flags(step.identity) unless seen[step.identity]
         seen[step.identity] = true
-        @by_step[step.n] = found
+        @by_step[step.n] = sort_flags(found)
       end
-      flags + @pins.reject { |identity| seen[identity] }.flat_map { |identity| unit_flags(identity) }
+      extra = @pins.reject { |identity| seen[identity] }.flat_map { |identity| unit_flags(identity) }
+      sort_flags(flags + extra)
+    end
+
+    def sort_flags(list)
+      list.each_with_index.sort_by { |flag, index| [flag_priority(flag), index] }.map(&:first)
+    end
+
+    def flag_priority(flag)
+      return 0 if flag.severity == :warn
+      return 2 if flag.rule == RULES[:hub]
+
+      1
     end
 
     def step_flags(step)

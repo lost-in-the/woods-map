@@ -9,15 +9,6 @@
       <input class="filter home-search-input" type="search" name="q" placeholder="Search models, controllers, routes, tables, or code…" aria-label="Search units, files, routes, tables, or code" autocomplete="off">
       <button class="btn primary" type="submit">Search</button>
     </form>
-    <nav class="home-jumps" aria-label="Explore views">
-      <%= link_to 'Units', woods_map.units_path, class: 'btn' %>
-      <%= link_to 'Landscape', woods_map.landscape_path, class: 'btn' %>
-      <%= link_to 'Graph', woods_map.graph_path, class: 'btn' %>
-      <%= link_to 'ERD', woods_map.erd_path, class: 'btn' %>
-      <%= link_to 'Impact', woods_map.impact_path, class: 'btn' %>
-      <%= link_to 'History', woods_map.history_path, class: 'btn' %>
-      <%= link_to 'Trail', woods_map.trail_path, class: 'btn' %>
-    </nav>
   </section>
 
   <% if type_counts.any? || @hubs.any? %>
