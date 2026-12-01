@@ -30,7 +30,7 @@ module WoodsMap
       attributes = body.attributes.map { |name, value| %(#{name}="#{ERB::Util.html_escape(value.value)}") }.join(' ')
       "<!doctype html><html lang=\"en\" class=\"js\"><head><meta charset=\"utf-8\"><style>#{page_styles}</style>" \
         "<script type=\"importmap\">#{JSON.generate(imports: page_imports)}</script></head>" \
-        "<body #{attributes}>#{body.inner_html}<pre id=\"result\" hidden></pre>" \
+        "<body #{attributes}>#{unformatted(body)}<pre id=\"result\" hidden></pre>" \
         "<script type=\"module\">#{page_boot(fetches)}\n#{viewport_guard(width, height)}\n" \
         "#{runner}</script></body></html>"
     end
@@ -38,6 +38,13 @@ module WoodsMap
     # @param width [Integer] expected CSS viewport width
     # @param height [Integer] expected CSS viewport height
     # @return [String] fail before measuring a page at an unintended viewport
+    # Serialize without libxml2's pretty-printing, which inserts a newline before an element
+    # that opens a parent (a code row starting with a span would render one blank line low).
+    def unformatted(body)
+      options = Nokogiri::XML::Node::SaveOptions::AS_HTML
+      body.children.map { |node| node.to_html(save_with: options) }.join
+    end
+
     def viewport_guard(width, height)
       "if (innerWidth !== #{width} || innerHeight !== #{height} || devicePixelRatio !== 1) " \
         "throw new Error('Unexpected CSS viewport: ' + innerWidth + 'x' + innerHeight)"

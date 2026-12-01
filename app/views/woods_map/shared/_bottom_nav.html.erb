@@ -1,0 +1,28 @@
+<%# The phone bottom nav (C5-Chrome, below 640): four destinations in thumb
+    reach and More, a native disclosure with the rest, Status, Guidelines,
+    keyboard help and the Guide. Plain links, so it works without a script.
+    Locals: items (from shell_nav). %>
+<% shown, more = shell_bottom_nav(items) %>
+<nav class="bottom-nav" aria-label="Primary">
+  <ul>
+    <% shown.each do |label, href, current| %>
+      <li><%= link_to href, class: 'bn-link', 'aria-current': (current ? 'page' : nil) do %><%= woods_map_shell_icon(label) %><span><%= label %></span><% end %></li>
+    <% end %>
+    <li>
+      <details class="more-nav">
+        <summary class="bn-link<%= ' is-current' if more.any?(&:third) %>"><%= woods_map_shell_icon(:more) %><span>More</span></summary>
+        <div class="more-panel">
+          <ul>
+            <% more.each do |label, href, current| %>
+              <li><%= link_to href, 'aria-current': (current ? 'page' : nil) do %><%= woods_map_shell_icon(label) %><span><%= label %></span><% end %></li>
+            <% end %>
+            <li><a href="<%= woods_map.root_path %>#freshness"><%= woods_map_shell_icon(:status) %><span>Status</span></a></li>
+            <li><%= link_to woods_map.guidelines_path, 'aria-current': (controller_name == 'guidelines' ? 'page' : nil) do %><%= woods_map_shell_icon(:guidelines) %><span>Guidelines</span><% end %></li>
+            <li><button class="tool" type="button" aria-controls="wm-keyboard-help" aria-haspopup="dialog" data-action="help#open" data-needs-js><%= woods_map_shell_icon(:help) %><span>Keyboard shortcuts</span></button></li>
+            <% if guide_visible? && guide_status == :ready %><li><button class="tool" type="button" aria-controls="wm-guide" aria-expanded="false" data-guide-target="toggle" data-action="guide#toggle" data-needs-js><%= woods_map_shell_icon(:guide) %><span>Guide</span></button></li><% end %>
+          </ul>
+        </div>
+      </details>
+    </li>
+  </ul>
+</nav>

@@ -4,7 +4,7 @@
     flow (GraphFlow), n (Neighbourhood). %>
 <section class="sec" aria-labelledby="graph-flow-title">
   <header>
-    <h2 class="t2" id="graph-flow-title">Flow <code><%= flow.entry_point %></code> <%= count_tag(flow.found? ? "#{flow.steps.size} #{'step'.pluralize(flow.steps.size)}, #{flow.drawn.size} drawn" : 'not listed') %><%= info_tip('A precomputed flow document from Woods (W-13): the units its assembly expanded, in order, to its own depth. Each move is drawn along a graph edge between the two units when the canvas has one; otherwise the step is listed as having no graph edge. It does not prove a request takes this path.') %></h2>
+    <h2 class="t2" id="graph-flow-title">Flow <code><%= flow.entry_point %></code> <%= count_tag(flow.found? ? "#{flow.steps.size} #{'step'.pluralize(flow.steps.size)}, #{flow.drawn.size} drawn" : 'not listed') %><%= info_tip('A precomputed flow document from Woods: the units its assembly expanded, in order, to its own depth. Each move is drawn along a graph edge between the two units when the canvas has one; otherwise the step is listed as having no graph edge. It does not prove a request takes this path.') %></h2>
     <% if flow.found? && flow.drawn.any? %><span class="tools"><button class="tool" type="button" data-graph-target="play" data-action="graph#playFlow" data-needs-js>▶ play the flow</button></span><% end %>
   </header>
   <% if flow.found? %>

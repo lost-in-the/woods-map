@@ -34,7 +34,7 @@ module WoodsMap
       return render_tab_mermaid(@passage.mermaid, "#{@passage.action} passage") unless params[:view] == 'dynamic'
 
       @dynamic = WoodsMap::DynamicView.new(@repository)
-      return render_text(:not_found, 'This generation has no container attribution (W-9).') unless @dynamic.attributed?
+      return render_text(:not_found, 'This generation has no container attribution.') unless @dynamic.attributed?
 
       text = passage_dynamic
       render_tab_mermaid(text, "#{@passage.action} passage dynamic", refusal: WoodsMap::DynamicView.refusal(text))

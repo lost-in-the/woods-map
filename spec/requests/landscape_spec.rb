@@ -64,7 +64,8 @@ RSpec.describe 'Landscape', type: :request do
       get '/woods/graph', params: { centre: 'User', type: 'model', group: 'clusters' }
       body = html_response_document.at_css('[data-controller~=graph]')
       expect(body.to_h.keys).not_to include('data-graph-clusters-value', 'data-graph-mode-value')
-      expect(html_response_document.css('[data-layout]')).to be_empty
+      expect(body.css('[data-layout]')).to be_empty
+      expect(html_response_document.at_css('main.page-main')['data-layout']).to eq('workspace')
     end
   end
 
@@ -91,7 +92,7 @@ RSpec.describe 'Landscape', type: :request do
     it 'answers 422 for the exports' do
       get '/woods/landscape.dsl'
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include('W-9')
+      expect(response.body).to include('no container attribution')
     end
   end
 end

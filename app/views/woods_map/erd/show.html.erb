@@ -34,7 +34,7 @@
   <div class="frame-facts">
     <% if current_since.available? %>
       <% moved = @erd.tables.count { |t| current_since.change(t.identifier, 'database_table') } %>
-      <%= render 'woods_map/components/banner', severity: (moved.positive? ? :mod : nil), lead: "#{moved} #{'table'.pluralize(moved)} changed since gen #{current_since.from_generation}.", text: "Woods' report, gen #{current_since.from_generation} → gen #{current_since.to_generation}. Changed tables are marked M in each chunk's table list with the columns that moved (woods#821); the diagram notes added and modified columns and is otherwise drawn as it is now.", tools: link_to('clear', woods_map.erd_path(chunk: @chunk&.number)) %>
+      <%= render 'woods_map/components/banner', severity: (moved.positive? ? :mod : nil), lead: "#{moved} #{'table'.pluralize(moved)} changed since gen #{current_since.from_generation}.", text: "Woods' report, gen #{current_since.from_generation} → gen #{current_since.to_generation}. Changed tables are marked M in each chunk's table list with the columns that moved; the diagram notes added and modified columns and is otherwise drawn as it is now.", tools: link_to('clear', woods_map.erd_path(chunk: @chunk&.number)) %>
     <% else %>
       <%= render 'woods_map/components/banner', severity: :mod, lead: "No comparison since #{current_since.selector}.", text: current_since.message, tools: link_to('clear', woods_map.erd_path(chunk: @chunk&.number)) %>
     <% end %>

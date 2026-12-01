@@ -28,7 +28,7 @@
         { label: 'direct dependents', count: r.direct.size, items: r.direct.first(8).map { |a| { key: '·', text: unit_link(a.identifier, a.type), own: a.via } } + (r.direct.size > 8 ? [{ key: '·', text: "+#{r.direct.size - 8} more" }] : []) + [{ key: '·', text: "#{r.counted.size} recorded dependents within depth #{r.depth} in all" }] },
         { label: 'documentation', count: r.documentation.size, items: r.documentation.first(8).map { |a| { key: '·', text: unit_link(a.identifier, a.type), own: a.via } } },
         { label: 'limits', count: 3, items: [
-          { key: '·', text: 'no range: one generation', own: layer_chip('woods:impact is W-12, woods#762') },
+          { key: '·', text: 'no range: one generation', own: layer_chip('needs two generations') },
           flow_limit(@flows&.state),
           { key: '·', text: 'nothing here proves a path ran', own: layer_chip('static') }
         ] }

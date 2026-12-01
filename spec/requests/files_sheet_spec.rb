@@ -76,10 +76,12 @@ RSpec.describe 'The files sheet', type: :request do
     expect(response.headers['Cache-Control']).to include('no-cache')
   end
 
-  it 'gives the sheet the primary nav and no tree on pages without an index' do
+  it 'offers no Files opener or tree without an index, and keeps the primary nav out of the sheet' do
     get '/woods/guidelines'
-    expect(html_response_document.css('.sheet .sheet-nav a').map(&:text)).to eq(%w[Units Landscape Graph ERD Impact
-                                                                                   History Trail])
-    expect(html_response_document.at_css('.sheet [data-sheet-target=tree]')).to be_nil
+    document = html_response_document
+    expect(document.css('[data-action~="sheet#open"], .sheet [data-sheet-target=tree], .sheet nav a')).to be_empty
+    destinations = %w[Home Units Landscape Graph ERD Impact History Trail]
+    expect(document.css('nav.activity-rail a.rail-link').map { |a| a.text.strip }).to eq(destinations)
+    expect(document.css('nav.bottom-nav a').map { |a| a.text.strip }).to include(*destinations)
   end
 end

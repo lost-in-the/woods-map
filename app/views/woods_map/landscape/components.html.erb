@@ -13,7 +13,7 @@
       <% when :no_packages %>
         <%= render 'woods_map/components/empty_state', title: 'No Packwerk packages in this generation', text: safe_join(['Woods records a package for every ', tag.code('package.yml'), ' (Packwerk or pks) and writes it on each unit\'s graph node. This application has none, so there is nothing to group by package. Group by ', link_to('namespace', woods_map.landscape_path(tab: 'components', group: 'namespace')), ' or by ', link_to('domain cluster', woods_map.landscape_path(tab: 'components', group: 'cluster')), ' instead.']) %>
       <% when :no_clusters %>
-        <%= render 'woods_map/components/empty_state', title: 'This generation publishes no domain clusters', text: safe_join(['Woods publishes them in graph_analysis.json from ', link_to('woods#799', 'https://github.com/lost-in-the/woods/issues/799'), '. Group by ', link_to('namespace', woods_map.landscape_path(tab: 'components', group: 'namespace')), ' instead.']) %>
+        <%= render 'woods_map/components/empty_state', title: 'This generation publishes no domain clusters', text: safe_join(['Woods publishes them in graph_analysis.json from ', link_to('the Woods issue', 'https://github.com/lost-in-the/woods/issues/799', title: 'woods#799'), '. Group by ', link_to('namespace', woods_map.landscape_path(tab: 'components', group: 'namespace')), ' instead.']) %>
       <% else %>
         <div class="c4boxes components">
           <% c.components.each do |component| %>
@@ -30,7 +30,6 @@
             </div>
           <% end %>
         </div>
-        <%= render 'woods_map/landscape/ladder', current: 3 %>
       <% end %>
     </section>
     <% unless c.limit %>

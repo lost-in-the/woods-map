@@ -14,7 +14,8 @@ module WoodsMap
 
     # The rule registry of B8-Impact-Risks: name, severity, what it needs, layer, and what blocks it here.
     RULES = [
-      ['template reads unassigned ivar', 'note', 'view instance_variables + action assigns', 'structural', 'W-7'],
+      ['template reads unassigned ivar', 'note', 'view instance_variables + action assigns', 'structural',
+       'per-action facts'],
       ['job without retry touched', 'note', 'job retry_on / discard_on', 'job metadata', nil],
       ['hub touched', 'blocking', 'graph_analysis.hubs', 'typed edges', nil],
       ['bridge touched', 'blocking', 'graph_analysis.bridges', 'typed edges', nil],
@@ -38,7 +39,7 @@ module WoodsMap
        'that the path ran; receiverless and dynamic calls stay unexpanded'],
       ['callback side effects', 'method-body analysis of symbol callbacks', 'proc and lambda callbacks, skipped'],
       ['history', 'HEAD-reachable commits, the recent ones per unit',
-       'unmerged branches; older history until W-3 lands'],
+       'unmerged branches; older history once Woods records it'],
       ['test coverage', 'heuristic spec ↔ unit mapping', 'that the spec exercises the changed lines'],
       ['outside the index', '—',
        'runtime values, query plans, latency, authorization, rendered output, external services']

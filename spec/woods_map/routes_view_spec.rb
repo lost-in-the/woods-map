@@ -67,7 +67,7 @@ RSpec.describe WoodsMap::RoutesView do
   end
 
   it 'names what the index cannot show' do
-    expect(view.limits).to eq(['helper references name the controller, not the helper or action (woods#795)'])
+    expect(view.limits).to eq(['helper references name the controller, not the helper or action'])
     expect(view.references.map(&:uses)).to all(be_nil)
   end
 

@@ -60,7 +60,7 @@ RSpec.describe 'The controller Routes tab', type: :request do
       end
     end
     expect(rows).to include(['UsersController', 'controller', 'redirect_to', 'not in this generation'])
-    expect(response.body).to include('helper references name the controller, not the helper or action (woods#795)')
+    expect(response.body).to include('helper references name the controller, not the helper or action')
   end
 
   context 'when the generation publishes route_helper_references (woods#795)' do

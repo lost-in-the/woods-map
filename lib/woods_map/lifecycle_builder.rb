@@ -140,11 +140,9 @@ module WoodsMap
 
     def build
       capabilities = RepositoryAssembledFlows.capabilities
-      unless capabilities[:mail_deliveries]
-        @limits['this Woods does not follow mail deliveries into the mailer (woods#755)'] += 1
-      end
+      @limits['this Woods does not follow mail deliveries into the mailer'] += 1 unless capabilities[:mail_deliveries]
       if @entry.include?('@') && !capabilities[:model_events]
-        @limits['model event entries need Woods W-5 (woods#755)'] += 1
+        @limits['model event entries need a newer Woods'] += 1
         return
       end
 

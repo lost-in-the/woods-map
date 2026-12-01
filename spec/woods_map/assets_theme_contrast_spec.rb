@@ -4,10 +4,13 @@
 # palette and its colour-vision safe overlay in map.css against WCAG 2.1
 # contrast regressions (AA >= 4.5, AAA >= 7.0, UI controls >= 3.0), and ensures
 # dark --stripe stays darker than --raised so hovering an even row always lifts.
+# Every theme names the five Harness grounds (canvas, surface, raised, stripe,
+# field) as literal colours, and every role is checked on each of them.
 RSpec.describe WoodsMap::Assets do
   let(:map_css) { File.read(File.expand_path('../../app/assets/stylesheets/woods_map/map.css', __dir__)) }
-  let(:roles) { %w[bright text mut select link mod hot risk fresh] }
-  let(:surfaces) { %w[page panel bg ground2 stripe hover raised field] }
+  let(:roles) { %w[bright text mut dim select link mod hot risk fresh stopped] }
+  let(:grounds) { %w[canvas surface raised stripe field] }
+  let(:surfaces) { grounds + %w[page panel bg ground2 hover] }
 
   def parse_block(selector)
     body = map_css[/^#{Regexp.escape(selector)}\{\n(.*?)^\}/m, 1]
@@ -64,6 +67,12 @@ RSpec.describe WoodsMap::Assets do
     it "meets #{floor}:1 text, chip, and 3:1 control contrast in #{label}" do
       colours = resolved_theme(base_selector, overlay_selector)
       expect(contrast_failures(colours, floor)).to eq({})
+    end
+  end
+
+  it 'names the five Harness grounds as literal colours in every theme' do
+    %w[.wm .wm[data-theme=violet] .wm[data-theme=hc] .wm[data-theme=light]].each do |selector|
+      expect(parse_block(selector).keys).to include(*grounds)
     end
   end
 

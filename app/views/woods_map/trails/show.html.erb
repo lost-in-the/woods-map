@@ -35,7 +35,7 @@
       ] %>
   <div class="main">
     <section class="sec" aria-labelledby="trail-flags">
-      <header><h2 class="t2" id="trail-flags">Flags <%= count_tag(flags.size) %><%= info_tip('Derived from published facts only: job resilience (W-4), callback conditions, flow conditionals and dynamic dispatch, cross-database edges, hubs, and template ivars against the mailer action (advisory). Each names its evidence.') %></h2></header>
+      <header><h2 class="t2" id="trail-flags">Flags <%= count_tag(flags.size) %><%= info_tip('Derived from published facts only: job resilience, callback conditions, flow conditionals and dynamic dispatch, cross-database edges, hubs, and template ivars against the mailer action (advisory). Each names its evidence.') %></h2></header>
       <% if flags.any? %>
         <%= render 'woods_map/components/table', label: 'Flags', min_width: '860px', columns: [{ label: 'flag', width: '240px' }, { label: 'unit', width: '220px', cell_class: 'id' }, { label: 'what', width: '34%' }, { label: 'evidence' }],
               rows: flags.map { |f| { cells: [trail_flag_chip(f), unit_link(*f.identity, label: breakable(f.identity.first)), safe_join([trail_flag_text(f), (f.file ? safe_join([' at ', code_line_link(f.file, f.line)]) : nil)].compact), layer_chip(f.evidence)] } } %>
@@ -119,9 +119,9 @@
     </section>
     <section class="sec" aria-labelledby="trail-cochange">
       <% history_units = (@pinned.identities.any? ? @pinned.identities : Array(lc&.identities)).first(8).map { |i, t| "#{t}:#{i}" } %>
-      <header><h2 class="t2" id="trail-cochange">Changed together <%= count_tag(@co_changes.pairs.size) %><%= info_tip("Commits that touched the files of two or more pinned units, from this generation's commit table (W-3). A unit's files are the ones its History tab covers.") %></h2><% if history_units.any? %><%= link_to('Feature timeline in History →', woods_map.history_path(units: history_units), class: 'goto') %><% end %></header>
+      <header><h2 class="t2" id="trail-cochange">Changed together <%= count_tag(@co_changes.pairs.size) %><%= info_tip("Commits that touched the files of two or more pinned units, from this generation's commit table. A unit's files are the ones its History tab covers.") %></h2><% if history_units.any? %><%= link_to('Feature timeline in History →', woods_map.history_path(units: history_units), class: 'goto') %><% end %></header>
       <% if @co_changes.state != :available %>
-        <p class="cap"><%= { absent: "Gen #{gen} has no commit table: Woods writes git_commits.json when the extraction can read the application's git history (W-3).", unreadable: "Gen #{gen}'s commit table could not be read.", unsupported: 'This Woods has no commit table reader (W-3).' }.fetch(@co_changes.state, 'No commit table.') %></p>
+        <p class="cap"><%= { absent: "Gen #{gen} has no commit table: Woods writes git_commits.json when the extraction can read the application's git history.", unreadable: "Gen #{gen}'s commit table could not be read.", unsupported: 'This Woods has no commit table reader.' }.fetch(@co_changes.state, 'No commit table.') %></p>
       <% elsif @pinned.identities.size < 2 %>
         <p class="cap">Pin two or more units to see the commits that changed them together.</p>
       <% elsif @co_changes.pairs.empty? %>

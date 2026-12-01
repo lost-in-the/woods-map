@@ -23,7 +23,7 @@ module WoodsMap
     # The model event an action name implies, for the callback ladder.
     EVENT_BY_ACTION = { 'create' => 'create', 'update' => 'update', 'destroy' => 'destroy' }.freeze
     # The Woods issue that would publish partial locals passed and read (B-18's partial-local flag).
-    LOCALS_ITEM = 'woods#798'
+    LOCALS_ITEM = 'partial locals not published'
 
     # @param repository [WoodsMap::Repository]
     # @param unit [Hash] a controller or mailer unit

@@ -39,7 +39,8 @@ RSpec.describe 'Code view space in Chromium', type: :request do
   it 'keeps highlighted sticky gutters opaque while source scrolls behind them' do
     report = run_page(response.body, width: 390, runner: <<~JS)
       const row = document.querySelector('.cv .row[id]')
-      location.hash = row.id
+      location.hash = row.id // its fragment scroll lands first; scroll sideways after it
+      await settle(100)
       const region = document.querySelector('.cvwrap')
       region.scrollLeft = region.scrollWidth
       await settle(100)

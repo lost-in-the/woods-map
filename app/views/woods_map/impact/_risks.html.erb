@@ -10,7 +10,7 @@
   <% end %>
 </section>
 <section class="sec" aria-labelledby="rl">
-  <header><h2 class="t2" id="rl">Rules that ran <%= count_tag("#{v.rules.count { |x| x.result.is_a?(Integer) }} of #{v.rules.size}") %><%= info_tip('The risk-rule registry of the report (W-12). A rule that cannot run for lack of data is listed with what it needs, never silently dropped.') %></h2></header>
+  <header><h2 class="t2" id="rl">Rules that ran <%= count_tag("#{v.rules.count { |x| x.result.is_a?(Integer) }} of #{v.rules.size}") %><%= info_tip('The risk-rule registry of the report. A rule that cannot run for lack of data is listed with what it needs, never silently dropped.') %></h2></header>
   <%= render 'woods_map/components/table', label: 'Rules', min_width: '900px',
              columns: [{ label: 'rule', width: '300px', cell_class: 'id' }, { label: 'severity', width: '90px', cell_class: 'sev' }, { label: 'needs' }, { label: 'layer', width: '150px', cell_class: 'nw' }, { label: 'result', width: '140px', cell_class: 'nw' }],
              rows: v.rules.map { |x| { cells: [x.name, x.severity, x.needs, layer_chip(x.layer), x.result.is_a?(Integer) ? (x.result.positive? ? safe_join([tag.span(x.severity, class: "fl#{' note' if x.severity == 'note'}"), " #{x.result}"]) : tag.span('0', class: 'dim')) : tag.span(x.result, class: 'dim')] } } %>

@@ -11,7 +11,7 @@
      tag.span(line_delta_html(sc['added_lines'], sc['removed_lines']), title: "#{sc['added_lines']} added, #{sc['removed_lines']} removed#{', ranges truncated' if sc['coverage'] == 'truncated'}")
    end %>
 <section class="sec" aria-labelledby="chg" data-controller="rows">
-  <header><h2 class="t2" id="chg">Changed units <%= count_tag(rr.changed.size) %><%= info_tip('Woods compares the two retained payloads per typed unit: source, metadata and dependency hashes (facets), and the metadata keys that moved. Lines counts the added and removed lines Woods found in each modified source (woods#802). Open a row for the units its witness paths reach; a focused row also shows Woods\' unified diff.') %></h2><button class="tool goto" type="button" data-action="rows#expandAll" data-needs-js>expand all</button></header>
+  <header><h2 class="t2" id="chg">Changed units <%= count_tag(rr.changed.size) %><%= info_tip('Woods compares the two retained payloads per typed unit: source, metadata and dependency hashes (facets), and the metadata keys that moved. Lines counts the added and removed lines Woods found in each modified source. Open a row for the units its witness paths reach; a focused row also shows Woods\' unified diff.') %></h2><button class="tool goto" type="button" data-action="rows#expandAll" data-needs-js>expand all</button></header>
   <% if rr.changed.empty? %>
     <% if rr.same_payload? %>
       <%= render 'woods_map/components/empty_state', title: "Nothing changed: both endpoints are gen #{rr.from_generation}", text: 'The range starts and ends at one retained payload, so Woods compared nothing. Pick an older generation or commit for from.' %>
@@ -50,7 +50,7 @@
   <% end %>
 </section>
 <section class="sec" aria-labelledby="aff" data-controller="rows">
-  <header><h2 class="t2" id="aff">Affected <%= count_tag("#{rr.affected.size} within depth #{rr.depth || 'unrecorded'}") %><%= info_tip('Woods\' bounded propagation from the changed units over each endpoint\'s reverse edges (E-3). Open a row for its witness paths. An unavailable weight is not zero.') %></h2><button class="tool goto" type="button" data-action="rows#expandAll" data-needs-js>expand all</button></header>
+  <header><h2 class="t2" id="aff">Affected <%= count_tag("#{rr.affected.size} within depth #{rr.depth || 'unrecorded'}") %><%= info_tip('Woods\' bounded propagation from the changed units over each endpoint\'s reverse edges. Open a row for its witness paths. An unavailable weight is not zero.') %></h2><button class="tool goto" type="button" data-action="rows#expandAll" data-needs-js>expand all</button></header>
   <% if rr.affected.empty? %>
     <%= render 'woods_map/components/empty_state', title: 'No affected units recorded', text: 'Woods recorded no unit reached from the changes; check coverage, which may say the propagation was not computed or was bounded.' %>
   <% else %>
@@ -70,7 +70,7 @@
   <section class="sec" aria-labelledby="<%= anchor %>">
     <header><h2 class="t2" id="<%= anchor %>"><%= label %> <%= count_tag(records.size) %><%= info_tip("The #{key} Woods' report involves, with the evidence kind it recorded for each; coverage: #{rr.coverage[key] || 'not recorded'}.") %></h2></header>
     <% if records.empty? %>
-      <p class="mut">None recorded (coverage: <%= rr.coverage[key] || 'not recorded' %>).</p>
+      <p class="mut">None recorded (coverage: <%= coverage_label(rr.coverage[key]) %>).</p>
     <% else %>
       <%= render 'woods_map/components/table', label: label, min_width: '640px', cards: true, columns: [{ label: 'unit', cell_class: 'id' }, { label: 'evidence', width: '260px' }, { label: 'endpoint', width: '120px', cell_class: 'nw' }],
             rows: records.first(100).map { |t| { current: rr.focused?(t), classes: (rr.focused?(t) ? 'focus' : nil), cells: [impact_identity(t, rr), Array(t['evidence']).map { |e| e.is_a?(Hash) ? e['kind'] : e }.compact.uniq.join(', ').presence || empty_value, impact_context(t)] } } %>

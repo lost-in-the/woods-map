@@ -4,25 +4,46 @@
 <% sample = 6 %>
 <% risks_summary = WoodsMap::ImpactRisks.new(rr.risks) %>
 <% risk_counts = risks_summary.counts_by_kind %>
-<div class="frame-facts gap-top">
-  <%= render 'woods_map/components/facts', tiles: [
-        { eyebrow: "Changed #{rr.changed.size}", rows: [
-            ['units', rr.changed.any? ? safe_join(rr.changed.first(3).map { |c| impact_identity(c, rr, generation: rr.generation_of_change(c), since: rr.from_generation) }, ', ') : empty_value],
-            ['tables / templates', "#{rr.tables.size} / #{rr.templates.size}"]
-          ] },
-        { eyebrow: "Affected #{rr.affected.size}", rows: [
-            ['direct (1 hop)', rr.affected.count { |a| a['distance'] == 1 }],
-            ['depth', rr.depth || empty_value]
-          ] },
-        { eyebrow: "Risks #{risks_summary.total}", rows: risk_counts.any? ? (risk_counts.size <= 6 ? risk_counts.map { |kind, n| [kind.to_s.tr('_', ' '), n] } : risk_counts.first(5).map { |kind, n| [kind.to_s.tr('_', ' '), n] } + [["+#{risk_counts.size - 5} more", risk_counts.drop(5).sum(&:last)]]) : [['recorded', empty_value]] },
-        { eyebrow: "Tests #{rr.tests.size}", rows: [
-            ['coverage', rr.coverage['tests'] || 'not recorded'],
-            ['unknowns', link_to(rr.unknowns.size.to_s, range_url.call(lens: 'unknown'))]
-          ] }
-      ] %>
-</div>
+<%# Findings first (Pillar 5): what coverage is missing, four counts that open their tabs, then the risk
+    records Woods published as a review queue, ordered and cycle-folded by ImpactRisks. The report summary
+    and its coverage fold below. A row carries severity only if the record does; none does yet. %>
+<% unless rr.complete? %>
+  <p class="coverage-note"><span class="mod"><%= woods_map_status_icon(:warn, size: 14) %></span> <b>Partial coverage</b> · <%= link_to("#{rr.unknowns.size} #{'item'.pluralize(rr.unknowns.size)} not recorded in this generation", range_url.call(lens: 'unknown')) %></p>
+<% end %>
+<ul class="kpi-strip" aria-label="Report counts">
+  <% [['changed', rr.changed.size, 'changed'], ['affected', rr.affected.size, 'changed'], ['risks', risks_summary.total, 'risks'], ['unknowns', rr.unknowns.size, 'unknown']].each do |label, count, lens| %>
+    <li><%= link_to range_url.call(lens: lens), class: 'kpi' do %><span class="kpi-n"><%= count %></span><span class="kpi-l"><%= label %></span><% end %></li>
+  <% end %>
+</ul>
+<% queue = risks_summary.rows.first(sample) %>
+<section class="sec review-queue" aria-labelledby="ov-queue">
+  <header><h2 class="t2" id="ov-queue">Needs review first <%= count_tag(risks_summary.total) %></h2><% if risks_summary.total > queue.size %><%= link_to("All #{risks_summary.total} risks", range_url.call(lens: 'risks'), class: 'goto') %><% end %></header>
+  <% if queue.empty? %>
+    <p class="cap"><%= rr.complete? ? 'Woods recorded no risk in this range.' : 'No risk record in this range, and some evidence was not recorded: read the Unknown tab before concluding there is none.' %></p>
+  <% else %>
+    <ul class="alert-list" aria-label="Needs review first">
+      <% queue.each do |row| %>
+        <% unit = row.unit.is_a?(Hash) ? row.unit : {} %>
+        <li class="alert-row">
+          <div>
+            <p class="alert-row-title"><span class="mod"><%= woods_map_status_icon(:warn, size: 14) %></span> <%= unit['identifier'].present? ? impact_identity(unit, rr) : row.kind.tr('_', ' ') %><span class="mut"> · <%= row.kind.tr('_', ' ') %><%= " · #{row.count} records" if row.count.to_i > 1 %></span></p>
+            <p class="alert-row-meta"><%= row.summary.presence || 'no evidence summary in the record' %></p>
+          </div>
+          <div class="alert-row-side">
+            <% if unit['identifier'].present? && unit['type'].present? %>
+              <%= link_to('Open code', woods_map.unit_path(type: unit['type'], identifier: unit['identifier']), class: 'btn') %>
+              <%= link_to('Graph', woods_map.graph_path(centre: unit['identifier'], type: unit['type']), class: 'btn') %>
+            <% end %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</section>
+<details class="sec coverage-details">
+  <summary><span class="t2">Coverage and method</span> <span class="mut"><%= rr.complete? ? 'declared complete' : 'incomplete report' %></span></summary>
 <section class="sec" aria-labelledby="ov-head">
-  <header><h2 class="t2" id="ov-head">Change impact <%= count_tag(rr.complete? ? 'declared complete' : 'incomplete report') %><%= info_tip('Woods computed this report from two retained payloads (W-12). Counts are its records; a section Woods did not compute says so, and an empty section is not a conclusive zero.') %></h2></header>
+  <header><h2 class="t2" id="ov-head">Change impact <%= count_tag(rr.complete? ? 'declared complete' : 'incomplete report') %><%= info_tip('Woods computed this report from two retained payloads. Counts are its records; a section Woods did not compute says so, and an empty section is not a conclusive zero.') %></h2></header>
   <% if !rr.complete? %><%= render 'woods_map/components/banner', severity: :mod, lead: "Incomplete: #{rr.unknowns.size} unknown #{'record'.pluralize(rr.unknowns.size)}.", text: 'Read every count beside coverage and the Unknown tab.' %><% end %>
   <%= render 'woods_map/components/table', label: 'Report summary', min_width: '640px', columns: [{ label: 'section', width: '180px', cell_class: 'nw id' }, { label: 'records', width: '90px', cell_class: 'num' }, { label: 'coverage', width: '160px', cell_class: 'nw' }, { label: 'first entries' }],
         rows: [['changed', 'Changed units', 'diff'], ['affected', 'Affected units', 'affected'], ['flows', 'Flows', 'flows'], ['tables', 'Tables', 'tables'], ['templates', 'Templates', 'templates'], ['risks', 'Risks', 'risks'], ['tests', 'Tests', 'tests'], ['unknowns', 'Unknowns', nil]].map { |key, label, cov|
@@ -42,15 +63,16 @@
               ERB::Util.html_escape(text) unless text.empty?
             end
           end
-          { cells: [link_to(label, range_url.call(lens: lens)), records.size, cov ? (rr.coverage[cov] || tag.span('not recorded', class: 'mut')).to_s : empty_value(applicable: false), first.any? ? safe_join([safe_join(first, ', '), (records.size > 3 ? " +#{records.size - 3}" : nil)].compact) : tag.span('none recorded', class: 'mut')] }
+          { cells: [link_to(label, range_url.call(lens: lens)), records.size, cov ? coverage_label(rr.coverage[cov]) : empty_value(applicable: false), first.any? ? safe_join([safe_join(first, ', '), (records.size > 3 ? " +#{records.size - 3}" : nil)].compact) : tag.span('none recorded', class: 'mut')] }
         } %>
 </section>
+</details>
 <section class="sec" aria-labelledby="range-changed">
   <% changed_pins = rr.changed.filter_map { |c| "#{c['type']}:#{c['identifier']}" if c['type'].present? && c['identifier'].present? }.uniq.first(WoodsMap::TrailBoard::MAX_PINS) %>
   <header><h2 class="t2" id="range-changed">Changed typed units <%= count_tag(rr.changed.size) %></h2><% if changed_pins.any? %><%= link_to('Walk changed units in Trail →', woods_map.trail_path(pin: changed_pins, gen: rr.to_generation), class: 'goto') %><% end %></header>
   <p>Facets compare retained payloads. Source sizes are whole-source bytes and lines, not added or deleted line counts. Removed units belong to From; added and modified units belong to To.</p>
   <% if rr.changed.empty? %>
-    <p>No records returned. Interpret this alongside coverage and unknowns below; unavailable or not_computed evidence is not a conclusive zero.</p>
+    <p>No records returned. Interpret this alongside coverage and unknowns below; unavailable or uncomputed evidence is not a conclusive zero.</p>
   <% else %>
     <%= render 'woods_map/components/table', label: 'Changed typed units', min_width: '720px', columns: [{ label: 'unit', cell_class: 'id' }, { label: 'type', width: '130px', cell_class: 'nw mut' }, { label: 'status', width: '100px', cell_class: 'nw' }, { label: 'facets', width: '200px' }, { label: 'categories', width: '160px' }],
           rows: rr.changed.first(sample).map { |c| { tip: identity_tip(c['identifier'], c['type']), current: rr.focused?(c), classes: (rr.focused?(c) ? 'focus' : nil), cells: [impact_identity(c, rr, generation: rr.generation_of_change(c), since: rr.from_generation), c['type'].to_s.tr('_', ' '), c['status'].to_s, Array(c['facets']).join(', ').presence || empty_value, Array(c['categories']).join(', ').presence || empty_value] } } %>
@@ -61,7 +83,7 @@
   <header><h2 class="t2" id="range-affected">Affected typed units <%= count_tag(rr.affected.size) %></h2></header>
   <p>Each record and witness path retains its endpoint and generation. An unavailable weight is not zero.</p>
   <% if rr.affected.empty? %>
-    <p>No records returned. Interpret this alongside coverage and unknowns below; unavailable or not_computed evidence is not a conclusive zero.</p>
+    <p>No records returned. Interpret this alongside coverage and unknowns below; unavailable or uncomputed evidence is not a conclusive zero.</p>
   <% else %>
     <%= render 'woods_map/components/table', label: 'Affected typed units', min_width: '720px', columns: [{ label: 'unit', cell_class: 'id' }, { label: 'type', width: '130px', cell_class: 'nw mut' }, { label: 'distance', width: '90px', cell_class: 'num' }, { label: 'weight', width: '100px', cell_class: 'num' }, { label: 'endpoint', width: '120px', cell_class: 'nw' }],
           rows: rr.affected.first(sample).map { |a| { tip: identity_tip(a['identifier'], a['type'], record_mechanisms(a)), cells: [impact_identity(a, rr), a['type'].to_s.tr('_', ' '), a['distance'] || empty_value, impact_weight(a['weight']), impact_context(a)] } } %>
@@ -71,7 +93,7 @@
 <section class="sec" aria-labelledby="range-flows">
   <header><h2 class="t2" id="range-flows">Retained flow evidence <%= count_tag(rr.flows.size) %></h2></header>
   <p>These are retained expanded memberships and changed steps, not newly computed routes.</p>
-  <% if rr.flows.empty? %><p>No records returned. Interpret this alongside coverage and unknowns below; unavailable or not_computed evidence is not a conclusive zero.</p><% else %><%= impact_evidence(rr.flows.first(sample)) %><% end %>
+  <% if rr.flows.empty? %><p>No records returned. Interpret this alongside coverage and unknowns below; unavailable or uncomputed evidence is not a conclusive zero.</p><% else %><%= impact_evidence(rr.flows.first(sample)) %><% end %>
 </section>
 <section class="sec" aria-labelledby="range-provenance">
   <header><h2 class="t2" id="range-provenance">Endpoint provenance</h2></header>

@@ -126,7 +126,7 @@ module WoodsMap
     def limits
       limits = []
       if references.any? { |ref| ref.uses.nil? }
-        limits << 'helper references name the controller, not the helper or action (woods#795)'
+        limits << 'helper references name the controller, not the helper or action'
       end
       missing = @routes.count { |route| route.unit.nil? }
       limits << "#{missing} #{'route'.pluralize(missing)} without a route unit in this generation" if missing.positive?

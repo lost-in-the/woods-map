@@ -50,9 +50,9 @@ module WoodsMap
     # @return [Hash] a rail item
     def flow_limit(state)
       text, own = case state
-                  when :available then ['flow membership is bounded', 'W-13, expanded steps']
+                  when :available then ['flow membership is bounded', 'expanded steps']
                   when :unreadable then ['flow evidence unreadable', 'refused by Woods']
-                  when :unsupported then ['no flow readers', 'woods#805']
+                  when :unsupported then ['no flow readers', 'needs a newer Woods']
                   else ['no flows published', 'precompute_flows']
                   end
       { key: '·', text: text, own: layer_chip(own) }

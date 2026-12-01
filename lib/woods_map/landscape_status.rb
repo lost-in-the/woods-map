@@ -44,14 +44,14 @@ module WoodsMap
 
     def containers
       item('container attribution', @landscape.attributed?, "#{@landscape.unit_count} application units",
-           'W-9, woods#759', 'Containers and the unit count sizing')
+           'metadata.container', 'Containers and the unit count sizing')
     end
 
     def services
       services = @landscape.services
       item('external services', @landscape.external_services.published?,
            services.any? ? services.map(&:name).join(', ') : 'none named',
-           'woods#814', 'external systems on Context and Containers')
+           'external service facts', 'external systems on Context and Containers')
     end
 
     def consumers
@@ -62,18 +62,18 @@ module WoodsMap
 
     def packages
       item('Packwerk packages', @components.packages?, @components.packages? ? 'on graph nodes' : 'no package.yml',
-           'Woods #280', 'Components by package, undeclared edges')
+           'Packwerk package.yml', 'Components by package, undeclared edges')
     end
 
     def sizes
       published = Hash(@repository.graph['nodes']).values.any? { |node| node['loc'] }
       item('source sizes', published, published ? 'lines and loc on nodes' : 'absent',
-           'woods#810', 'the treemap by lines of code')
+           'graph node loc', 'the treemap by lines of code')
     end
 
     def clusters
       item('domain clusters', @analysis.key?('domain_clusters'), "#{Array(@analysis['domain_clusters']).size} clusters",
-           'woods#799', 'Components by cluster, Domains and its mindmap')
+           'graph_analysis.json', 'Components by cluster, Domains and its mindmap')
     end
 
     def analysis

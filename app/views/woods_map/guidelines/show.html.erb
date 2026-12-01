@@ -1,12 +1,13 @@
 <% content_for :title, 'Woods Map · Brand guide & component library' %>
+<% content_for :layout_mode, 'reading' %>
+<% jump = [['Brand & principles', '#brand'], ['Tonal surface ladder', '#brand-surfaces'], ['Components', '#comp-buttons'], ['Mockups', '#mockup-home'], ['C1 · Tokens', '#tokens'], ['C2 · Table', '#table'], ['C3 · Navigation', '#navigation'], ['C4 · Diagrams', '#diagrams'], ['C5 · Chrome', '#chrome']] %>
 <%= render 'woods_map/shared/crumbs', crumbs: [['woods', woods_map.root_path], ['guidelines', nil]] %>
 <%= render 'woods_map/shared/ident', title: 'Brand guide & components', subtitle: 'Coop at Night foundations, live component library, mockups, and boards C1 to C5' %>
 <div class="guide-shell">
   <%= render 'woods_map/components/rail', label: 'Brand guide sections', heading: 'Brand guide', groups: [
-        { label: 'foundations', count: 3, items: [
+        { label: 'Part I · foundations', count: 2, items: [
           { text: 'Brand & principles', href: '#brand' },
-          { text: 'Tonal surface ladder', href: '#brand-surfaces' },
-          { text: 'C1 · Tokens', href: '#tokens' }
+          { text: 'Tonal surface ladder', href: '#brand-surfaces' }
         ] },
         { label: 'components', count: 5, items: [
           { text: 'Buttons & selectors', href: '#comp-buttons' },
@@ -20,7 +21,8 @@
           { text: 'Change review', href: '#mockup-review' },
           { text: 'Phone triage (390px)', href: '#mockup-phone' }
         ] },
-        { label: 'engine boards', count: 4, items: [
+        { label: 'Part II · engine boards', count: 5, items: [
+          { text: 'C1 · Tokens', href: '#tokens' },
           { text: 'C2 · Table', href: '#table' },
           { text: 'C3 · Navigation', href: '#navigation' },
           { text: 'C4 · Diagrams', href: '#diagrams' },
@@ -28,9 +30,12 @@
         ] }
       ] %>
   <div class="spec">
+    <details class="guide-jump"><summary>Jump to section</summary><ul><% jump.each do |label, href| %><li><a href="<%= href %>"><%= label %></a></li><% end %></ul></details>
+    <h2 class="guide-part" id="part-1">Part I<b>Living Harness system and mockups</b></h2>
     <%= render 'woods_map/guidelines/brand' %>
     <%= render 'woods_map/guidelines/components' %>
     <%= render 'woods_map/guidelines/mockups' %>
+    <h2 class="guide-part" id="part-2">Part II<b>Engine reference boards, C1 to C5</b></h2>
     <%= render 'woods_map/guidelines/tokens' %>
     <%= render 'woods_map/guidelines/table' %>
     <%= render 'woods_map/guidelines/navigation' %>

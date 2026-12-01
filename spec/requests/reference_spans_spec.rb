@@ -104,7 +104,8 @@ RSpec.describe 'Published reference spans', type: :request do
     get '/catalog/map/units/model/Caller'
     get source_links.first['href']
     expect(response).to have_http_status(:ok)
-    expect(html_response_document.at_css('h1').text).to eq('Domain::Widgetmodel')
+    expect(html_response_document.at_css('h1').text).to eq('Domain::Widget')
+    expect(html_response_document.at_css('.facts-line').text).to start_with('model')
   end
 
   context 'with a multiline qualified constant after Unicode and a tab' do

@@ -24,7 +24,7 @@ RSpec.describe 'Trail', type: :request do
     expect(response).to have_http_status(:ok)
     expect(html.css('a').pluck('href')).to include('/woods/trail?entry=NotifySubscribersJob%23perform',
                                                    '/woods/trail?entry=MailingListMailer%23new_post')
-    expect(html.at_css('nav.primary, .bar').text).to include('Trail') if html.at_css('nav.primary, .bar')
+    expect(html.at_css('nav.activity-rail').text).to include('Trail')
   end
 
   it 'answers 404 with the chooser for an entry the generation lacks' do
@@ -49,7 +49,7 @@ RSpec.describe 'Trail', type: :request do
     require_woods(:mail_deliveries)
     flags = rows(page_for(scenario), 'Flags')
     expect(flags).to include(a_string_including('no retry_on or discard_on', 'NotifySubscribersJob',
-                                                'retry_on [], discard_on [] (runtime, W-4)'))
+                                                'retry_on [], discard_on [] (runtime)'))
     expect(flags).to include(a_string_including('if without else', 'post.published?'))
     expect(flags).to include(a_string_including('template reads an unassigned ivar', '@preferences'))
   end
@@ -58,7 +58,7 @@ RSpec.describe 'Trail', type: :request do
     trail_index(trail_root.tap { |r| FileUtils.rm_rf(r.children) }, resilience: false)
     html = page_for(scenario)
     expect(rows(html, 'Flags').join).not_to include('no retry_on')
-    expect(html.css('.trail-limits li').map(&:text).join).to include('need Woods W-4')
+    expect(html.css('.trail-limits li').map(&:text).join).to include('need a newer Woods')
   end
 
   it 'follows a model event into the job and the mailer within the hop budget' do

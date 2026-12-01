@@ -108,6 +108,21 @@ module WoodsMap
         Array(@unit['dependents']).map { |d| { 'source' => d['identifier'], 'source_type' => d['type'], 'via' => nil } }
     end
 
+    # The facts line under the title: what the unit is, its table or other
+    # detail, its edges and its history, each with where it links. It takes
+    # the subtitle's place; the facts tiles move into the #relations
+    # disclosure, off the path to the code.
+    #
+    # @return [Array<Hash>] items with :text and :target (a tab key, :relations or nil)
+    def facts_line
+      used = dependents.pluck('source').uniq.size
+      uses = dependencies.pluck('target').uniq.size
+      [{ text: TYPE_LABELS.fetch(type) { type.tr('_', ' ') } },
+       subtitle_detail && { text: subtitle_detail.delete_prefix('table '), target: fact_tab('schema') },
+       { text: "used by #{used} · depends on #{uses}", target: :relations },
+       history_fact && { text: history_fact, target: fact_tab('history') }].compact
+    end
+
     # @return [Array<Hash>] the facts tiles (eyebrow, rows)
     def tiles
       edges = EdgeTiles.new(dependents: dependents, dependencies: dependencies)
@@ -126,6 +141,16 @@ module WoodsMap
 
     def routes_count
       RoutesView.count_for(@repository, @unit).nonzero?
+    end
+
+    def fact_tab(tab)
+      tabs.include?(tab) ? tab : nil
+    end
+
+    def history_fact
+      git = @metadata['git'].to_h
+      commits = git['commit_count']
+      [commits && "#{commits} #{'commit'.pluralize(commits)}", git['change_frequency']].compact.join(' · ').presence
     end
 
     def lifecycle_count

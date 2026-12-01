@@ -4,11 +4,13 @@ RSpec.describe 'Unit pages', type: :request do
   describe 'the Code tab' do
     before { get '/woods/units/model/User' }
 
-    it 'renders the frame: crumbs, title, tabs with counts, facts tiles' do
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include('<h1 class="t1">User<span class="sub">model, table users</span></h1>')
-      expect(response.body).to include('Schema <span class="cnt">13</span>').and include('class="facts"')
-      expect(response.body).to include('Code at L1')
+    it 'renders the frame: crumbs, title, facts line, tabs with counts, facts tiles in Details' do
+      facts = html_response_document.at_css('.facts-line').text.squish
+      expect([response.status, facts]).to match([200, start_with('model · users · used by')])
+      expect(response.body).to include('<h1 class="t1">User</h1>', 'Schema <span class="cnt">13</span>',
+                                       'class="facts"')
+      expect(html_response_document.at_css('details.relations-pop #relations .facts')).not_to be_nil
+      expect(html_response_document.at_css('.ws-dock a.def-link').text).to eq('Definition L1')
     end
 
     it 'renders the file as written with marginalia from the index' do
@@ -149,19 +151,23 @@ RSpec.describe 'Unit pages', type: :request do
 
   it 'renders a controller, a table, a template and a route with their own tabs' do
     get '/woods/units/controller/UsersController'
-    expect(response.body).to include('controller, 9 actions').and include('actions <span class="cnt">9</span>')
+    controller = [html_response_document.at_css('.facts-line').text, response.body]
     get '/woods/units/database_table/table:users/schema'
     expect(response.body).to include('Columns <span class="n">13</span>')
     get '/woods/units/view_template/users/show.html.erb'
-    expect(response.body).to include('view template, erb').and include('<span class="cm">')
+    template = [html_response_document.at_css('.facts-line').text, response.body]
+    expect([*controller, *template])
+      .to match([include('controller · 9 actions'), include('actions <span class="cnt">9</span>'),
+                 include('view template · erb'), include('<span class="cm">')])
     get '/woods/units/route/GET%20/users/:id'
     expect(response).to have_http_status(:ok)
   end
 
   it 'renders the passage of a controller action with its stages, matrix and ladder' do
     get '/woods/units/controller/UsersController/passage?action_name=edit'
-    title = '<h1 class="t1">UsersController#edit<span class="sub">GET /users/:id/edit</span></h1>'
-    expect(response.body).to include(title).and include('Filter matrix')
+    expect([response.body, html_response_document.at_css('.facts-line').text])
+      .to match([include('<h1 class="t1">UsersController#edit</h1>', 'Filter matrix'),
+                 start_with('GET /users/:id/edit · controller')])
     expect(response.body).to include('href="/woods/units/controller/UsersController#L2">logged_in_user</a>')
     expect(html_response_document.at_css('table.matrix th.cur').text).to eq('edit')
     expect(response.body).to include('Related lifecycle, <a href="/woods/units/model/User">User</a>')
@@ -192,7 +198,8 @@ RSpec.describe 'Unit pages', type: :request do
     expect(response.body).to include('column: <span class="iv">name</span>, <span class="iv">email</span>')
     expect(response.body).to include('unverified: <span class="iv">password</span>, ' \
                                      '<span class="iv">password_confirmation</span>')
-    expect(response.body).to include('Unverified, not flagged', 'woods#797', 'woods#798')
+    expect(response.body).to include('Unverified, not flagged', 'model writers not published',
+                                     'partial locals not published')
     expect(response.body).not_to include('<span class="iv bad">password</span>')
   end
 

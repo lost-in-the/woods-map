@@ -9,7 +9,7 @@
         unit_url: woods_map.unit_graph_path(type: '__type__', identifier: '__identifier__', since: "gen:#{rr.from_generation}"),
         rail_extra: tag.div('emphasis', class: 'grp') + tag.ol(safe_join([
           tag.li(safe_join([tag.span('·', class: 'k'), tag.span("#{rr.emphasis.count { |e| e.distance.zero? }} changed, #{rr.emphasis.count { |e| e.distance.to_i.positive? }} affected in gen #{@repository.generation_number}")])),
-          tag.li(safe_join([tag.span('·', class: 'k'), tag.span(safe_join(['from Woods\' report, gen ', rr.from_generation.to_s, ' → gen ', rr.to_generation.to_s, ' ', layer_chip('W-12')]))]))
+          tag.li(safe_join([tag.span('·', class: 'k'), tag.span(safe_join(['from Woods\' report, gen ', rr.from_generation.to_s, ' → gen ', rr.to_generation.to_s, ' ', layer_chip('retained report')]))]))
         ])) %>
 <% else %>
   <div class="body">

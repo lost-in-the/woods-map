@@ -23,8 +23,8 @@ RSpec.describe 'Landscape components, charts and sharing', type: :request do
       end
       expect(rows).to include(a_collection_including('.', 'packs/posts', 'undeclared'))
       expect([document.at_css('[data-controller~=diagram] pre').text,
-              document.at_css('.c4ladder [aria-current=page]').text])
-        .to match([start_with('flowchart LR'), include('L3 · Components')])
+              document.at_css('nav[aria-label="Landscape tabs"] [aria-current=page]').text.squish])
+        .to match([start_with('flowchart LR'), eq('Components L3')])
     end
 
     it 'draws where the code is by package, with its .mmd text' do
@@ -91,8 +91,8 @@ RSpec.describe 'Landscape components, charts and sharing', type: :request do
       document = page('/woods/landscape/context')
       expect(document.css('.c4col[aria-label=People] .c4box b').map(&:text)).to eq(['Author'])
       expect(document.css('.c4col[aria-label="External systems"] .c4box b').map(&:text)).to include('Mail delivery')
-      expect(document.at_css('.c4ladder [aria-current=page]').text).to include('L1 · Context')
-      expect(document.at_css('ul.limits').text).to include('woods#814')
+      expect(document.at_css('nav[aria-label="Landscape tabs"] [aria-current=page]').text.squish).to eq('Context L1')
+      expect(document.at_css('ul.limits').text).to include('Which services the code calls over the network')
     ensure
       WoodsMap.configuration.landscape_actors = []
     end
@@ -114,7 +114,7 @@ RSpec.describe 'Landscape components, charts and sharing', type: :request do
       expect(page('/woods/landscape/hotspots').text).to include('No source sizes in this generation')
       get '/woods/landscape/treemap.mmd'
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include('woods#810')
+      expect(response.body).to include('no source sizes')
     end
 
     it 'routes no diagram it does not draw' do

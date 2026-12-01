@@ -43,7 +43,7 @@ module WoodsMap
     # @return [Integer, String] finding count, or an explicit incomplete-coverage result
     def result
       return findings.size if runnable?
-      return 'needs W-7' if passages.empty?
+      return 'needs per-action facts' if passages.empty?
 
       "#{findings.size} #{'finding'.pluralize(findings.size)}; incomplete: #{incomplete_parts.join(', ')}"
     end

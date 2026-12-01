@@ -21,8 +21,8 @@ RSpec.describe 'The y copy key', type: :request do
     end
   end
 
-  it 'never marks the breadcrumb path tool' do
+  it 'never marks the facts line path tool' do
     get '/woods/units/model/User/schema'
-    expect(response.parsed_body.at_css('.crumbs [data-copy-text-value]')['data-key']).to be_nil
+    expect(response.parsed_body.at_css('.facts-line [data-copy-text-value]')['data-key']).to be_nil
   end
 end

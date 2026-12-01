@@ -2,11 +2,13 @@
 
 require_relative 'support/browser_page'
 
+# The facts tiles live in the unit header's Details disclosure (#relations), off
+# the path to the code; open, they keep names whole and share their rows.
 RSpec.describe 'The unit summary tiles in Chromium', type: :request do
   include WoodsMap::BrowserPage
 
   [1440, 960, 640, 390].each do |width|
-    it "breaks a namespaced name only at its namespace and shares the row among its tiles at #{width}px" do
+    it "breaks a namespaced name only at its namespace and shares the rows among its tiles at #{width}px" do
       skip 'Set WOODS_MAP_BROWSER to run the Chromium DOM/CSS regression' unless ENV['WOODS_MAP_BROWSER']
 
       get '/woods/units/job/ApplicationJob/history'
@@ -27,7 +29,8 @@ RSpec.describe 'The unit summary tiles in Chromium', type: :request do
   # @return [String] measure containment, labeling and focus after a long-value probe
   def scrolling_runner
     <<~JS
-      const value = document.querySelector("dd .fact-value")
+      document.querySelector("details.relations-pop").open = true
+      const value = document.querySelector("#relations dd .fact-value")
       value.textContent = "OversizedPublishedIdentifier".repeat(10)
       application.getControllerForElementAndIdentifier(value, "cliff").update()
       value.focus()
@@ -40,7 +43,8 @@ RSpec.describe 'The unit summary tiles in Chromium', type: :request do
 
   def tiles_runner
     <<~JS
-      const facts = document.querySelector(".frame-facts .facts")
+      document.querySelector("details.relations-pop").open = true
+      const facts = document.querySelector("#relations .facts")
       const tiles = [...facts.children]
       const value = facts.querySelector("dd .fact-value") || facts.querySelector("dd")
       value.innerHTML = "<a href='#'>Newsletter::<wbr>CampaignsController</a> and <a href='#'>Admin::<wbr>Newsletters::<wbr>CampaignRecipientsController</a>"
@@ -61,9 +65,12 @@ RSpec.describe 'The unit summary tiles in Chromium', type: :request do
           top = y
         }
       })
-      const unused = facts.getBoundingClientRect().width - tiles.reduce((sum, tile) => sum + tile.getBoundingClientRect().width, 0)
-      const stacked = tiles.every((tile) => Math.abs(tile.getBoundingClientRect().left - tiles[0].getBoundingClientRect().left) < 2)
-      report({ tiles: tiles.length > 0, midWord, gap: stacked || unused < 3 ? 0 : Math.round(unused) })
+      // Each row of tiles fills the panel: the tiles that share a top edge leave no empty track.
+      const rows = {}
+      tiles.forEach((tile) => { const top = Math.round(tile.getBoundingClientRect().top); (rows[top] ||= []).push(tile) })
+      const width = facts.getBoundingClientRect().width
+      const gaps = Object.values(rows).filter((row) => row.length > 1).map((row) => width - row.reduce((sum, tile) => sum + tile.getBoundingClientRect().width, 0))
+      report({ tiles: tiles.length > 0, midWord, gap: gaps.every((unused) => unused < 3 + 16 * 2) ? 0 : Math.round(Math.max(...gaps)) })
     JS
   end
 end

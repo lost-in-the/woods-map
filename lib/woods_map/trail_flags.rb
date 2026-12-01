@@ -101,7 +101,7 @@ module WoodsMap
     def job_flags(identity, unit)
       meta = unit['metadata'] || {}
       unless meta.key?('resilience_source')
-        @limits << 'job resilience facts (retry_on, discard_on, rescue_from) need Woods W-4: re-extract with it'
+        @limits << 'job resilience facts (retry_on, discard_on, rescue_from) need a newer Woods: re-extract with it'
         return []
       end
 
@@ -110,10 +110,10 @@ module WoodsMap
       if Array(meta['retry_on']).empty? && Array(meta['discard_on']).empty?
         flags << flag(identity, :retry,
                       'An exception in perform is neither retried nor discarded by a declaration',
-                      "retry_on [], discard_on [] (#{source}, W-4)")
+                      "retry_on [], discard_on [] (#{source})")
       end
       if Array(meta['rescue_from']).empty?
-        flags << flag(identity, :rescue, 'No rescue_from handler', "rescue_from [] (#{source}, W-4)")
+        flags << flag(identity, :rescue, 'No rescue_from handler', "rescue_from [] (#{source})")
       end
       flags
     end
@@ -134,7 +134,7 @@ module WoodsMap
       passage = unit && Passage.new(@repository, unit, action: step.method_name)
       flags = passage&.flags
       if flags.nil?
-        @limits << 'unassigned template ivars need per-action facts (Woods W-7)'
+        @limits << 'unassigned template ivars need per-action facts'
         return []
       end
 

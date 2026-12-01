@@ -1,15 +1,16 @@
 <% content_for :title, 'Impact · Woods Map' %>
+<% content_for :layout_mode, 'reading' %>
 <% content_for :banner, render('woods_map/shared/freshness', freshness: @freshness) %>
 <%= render 'woods_map/impact/frame', title: 'Impact', subtitle: "pre-change mode, gen #{@repository.generation_number}", crumb: 'blast radius' %>
 <div class="body chooser-body" data-controller="trail" data-trail-url-value="<%= trail_url %>">
   <div class="main">
-    <%= render 'woods_map/components/empty_state', title: @radius.unknown.any? ? "No unit named #{@radius.unknown.join(', ')} in gen #{@repository.generation_number}" : 'Pick a focus', text: safe_join(['The blast radius of a planned change (E-9): name one or more units and the page lists what depends on them within a depth, the risks the graph can prove, the tests to run first and what the index could not resolve. A range (', link_to('compare retained generations', woods_map.impact_path(mode: 'range')), ') reads retained evidence from Woods (W-12).']) %>
+    <%= render 'woods_map/components/empty_state', title: @radius.unknown.any? ? "No unit named #{@radius.unknown.join(', ')} in gen #{@repository.generation_number}" : 'Pick a focus', text: tag.p('Name the units a planned change touches to see what depends on them.', class: 'lead'), how: tag.p(safe_join(['The blast radius of a planned change: name one or more units and the page lists what depends on them within a depth, the risks the graph can prove, the tests to run first and what the index could not resolve. A range (', link_to('compare retained generations', woods_map.impact_path(mode: 'range')), ') reads retained evidence from Woods.'])) %>
     <form method="get" action="<%= woods_map.impact_path %>" class="impact-range-form gap-top">
       <label class="lbl" for="focus">focus</label>
       <div class="input-group focus-group">
         <input class="filter focus-input" id="focus" type="text" name="focus" value="<%= @radius.unknown.join(',') %>" placeholder="User, PostsController, users/show.html.erb" aria-label="Focus units, comma separated">
         <select id="depth" name="depth" class="filter auto" aria-label="Depth"><% (1..WoodsMap::BlastRadius::MAX_DEPTH).each do |d| %><option value="<%= d %>"<%= ' selected'.html_safe if d == 2 %>>depth <%= d %></option><% end %></select>
-        <button class="btn outline" type="submit">Blast radius</button>
+        <button class="btn primary" type="submit">Blast radius</button>
       </div>
     </form>
     <% if hubs.any? %>

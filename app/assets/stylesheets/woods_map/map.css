@@ -2,25 +2,33 @@
    tokens.css is the design's file (D-10) and ships verbatim: a spec keeps it byte-identical to
    docs/design/foundations/tokens.css. Engine layers live here: the Night Violet / Coop at Night /
    High Contrast / Daylight palettes and colour-vision overlays, Display & accessibility modes,
-   the document reset, no-JS fallbacks, inline-link cues (D-22), and mobile ergonomics. */
+   the document reset, no-JS fallbacks, inline-link cues (D-22), and mobile ergonomics.
+
+   Unlayered, because tokens.css is; order is the cascade. Sections, top to bottom:
+     1. Reset, no-JS fallbacks and inline-link cues.
+     2. Component and board rules (code view, tables, diagrams, guide panel, graph, Trail, History).
+     3. Legibility and blind-study fixes.
+     4. Palettes: the five Harness grounds (--canvas, --surface, --raised, --stripe, --field) as
+        literal hexes per theme, their legacy aliases, and the 4px spacing scale (--s1 to --s7).
+        Each theme block keeps the `selector{` / newline / `}` shape the contrast spec parses.
+     5. Harness controls, status chips and alert rows; the brand guide's boards.
+     6. Display and accessibility modes; phone and coarse-pointer ergonomics.
+     7. The beta shell and layouts, last so they win: activity rail, top bar and bottom nav;
+        workspace and reading page modes with hairline tables; the unit workspace; the Files
+        tree; Units, choosers, Impact overview and the guide. Home sits with the legibility pass. */
 html,body{margin:0;min-height:100%}
 .wm.page{min-height:100vh;display:flex;flex-direction:column;overflow-x:clip}
 .wm{color-scheme:dark}
 .wm[data-theme=light]{color-scheme:light}
 /* Without JavaScript every detail block is open and the controls that need a script are gone. */
 html.no-js .wm .tgl,html.no-js .wm [data-needs-js]{display:none}
-/* Below 960 the site nav and the search move into the ☰ sheet, which needs a script. Without
-   one the bar wraps instead and keeps both, so every page can still reach Units, Graph, ERD,
-   Impact and search. */
-@container wm (max-width:959px){ html.no-js .wm .bar{flex-wrap:wrap;height:auto;min-height:52px;row-gap:var(--s3);padding-block:var(--s3)} html.no-js .wm .bar nav{display:flex;flex-wrap:wrap;order:5;width:100%;column-gap:var(--s5);row-gap:var(--s2)} }
-@container wm (max-width:639px){ html.no-js .wm .bar .bar-search{width:auto;flex:1 1 160px;justify-content:flex-start;padding:0 var(--s3)} html.no-js .wm .bar .bar-search .q{display:block} }
 html.js .wm .tbl.grouped tr.sub:not(.open){display:none}
 /* Honor the tree controller's filter/fold state over the token row layout. */
 .wm .tree [data-tree-target="row"][hidden] { display:none!important; }
 /* Inline links: a cue besides colour (D-22, WCAG 1.4.1, axe link-in-text-block). Standalone
    links stay bare; a link sitting among other text gets a faint underline in its own hue. */
-.wm .crumbs a,.wm .empty-state a,.wm .cap a,.wm .lead a,.wm .det dd a,.wm .facts dd a,.wm .banner .txt a,.wm .legend a,.wm .st a,.wm .mg a,.wm .rail li a,.wm .tip a,.wm .finding a,.wm .status a,.wm .psg .rows a,.wm .sec > header .t2 a,.wm .tbl tr.bnd a,.wm .guide .msg .text a,.wm .matrix .mut a,.wm .tbl td.uses a,.wm .trail-lanes td a,.wm .tbl td.inline-links a,.wm .flow-candidates a{text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--link) 55%,transparent);text-underline-offset:3px}
-.wm .crumbs a:hover,.wm .empty-state a:hover,.wm .cap a:hover,.wm .lead a:hover,.wm .det dd a:hover,.wm .facts dd a:hover,.wm .banner .txt a:hover,.wm .legend a:hover,.wm .st a:hover,.wm .mg a:hover,.wm .rail li a:hover,.wm .tip a:hover,.wm .finding a:hover,.wm .status a:hover,.wm .psg .rows a:hover,.wm .sec > header .t2 a:hover,.wm .tbl tr.bnd a:hover,.wm .guide .msg .text a:hover,.wm .matrix .mut a:hover,.wm .tbl td.uses a:hover,.wm .trail-lanes td a:hover,.wm .tbl td.inline-links a:hover{text-decoration-color:var(--link)}
+.wm .rail li a{text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--link) 55%,transparent);text-underline-offset:3px}
+.wm .rail li a:hover{text-decoration-color:var(--link)}
 /* Native explanation controls retain the inline glyph styling; tabs use the existing scroll cliff. */
 .wm button.info{font-size:inherit;line-height:inherit;padding:0;border:0;background:none}
 .wm .page-tabs .tab{flex-shrink:0;white-space:nowrap}
@@ -127,12 +135,10 @@ html.js .wm .tbl.grouped tr.sub:not(.open){display:none}
 .wm .pad4{padding:var(--s4) var(--s5)}
 .wm .padx{padding:0 var(--s5)}
 .wm .main.inset{margin-left:var(--s5)}
-.wm .frame-facts{margin:var(--s4) var(--s5) 0}
 /* The tiles share the row between them rather than leaving empty tracks, and a name breaks at its <wbr> before it breaks mid-word. */
 .wm .facts dd{overflow-wrap:break-word}
 /* Keep identifiers whole; oversized segments scroll inside the value rather than the document. */
 .wm .facts .fact-value{overflow-wrap:normal;overflow-x:auto;min-width:0}
-@container wm (min-width:960px){ .wm .frame-facts .facts{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)} }
 .wm .contents{display:contents}
 .wm .regular{font-weight:400}
 .wm .det.framed{border:1px solid var(--rule2);border-radius:var(--r-ctl)}
@@ -253,15 +259,6 @@ html.js .wm .guide .guide-nojs{display:none}
   .wm .aside.guide-dock:not([hidden]){display:flex;position:fixed;inset:0;z-index:40;max-width:none;width:auto}
   .wm.page.guide-open .page-row > .page-main{overflow:visible;container-type:normal}
 }
-/* The hover card on a reference (B-3), inside the one tooltip (D-16). */
-.wm .tip .hcard{min-width:220px}
-.wm .hcard .hch{display:flex;gap:var(--s2);align-items:baseline;margin-bottom:var(--s1)}
-.wm .hcard .hch b{font-family:var(--ff-data);overflow-wrap:anywhere}
-.wm .hcard .hch span{color:var(--mut)}
-.wm .hcard dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:2px var(--s3);margin:0;font-family:var(--ff-data);font-size:var(--fs-11)}
-.wm .hcard dt{color:var(--dim)}.wm .hcard dd{margin:0;overflow-wrap:anywhere}
-.wm .hcard .hcf{margin-top:var(--s1);color:var(--mut);font-size:var(--fs-11)}
-.wm .hcard .hcf .lyr{margin:0}
 /* The Graph tab's Cytoscape canvas (M5): one tab stop with the selection's focus ring, a fixed
    height in spacing steps, and the status line naming the selected unit. Each unit type's tint is
    --g on [data-gtype]: the graph controller reads it through a probe and mixes it into --panel,
@@ -305,14 +302,7 @@ html.js .wm .guide .guide-nojs{display:none}
 .wm .c4box ul{list-style:none;margin:var(--s1) 0 0;padding:0}
 .wm .c4box li{display:flex;gap:var(--s2)}
 .wm .c4box li .k{color:var(--dim)}
-.wm .c4ladder{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:var(--s5);border:1px solid var(--rule2);border-radius:var(--r-ctl);font-size:var(--fs-12)}
-.wm .c4ladder > *{display:flex;flex-direction:column;gap:var(--s1);padding:var(--s3) var(--s4);border-right:1px solid var(--rule);color:var(--mut);text-decoration:none;min-width:0}
-.wm .c4ladder > *:last-child{border-right:0}
-.wm .c4ladder b{font-family:var(--ff-ui);color:var(--text)}
-.wm .c4ladder [aria-current]{background:var(--select-tint);box-shadow:inset 0 -2px 0 var(--select)}
-.wm .c4ladder a:hover b{color:var(--link)}
-@container wm (max-width:959px){ .wm .c4grid{grid-template-columns:minmax(0,1fr)} .wm .c4ladder{grid-template-columns:repeat(2,minmax(0,1fr))} }
-@container wm (max-width:639px){ .wm .c4ladder{grid-template-columns:minmax(0,1fr)} }
+@container wm (max-width:959px){ .wm .c4grid{grid-template-columns:minmax(0,1fr)} }
 /* The impact Graph tab and ?since= (E-3, E-8): a changed unit is filled with --mod, as the canvas draws it. */
 .wm .legend i.gblast[data-distance="0"]{background:color-mix(in srgb,var(--mod) 22%,var(--panel));border-color:var(--mod)}
 /* A row the focus URL selects (E-6): lit with the selection tint and a select rule. */
@@ -443,26 +433,12 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .bar-fresh a.why{color:inherit;text-decoration:none}
 .wm .bar-fresh a.why:hover .w{text-decoration:underline}
 .wm .fresh-list{margin:var(--s1) 0 var(--s2);padding-left:var(--s5);list-style:disc}
-/* Navigation at every width. ☰ opens the files sheet at every width,
-   with a 32px hit area. The sheet's header stays put while the nav, files and sections
-   scroll beneath it, and the tree's filter stays at the top of that scroll. Below 960 the
-   sheet carries the primary nav the bar hides. Below 640 the bar keeps a usable search
-   field. The status bar wraps instead of clipping. */
-.wm .bar .menu-toggle{display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;padding:0}
 .wm .sheet{overflow:hidden}
 .wm .sheet .sheet-scroll{flex:1;min-height:0;overflow:auto}
 .wm .sheet .tree .filter{position:sticky;top:0;z-index:1;background:var(--panel)}
 .wm .sheet .tree-status{margin:0;padding:0 var(--s4);color:var(--mut);font-size:var(--fs-12)}
 .wm .sheet .tree-status:empty{display:none}
-.wm .sheet-nav{display:none}
-.wm .sheet-nav ul{list-style:none;margin:0;padding:var(--s3) var(--s4);display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5);border-bottom:1px solid var(--rule);font-family:var(--ff-ui);font-weight:500}
-.wm .sheet-nav a{display:inline-block;padding:var(--s1) 0;color:var(--mut)}
-.wm .sheet-nav a[aria-current]{color:var(--bright)}
-@container wm (max-width:959px){ .wm .sheet-nav{display:block} }
 @container wm (max-width:639px){
-  .wm .bar{gap:var(--s4)}
-  .wm .bar .bar-search{width:auto;flex:1 1 120px;justify-content:flex-start;padding:0 var(--s3)}
-  .wm .bar .bar-search .q{display:block}
   .wm .status{flex-wrap:wrap;height:auto;min-height:32px;row-gap:var(--s1);column-gap:var(--s4);padding-block:var(--s2);white-space:normal}
 }
 /* The peek starts after the gutters, so it is at most the code region's width less
@@ -478,16 +454,8 @@ html.no-js .wm .amb-pop[hidden]{display:block}
   .wm .tl-plot{min-width:0}
 }
 
-/* The unit page's context bar: one line that sticks to the top of the scroll while the page is read. It is
-   in the flow, so it never narrows the source, and its height is also the offset of every fragment target. */
-.wm{--ctx-h:calc(var(--fs-12) * 1.6 + var(--s2) * 2)}
-.wm :target{scroll-margin-top:var(--ctx-h)}
-.wm .ctx{position:sticky;top:0;z-index:2;box-sizing:border-box;height:var(--ctx-h);display:flex;align-items:center;gap:var(--s4);padding:0 var(--s5);margin-top:var(--s4);background:var(--panel);border-block:1px solid var(--rule);font-family:var(--ff-ui);font-size:var(--fs-12);line-height:1.6;color:var(--mut);white-space:nowrap}
-.wm .ctx-id{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.wm .ctx-id b{color:var(--bright);font-weight:500}
-.wm .ctx-path{font-family:var(--ff-data);margin-left:var(--s3)}
-.wm .ctx-gen{margin-left:var(--s3)}
-.wm .ctx-top{flex:none;margin-left:auto}
+/* The Guide panel's context line sticks to the top of the panel's scroll. */
+.wm .guide .ctx{position:sticky;top:0;z-index:2;box-sizing:border-box;min-height:calc(var(--fs-12) * 1.6 + var(--s2) * 2);align-items:center;margin-top:var(--s4);background:var(--panel);border-block:1px solid var(--rule);font-family:var(--ff-ui);line-height:1.6}
 
 /* A table's header row sticks inside its own scroll region, so a long list keeps its column meanings and,
    on a range page, the generation pair. The wrapper is bounded because a region that never scrolls has nothing
@@ -520,10 +488,6 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 }
 /* D-19 / WDS-148: reclaim the repeated horizontal inset on mobile while retaining
    breathing room for focus rings. Vertical rhythm and scroll regions stay intact. */
-@container wm (max-width:959px){
-  .wm .body{margin-inline:var(--s3)}
-  .wm .main .sec{margin-inline:var(--s3)}
-}
 
 /* ===== UX & legibility pass (separate review branch) =====
    1. Inter is the default reading face for UI prose; Fira Code stays for code,
@@ -548,42 +512,55 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm:not([data-cvd="on"]) .tbl tbody td a:focus-visible{color:var(--link);text-decoration:underline;text-underline-offset:3px}
 /* Clear focus ring on disclosure toggles and interactive summaries. */
 .wm summary:focus-visible{outline:2px solid var(--select);outline-offset:2px;border-radius:var(--r-chip)}
-/* Landing page (/woods): centered cohesive board (search header + split types/hubs) above status details. */
-.wm .home-shell{display:flex;flex-direction:column;gap:var(--s5);max-width:1080px;width:100%;margin-inline:auto;box-sizing:border-box}
-.wm .home-head{padding:var(--s2) 0 0}
-.wm .home-board{border:1px solid var(--rule);border-radius:var(--r-frame);background:var(--bg);overflow:hidden}
-.wm .home-hero{display:flex;flex-direction:column;gap:var(--s3);padding:var(--s5);border-bottom:1px solid var(--rule);background:var(--ground2)}
-.wm .home-lead{font-size:var(--fs-15);color:var(--bright);line-height:1.45;max-width:64ch}
-.wm .home-search{display:flex;align-items:center}
-.wm .home-search-group{width:100%}
-.wm .home-search-input{box-sizing:border-box;flex:1 1 auto;min-width:0;height:36px;margin:0;padding:0 var(--s4);color:var(--bright);font-family:var(--ff-ui);font-size:var(--fs-13)}
-.wm .home-jumps{display:flex;flex-wrap:wrap;gap:var(--s2)}
-.wm .home-jumps .btn{text-decoration:none}
-.wm .home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
-.wm .home-pane{padding:var(--s4) var(--s5);min-width:0}
-.wm .home-pane + .home-pane{border-left:1px solid var(--rule)}
-.wm .home-pane header{margin-bottom:var(--s3);padding-bottom:var(--s2);border-bottom:1px solid var(--rule)}
-.wm .home-types{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s1) var(--s4)}
-.wm .home-type-link{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);padding:var(--s2) var(--s3);border:1px solid transparent;border-radius:var(--r-ctl);background:transparent;color:var(--text);text-decoration:none;font-size:var(--fs-13)}
-.wm .home-type-link:hover,.wm .home-type-link:focus-visible{background:var(--hover);border-color:var(--rule);color:var(--bright);text-decoration:none}
-.wm .home-hubs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.wm .home-hubs li{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3);padding:var(--s2) 0;border-bottom:1px solid var(--rule);min-width:0}
-.wm .home-hubs li:last-child{border-bottom:0}
-.wm .home-hub-name{min-width:0;overflow-wrap:anywhere}
-.wm .home-hub-name a{color:var(--bright);font-weight:600}
-.wm .home-hub-name a:hover{color:var(--link)}
-.wm .home-hub-meta{flex:none;white-space:nowrap;font-size:var(--fs-12);color:var(--mut)}
-.wm .home-status{margin-top:var(--s2)}
-.wm .home-status .det.framed{background:var(--bg);border-color:var(--rule);border-radius:var(--r-frame);overflow:hidden}
-@container wm (max-width:799px){
-  .wm .home-grid{grid-template-columns:1fr}
-  .wm .home-pane + .home-pane{border-left:0;border-top:1px solid var(--rule)}
+/* Home (Pillar 5, reading mode): a 32px headline fact, one search, three quiet start cards, the hubs as a
+   hairline list, the types as chips, and the status folded into a disclosure. */
+.wm .home{display:flex;flex-direction:column;gap:var(--s6)}
+.wm .home-hero{display:flex;flex-direction:column;gap:var(--s2)}
+.wm .home-title{margin:0;color:var(--bright);font-family:var(--ff-ui);font-size:32px;line-height:40px;font-weight:600;letter-spacing:-.01em}
+.wm .home-sub{margin:0;color:var(--mut);font-family:var(--ff-data);font-size:var(--fs-12)}
+.wm .home-search{position:relative;display:flex;align-items:center;gap:var(--s3);height:48px;margin-top:var(--s3);box-sizing:border-box;padding:0 4px 0 var(--s4);border:1px solid var(--rule2);border-radius:var(--r-ctl);background:var(--field);color:var(--dim);font-family:var(--ff-data);font-size:var(--fs-13)}
+.wm .home-search:focus-within{border-color:var(--select)}
+.wm .home-search input.q{flex:1;min-width:0;border:0;background:none;color:var(--text);font:inherit;outline:none}
+.wm .home-search input.q::placeholder{color:var(--dim)}
+.wm .home-search .btn.primary{flex:none;height:38px;min-height:38px}
+.wm .start-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s4);margin:0;padding:0;list-style:none}
+.wm .start-card{display:flex;flex-direction:column;gap:var(--s2);height:100%;box-sizing:border-box;padding:var(--s4);border:1px solid var(--rule);border-radius:var(--r-ctl);background:var(--surface);color:var(--text);text-decoration:none}
+.wm .start-card:hover,.wm .start-card:focus-visible{border-color:var(--rule2);background:var(--hover);text-decoration:none}
+.wm .start-icon{display:inline-flex;color:var(--select)}
+.wm .start-title{color:var(--bright);font-size:var(--fs-15);font-weight:600}
+.wm .start-text{color:var(--mut);font-size:var(--fs-13);line-height:1.5}
+.wm .home-sec > .t2{margin:0 0 var(--s3)}
+.wm .hub-list{margin:0;padding:0;list-style:none;border-top:1px solid var(--rule)}
+.wm .hub-list li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:var(--s4);min-height:44px;box-sizing:border-box;padding:var(--s2) var(--s3);border-bottom:1px solid var(--rule)}
+.wm .hub-list li:nth-child(even){background:var(--stripe)}
+.wm .hub-list li:hover{background:var(--hover)}
+.wm .hub-name{min-width:0;overflow-wrap:anywhere}
+.wm .hub-name .id,.wm .hub-links a{color:var(--bright);text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px}
+.wm .hub-name .id:hover,.wm .hub-links a:hover{text-decoration-thickness:2px;text-decoration-color:currentColor}
+.wm .hub-links a{color:var(--link)}
+.wm .type-badge{margin-left:var(--s2);padding:1px var(--s2);border:1px solid var(--rule);border-radius:999px;color:var(--mut);font-family:var(--ff-ui);font-size:var(--fs-11);white-space:nowrap}
+.wm .hub-count{text-align:right;font-family:var(--ff-data);font-variant-numeric:tabular-nums;white-space:nowrap}
+.wm .hub-links{display:flex;gap:var(--s3);font-size:var(--fs-12)}
+.wm .home-types{display:flex;flex-wrap:wrap;gap:var(--s2);margin:0;padding:0;list-style:none}
+.wm .home-types .home-type-link{display:inline-flex;align-items:center;gap:var(--s2);min-height:32px;box-sizing:border-box;padding:0 var(--s3);border:1px solid var(--rule);border-radius:999px;background:var(--surface);color:var(--text);font-size:var(--fs-13);text-decoration:none}
+.wm .home-types .home-type-link:hover,.wm .home-types .home-type-link:focus-visible{border-color:var(--rule2);background:var(--hover);color:var(--bright)}
+.wm .home-type-link .cnt{color:var(--mut)}
+.wm .home-status{padding-top:var(--s4);border-top:1px solid var(--rule)}
+.wm .home-status > summary{display:flex;align-items:baseline;gap:var(--s3);list-style:none;cursor:pointer}
+.wm .home-status > summary::-webkit-details-marker{display:none}
+.wm .home-status > summary::before{content:"▸";color:var(--dim)}
+.wm .home-status[open] > summary::before{content:"▾"}
+.wm .home-status > summary .t2{margin:0}
+.wm .home-status .status-sum{color:var(--mut);font-family:var(--ff-data);font-size:var(--fs-12)}
+.wm .home-status .det{margin-top:var(--s4)}
+@container wm (max-width:639px){
+  .wm .home{gap:var(--s5)}
+  .wm .home-title{font-size:26px;line-height:32px}
+  .wm .start-grid{grid-template-columns:1fr;gap:var(--s2)}
+  .wm .hub-list li{grid-template-columns:minmax(0,1fr) auto;gap:var(--s1) var(--s3)}
+  .wm .hub-links{grid-column:1 / -1}
 }
-@container wm (max-width:480px){ .wm .home-types{grid-template-columns:1fr} }
 /* Centered single-column chooser pages (Trail chooser, Impact focus picker). */
-.wm .body.chooser-body{display:block;max-width:960px;margin:var(--s4) auto var(--s6);background:var(--bg);border:1px solid var(--rule);border-radius:var(--r-frame)}
-.wm .body.chooser-body > .main{max-width:none;padding:var(--s5);box-sizing:border-box;background:transparent}
-.wm .body.chooser-body .empty-state{padding:0 0 var(--s4);max-width:none;margin:0}
 /* Attached inline input + action button groups and outline accent buttons. */
 .wm .input-group{display:inline-flex;align-items:stretch;max-width:100%;border:1px solid var(--control);border-radius:var(--r-ctl);background:var(--field);box-shadow:inset 0 1px 2px rgba(0,0,0,.16);overflow:hidden}
 .wm .input-group:focus-within{border-color:var(--select);box-shadow:0 0 0 2px var(--select-tint)}
@@ -642,7 +619,6 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .cv .row:target > div{background:color-mix(in srgb,var(--select) var(--target-mix,12%),var(--bg))}
 .wm .cv .row:target > .ln{box-shadow:inset 3px 0 0 var(--select);color:var(--bright);font-weight:600}
 .wm .cv .row.row-chg:target > .ln{box-shadow:inset 3px 0 0 var(--select),inset 6px 0 0 var(--mod)}
-.wm .ctx-since{flex:none;color:var(--mod)}
 /* Semantic flags, diff line counts, blocking schema counts, and clearly clickable callers. */
 .wm .fl{padding:1px var(--s2);line-height:1.45;white-space:normal;display:inline-block}
 .wm .fl.ctx-chip{background:var(--ground2);color:var(--mut);border:1px solid var(--rule2);font-weight:500}
@@ -663,7 +639,8 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 
 /* ===== Pigeon Palettes (Coop at Night default + Night Violet + High Contrast AAA + Daylight) ===== */
 .wm{
-  --page:#141318; --panel:#18171D; --bg:#1B1A20; --sheet:#1B1A20; --ground2:#222128; --stripe:#27262D; --hover:#2A2831; --raised:#2A2831; --field:#131218;
+  --canvas:#1B1A20; --surface:#222128; --raised:#2A2831; --stripe:#201F26; --field:#131218;
+  --page:#1B1A20; --bg:#1B1A20; --sheet:#1B1A20; --panel:#222128; --ground2:#222128; --hover:#2A2831;
   --bright:#F7F5FA; --text:#ECE9F2; --mut:#AAA5B5; --dim:#9C97A8;
   --rule:#37343F; --rule2:#45414E; --control:#7F7A8B;
   --select:#CFC8DC; --select-tint:#302D38;
@@ -677,13 +654,15 @@ html.no-js .wm .amb-pop[hidden]{display:block}
   --diff-add:#25332B; --diff-del:#3A2629; --diff-chg:#33301F;
   --k:#E39BEA; --fn:#CFC8DC; --var:#F59A52; --str:#7EF1AE; --const:#EBCA47; --op:#AAA5B5; --cm:#9C97A8;
   --r-frame:10px; --r-ctl:4px; --r-chip:3px;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:40px; --s7:56px;
   --target-mix:12%;
   --ease-expo:cubic-bezier(0.16,1,0.3,1);
   --shadow-pop:0 8px 24px rgba(0,0,0,.55);
   color-scheme:dark;
 }
 .wm[data-theme=violet]{
-  --page:#141318; --panel:#18171D; --bg:#1B1A20; --sheet:#1B1A20; --ground2:#222128; --stripe:#27262D; --hover:#2A2831; --raised:#2A2831; --field:#131218;
+  --canvas:#1B1A20; --surface:#222128; --raised:#2A2831; --stripe:#201F26; --field:#131218;
+  --page:#1B1A20; --bg:#1B1A20; --sheet:#1B1A20; --panel:#222128; --ground2:#222128; --hover:#2A2831;
   --bright:#F7F5FA; --text:#ECE9F2; --mut:#AAA5B5; --dim:#9C97A8;
   --rule:#37343F; --rule2:#45414E; --control:#7F7A8B;
   --select:#B993F2; --select-tint:rgba(185,147,242,.12);
@@ -701,7 +680,8 @@ html.no-js .wm .amb-pop[hidden]{display:block}
   color-scheme:dark;
 }
 .wm[data-theme=hc]{
-  --page:#060509; --panel:#09080C; --bg:#0E0D12; --sheet:#0E0D12; --ground2:#17151D; --stripe:#14121A; --hover:#1E1B26; --raised:#1E1B26; --field:#000000;
+  --canvas:#0E0D12; --surface:#17151D; --raised:#1E1B26; --stripe:#14121A; --field:#000000;
+  --page:#0E0D12; --bg:#0E0D12; --sheet:#0E0D12; --panel:#17151D; --ground2:#17151D; --hover:#1E1B26;
   --bright:#FFFFFF; --text:#F4F1FA; --mut:#D3CCE2; --dim:#C3BBD4;
   --rule:#4A4459; --rule2:#8C82A6; --control:#A59CBD;
   --select:#D2BBFF; --select-tint:rgba(210,187,255,.14);
@@ -719,7 +699,8 @@ html.no-js .wm .amb-pop[hidden]{display:block}
   color-scheme:dark;
 }
 .wm[data-theme=light]{
-  --page:#ECEBF0; --panel:#F2F0F6; --bg:#F7F6F9; --sheet:#FDFCFE; --ground2:#FDFCFE; --stripe:#F2F1F3; --hover:#ECE9F2; --raised:#FFFFFF; --field:#FFFFFF;
+  --canvas:#F7F6F9; --surface:#FDFCFE; --raised:#FFFFFF; --stripe:#F2F1F3; --field:#FFFFFF;
+  --page:#F7F6F9; --bg:#F7F6F9; --sheet:#F7F6F9; --panel:#FDFCFE; --ground2:#FDFCFE; --hover:#ECE9F2;
   --bright:#16131C; --text:#221F29; --mut:#5E5968; --dim:#686372;
   --rule:#DEDBE4; --rule2:#C9C5D1; --control:#7D7887;
   --select:#4C4560; --select-tint:#EBE8F0;
@@ -771,7 +752,7 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 
 /* Theme cues, tonal surface step, elevation, controls, and focus */
 .wm.page{background:var(--page)}
-.wm .bar,.wm .crumbs,.wm .ident,.wm .body > .main,.wm .frame-facts .facts{background:var(--bg)}
+.wm .ident,.wm .body > .main{background:var(--bg)}
 .wm .bar{background:var(--panel)}
 .wm .bar .why{display:inline-flex;align-items:center;gap:4px}
 .wm .dia,.wm .tbl{background:var(--ground2)}
@@ -782,8 +763,8 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm[data-theme=hc] :focus-visible{outline-width:3px}
 .wm .tab:focus-visible{outline-offset:-2px}
 /* Monochrome underlined links: 1px underline thickening to 2px on hover */
-.wm .wm-link,.wm .crumbs a,.wm .empty-state a,.wm .cap a,.wm .lead a,.wm .det dd a,.wm .facts dd a,.wm .banner .txt a,.wm .legend a,.wm .st a,.wm .mg a,.wm .tip a,.wm .finding a,.wm .status a,.wm .psg .rows a,.wm .sec > header .t2 a,.wm .tbl tr.bnd a,.wm .guide .msg .text a,.wm .matrix .mut a,.wm .tbl td.uses a,.wm .trail-lanes td a,.wm .tbl td.inline-links a,.wm .flow-candidates a,.wm .home-hub-meta a{color:var(--link);text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,var(--link) 55%,transparent);text-underline-offset:2px}
-.wm .wm-link:hover,.wm .crumbs a:hover,.wm .empty-state a:hover,.wm .cap a:hover,.wm .lead a:hover,.wm .det dd a:hover,.wm .facts dd a:hover,.wm .banner .txt a:hover,.wm .legend a:hover,.wm .st a:hover,.wm .mg a:hover,.wm .tip a:hover,.wm .finding a:hover,.wm .status a:hover,.wm .psg .rows a:hover,.wm .sec > header .t2 a:hover,.wm .tbl tr.bnd a:hover,.wm .guide .msg .text a:hover,.wm .matrix .mut a:hover,.wm .tbl td.uses a:hover,.wm .trail-lanes td a:hover,.wm .tbl td.inline-links a:hover,.wm .home-hub-meta a:hover{text-decoration-thickness:2px;text-decoration-color:var(--link)}
+.wm .wm-link,.wm .crumbs a,.wm .empty-state a,.wm .cap a,.wm .lead a,.wm .det dd a,.wm .facts dd a,.wm .banner .txt a,.wm .legend a,.wm .st a,.wm .mg a,.wm .tip a,.wm .finding a,.wm .status a,.wm .psg .rows a,.wm .sec > header .t2 a,.wm .tbl tr.bnd a,.wm .guide .msg .text a,.wm .matrix .mut a,.wm .tbl td.uses a,.wm .trail-lanes td a,.wm .tbl td.inline-links a,.wm .flow-candidates a{color:var(--link);text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,var(--link) 55%,transparent);text-underline-offset:2px}
+.wm .wm-link:hover,.wm .crumbs a:hover,.wm .empty-state a:hover,.wm .cap a:hover,.wm .lead a:hover,.wm .det dd a:hover,.wm .facts dd a:hover,.wm .banner .txt a:hover,.wm .legend a:hover,.wm .st a:hover,.wm .mg a:hover,.wm .tip a:hover,.wm .finding a:hover,.wm .status a:hover,.wm .psg .rows a:hover,.wm .sec > header .t2 a:hover,.wm .tbl tr.bnd a:hover,.wm .guide .msg .text a:hover,.wm .matrix .mut a:hover,.wm .tbl td.uses a:hover,.wm .trail-lanes td a:hover,.wm .tbl td.inline-links a:hover{text-decoration-thickness:2px;text-decoration-color:var(--link)}
 .wm[data-cvd=on] .tbl tbody td a{text-decoration:underline;text-underline-offset:3px}
 /* Harness button & control system */
 .wm .btn{background:transparent;border:1px solid var(--control);color:var(--text);transition:background-color 120ms var(--ease-expo),border-color 120ms var(--ease-expo)}
@@ -802,7 +783,6 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .tip,.wm .palette,.wm .share-panel,.wm .amb-pop,.wm .keyboard-help,.wm .settings-dialog,.wm .sheet,.wm .sheet .tree-f{background:var(--raised)}
 .wm .tip,.wm .palette,.wm .share-panel,.wm .amb-pop,.wm .keyboard-help,.wm .settings-dialog,.wm .sheet{box-shadow:var(--shadow-pop)}
 .wm .dia,.wm .keyboard-help,.wm .settings-dialog{border-radius:var(--r-frame)}
-.wm .sheet-nav a[aria-current="page"]{box-shadow:inset 2px 0 0 var(--select);background:var(--select-tint);color:var(--bright);font-weight:600}
 
 /* Pigeon mark, 16px geometric status icons, status chips, and alert rows */
 .wm .wm-mark{display:inline-block;width:10px;height:10px;background:linear-gradient(135deg,var(--brand) 50%,var(--brand-2) 50%);flex:none;vertical-align:middle}
@@ -831,10 +811,6 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .alert-row-side{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap;justify-content:flex-end}
 
 /* Living Brand Guide & Full-Page Mockup Gallery (/woods/guidelines) */
-.wm .guide-shell{display:grid;grid-template-columns:210px minmax(0,1fr);align-items:start}
-.wm .guide-shell > .rail{position:sticky;top:0;max-height:100vh;overflow:auto}
-.wm .guide-shell .spec{max-width:1120px;margin-inline:auto;width:100%;box-sizing:border-box}
-@container wm (max-width:959px){ .wm .guide-shell{grid-template-columns:minmax(0,1fr)} .wm .guide-shell > .rail{display:none} }
 .wm .guide-cover{border:1px solid var(--rule);border-radius:var(--r-frame);background:var(--bg);overflow:hidden;margin-bottom:var(--s6)}
 .wm .guide-cover-top{padding:var(--s5);background:var(--ground2);border-bottom:1px solid var(--rule);display:flex;flex-direction:column;gap:var(--s3)}
 .wm .guide-cover-brand{display:flex;align-items:center;gap:var(--s3);font-family:var(--ff-data);font-size:var(--fs-11);letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
@@ -884,12 +860,6 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .display-dialog .display-foot{margin-top:var(--s5);padding-top:var(--s3);border-top:1px solid var(--rule);display:flex;justify-content:flex-end}
 .wm .sheet .sh{padding:0 var(--s3) 0 var(--s1);gap:var(--s2);height:auto;min-height:44px}
 .wm .sheet .rail{display:block}
-.wm .sheet .sh .sheet-display{margin-left:auto;font-family:var(--ff-ui);font-size:var(--fs-12);padding:0 var(--s3);text-decoration:none;border:1px solid var(--rule2);border-radius:var(--r-ctl);background:var(--ground2);color:var(--text);min-height:30px;min-width:0;display:inline-flex;align-items:center}
-.wm .sheet .sh .sheet-display:hover{border-color:var(--select);color:var(--bright)}
-.wm .sheet-nav{flex-shrink:0}
-.wm .sheet-nav ul{padding:var(--s2) var(--s3);gap:var(--s1) var(--s2)}
-.wm .sheet-nav a{display:inline-flex;align-items:center;padding:0 var(--s2);border-radius:var(--r-ctl);text-decoration:none}
-.wm .sheet-nav a:hover{background:var(--hover);color:var(--bright);text-decoration:none}
 /* Keep embedded .bar specimens inside <section class="sec"> from inheriting .sec header baseline/rule/margin. */
 .wm .sec header.bar{align-items:center;padding:0 var(--s5);border-bottom:0;margin-bottom:0}
 .wm .ctl-grp{display:inline-flex;align-items:center;gap:var(--s2)}
@@ -907,7 +877,6 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm[data-text=lg] .dia{--dia-fs:14px}
 .wm[data-text=xl]{--fs-11:14px;--fs-12:15px;--fs-13:16px;--fs-15:19px;--fs-18:22.5px;--fs-24:30px}
 .wm[data-text=xl] .dia{--dia-fs:15.5px}
-.wm[data-text=xl] .bar{height:auto;min-height:52px}
 .wm[data-reading=on] :is(.lead,.cap,.sec > p,.empty-state p,.banner .txt,.det dd.desc,.finding,.guide .msg,.home-lead,.landscape ul.limits){line-height:1.8;letter-spacing:.02em;word-spacing:.12em;max-width:66ch}
 .wm[data-reading=on] :is(.lead,.sec > p,.guide .msg) p + p{margin-top:.8em}
 .wm[data-reading=on] :is(.num,.cnt,.facts .big){font-variant-numeric:tabular-nums slashed-zero}
@@ -921,22 +890,376 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 
 /* Mobile (390px) & coarse-pointer ergonomics */
 @container wm (max-width:639px){
-  .wm .bar .display-toggle{display:none}
   .wm .banner{flex-wrap:wrap;align-items:flex-start;gap:var(--s2) var(--s3);padding-block:var(--s3)}
   .wm .banner b{white-space:normal}
   .wm .banner .txt{flex:1 1 100%;min-width:0}
   .wm .banner .tools{margin-left:0;display:flex;flex-wrap:wrap;gap:var(--s3)}
-  .wm .bar .tool:not(.menu-toggle),.wm .bar .why{position:relative}
-  .wm .bar .tool:not(.menu-toggle)::after,.wm .bar .why::after{content:"";position:absolute;inset:-12px -10px}
-  .wm .tab,.wm .seg a,.wm .seg button,.wm .btn,.wm .sheet-nav a,.wm .rail > a.f,.wm .home-type-link{min-height:40px}
+  .wm .tab,.wm .seg a,.wm .seg button,.wm .btn,.wm .rail > a.f,.wm .home-type-link{min-height:40px}
   .wm .seg a,.wm .seg button{display:inline-flex;align-items:center;justify-content:center}
-  .wm .sheet .sh .tool:not(.sheet-display){min-height:40px;min-width:40px;display:inline-flex;align-items:center;justify-content:center}
-  .wm .sheet .sh .sheet-display{min-height:32px}
+  .wm .sheet .sh .tool{min-height:40px;min-width:40px;display:inline-flex;align-items:center;justify-content:center}
 }
 @media (pointer:coarse){
-  .wm .tab,.wm .seg a,.wm .seg button,.wm .btn,.wm .sheet-nav a,.wm .rail > a.f,.wm .home-type-link{min-height:44px}
-  .wm .bar .tool:not(.menu-toggle),.wm .bar .why{position:relative}
-  .wm .bar .tool:not(.menu-toggle)::after,.wm .bar .why::after{content:"";position:absolute;inset:-14px -12px}
-  .wm .sheet .sh .tool:not(.sheet-display){min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center}
-  .wm .sheet .sh .sheet-display{min-height:32px}
+  .wm .tab,.wm .seg a,.wm .seg button,.wm .btn,.wm .rail > a.f,.wm .home-type-link{min-height:44px}
+  .wm .sheet .sh .tool{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center}
 }
+
+/* ── Shell (C5-Chrome; D-18 and D-19 amended) ─────────────────────────────────────────
+   From 640 up: a 64px activity rail of grouped destinations, and a 44px top bar holding
+   the breadcrumbs, the command search, the Files opener and the status chip. Below 640:
+   a 48px bar (Files, mark, current crumb, build warning, search, Aa) and a fixed bottom
+   nav with More. All navigation is plain links and native disclosures. */
+.wm .app-shell{display:grid;grid-template-columns:64px minmax(0,1fr);flex:1 0 auto;min-width:0}
+.wm[data-text=lg] .app-shell,.wm[data-text=xl] .app-shell{grid-template-columns:80px minmax(0,1fr)}
+.wm .app-col{display:flex;flex-direction:column;min-width:0}
+.wm.page.guide-open .app-shell{flex:1 1 auto;min-height:0}
+.wm.page.guide-open .app-col{min-height:0;overflow:hidden}
+.wm .wm-mark{width:14px;height:14px}
+
+.wm .activity-rail{position:sticky;top:0;z-index:4;align-self:start;display:flex;flex-direction:column;height:100vh;height:100dvh;box-sizing:border-box;overflow:hidden auto;scrollbar-width:none;background:var(--surface);border-right:1px solid var(--rule);font-family:var(--ff-ui)}
+.wm .activity-rail .rail-mark{display:flex;align-items:center;justify-content:center;flex:0 0 44px;box-sizing:border-box;border-bottom:1px solid var(--rule)}
+.wm .activity-rail .rail-mark:hover{background:var(--hover)}
+.wm .activity-rail ul{list-style:none;margin:0;padding:var(--s1) 0}
+.wm .activity-rail ul + ul{border-top:1px solid var(--rule)}
+.wm .activity-rail .rail-link,.wm .activity-rail .rail-tool{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s1);width:100%;min-height:52px;box-sizing:border-box;padding:var(--s2) 2px;color:var(--mut);font-family:var(--ff-ui);font-size:var(--fs-11);font-weight:500;line-height:1.15;text-align:center;text-decoration:none;white-space:normal;overflow-wrap:anywhere}
+.wm .activity-rail .rail-link:hover,.wm .activity-rail .rail-tool:hover:not(:disabled){background:var(--hover);color:var(--bright);text-decoration:none}
+.wm .activity-rail .rail-link[aria-current=page]{background:var(--hover);box-shadow:inset 2px 0 0 var(--select);color:var(--bright);font-weight:600}
+.wm .activity-rail .rail-tool[aria-expanded=true]{color:var(--bright);box-shadow:inset 2px 0 0 var(--select)}
+.wm .activity-rail .rail-tool:disabled{opacity:.5;cursor:not-allowed}
+.wm .activity-rail .rail-tool .aa{font-size:var(--fs-13);font-weight:600;line-height:16px}
+.wm .activity-rail .rail-foot{margin-top:auto;padding:var(--s1) 0 var(--s2);border-top:1px solid var(--rule)}
+
+.wm .bar{position:sticky;top:0;z-index:6;height:44px;box-sizing:border-box;gap:var(--s3);padding:0 var(--s4);background:var(--surface);border-bottom:1px solid var(--rule)}
+.wm .bar .brand{display:none;order:0;gap:var(--s2);align-items:center;color:var(--bright);font-size:var(--fs-13);font-weight:600;text-decoration:none}
+.wm .bar .brand.is-home{display:flex;flex:1 1 auto;min-width:0}
+.wm .bar .crumbs{order:1;flex:1 1 auto;min-width:0;height:auto;gap:var(--s3);padding:0;border:0;background:none;font-size:var(--fs-13)}
+.wm .bar .crumb-list{display:flex;align-items:center;min-width:0;margin:0;padding:0;list-style:none;overflow:hidden}
+.wm .bar .crumb-list li{flex:0 20 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.wm .bar .crumb-list li:last-child{flex-shrink:1;min-width:4ch}
+.wm .bar .crumb-list li + li::before{content:"›";padding:0 var(--s2);color:var(--dim)}
+.wm .bar .crumbs .path{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--ff-data);font-size:var(--fs-12)}
+.wm .bar .crumbs .path.trail{margin-left:0}
+.wm .bar .bar-search{order:2;flex:0 1 360px;width:auto;max-width:none;height:30px;background:var(--field)}
+.wm .bar-search .search-icon{display:inline-flex;flex:none;color:var(--dim)}
+.wm .bar .files-toggle{order:3;display:inline-flex;align-items:center;gap:var(--s2);height:30px;box-sizing:border-box;padding:0 var(--s3);border:1px solid var(--rule2);border-radius:var(--r-ctl);color:var(--text);font-size:var(--fs-12);text-decoration:none}
+.wm .bar .files-toggle:hover,.wm .bar .files-toggle[aria-expanded=true]{border-color:var(--select);color:var(--bright)}
+.wm .bar .bar-fresh{order:4;display:block;position:relative;flex:0 0 auto;margin-left:0}
+.wm .bar .bar-fresh > summary{display:inline-flex;align-items:center;gap:var(--s2);height:30px;box-sizing:border-box;padding:0 var(--s3);border:1px solid var(--rule);border-radius:999px;background:var(--canvas);color:var(--mut);font-family:var(--ff-data);font-size:var(--fs-12);white-space:nowrap;list-style:none;cursor:pointer}
+.wm .bar .bar-fresh > summary::-webkit-details-marker{display:none}
+.wm .bar .bar-fresh > summary:hover,.wm .bar .bar-fresh[open] > summary{border-color:var(--rule2);background:var(--hover);color:var(--text)}
+.wm .bar .bar-fresh.is-differs > summary{border-color:color-mix(in srgb,var(--mod) 60%,var(--rule));color:var(--bright)}
+.wm .bar .bar-pop{position:absolute;top:calc(100% + 6px);right:0;z-index:7;width:300px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:var(--s3) var(--s4);background:var(--raised);border:1px solid var(--rule2);border-radius:var(--r-ctl);box-shadow:0 8px 24px rgba(0,0,0,.35);color:var(--text);font-family:var(--ff-ui);font-size:var(--fs-12);line-height:1.5;white-space:normal}
+.wm .bar .bar-pop p{margin:0 0 var(--s2)}
+.wm .bar .bar-pop p:last-child{margin-bottom:0}
+.wm .bar .bar-pop .w{display:inline}
+.wm .bar .bar-pop a:not(.why){color:var(--link);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--link) 55%,transparent);text-underline-offset:2px}
+.wm .bar .bar-pop .pop-warn b{color:var(--bright)}
+.wm .bar .pop-facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s1) var(--s3);margin:0 0 var(--s2);font-family:var(--ff-data)}
+.wm .bar .pop-facts dt{color:var(--dim)}
+.wm .bar .pop-facts dd{margin:0;overflow-wrap:anywhere}
+.wm .bar .bar-aa{display:none}
+@container wm (max-width:1279px){
+  .wm .bar .bar-search{flex-basis:280px}
+  .wm .bar .crumbs .trail{display:none}
+  .wm .bar .bar-fresh .chip-more{display:none}
+}
+@container wm (max-width:959px){
+  .wm .bar .bar-search{flex-basis:200px}
+  .wm .bar .files-toggle .files-word{display:none}
+}
+@container wm (max-width:639px){
+  .wm .app-shell{grid-template-columns:minmax(0,1fr);padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  .wm .activity-rail{display:none}
+  .wm .bar{height:48px;gap:var(--s1);padding:0 var(--s2)}
+  .wm .bar .files-toggle{order:0;justify-content:center;width:44px;height:44px;padding:0;border:0}
+  .wm .bar .brand{display:flex;order:1;justify-content:center;flex:0 0 auto;min-width:28px;height:44px}
+  .wm .bar .brand .brand-word{display:none}
+  .wm .bar .brand.is-home{flex:1 1 auto;justify-content:flex-start;padding-left:var(--s2)}
+  .wm .bar .brand.is-home .brand-word{display:inline}
+  .wm .bar .crumbs{order:2}
+  .wm .bar .crumb-list li:not(:last-child),.wm .bar .crumbs .path{display:none}
+  .wm .bar .crumb-list li:last-child{font-weight:600}
+  .wm .bar .crumb-list li + li::before{content:none}
+  .wm .bar .bar-fresh{display:none;order:3}
+  .wm .bar .bar-fresh.is-differs{display:block}
+  .wm .bar .bar-fresh.is-differs > summary{justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:var(--r-ctl);background:none}
+  .wm .bar .bar-fresh .chip-text{display:none}
+  .wm .bar .bar-pop{position:fixed;top:52px;right:var(--s2);left:var(--s2);width:auto;max-width:none}
+  .wm .bar .bar-search{order:4;position:relative;flex:0 0 44px;justify-content:center;width:44px;height:44px;padding:0;border-color:transparent;background:none;box-shadow:none}
+  .wm .bar .bar-search .q{display:block;position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+  .wm .bar .bar-search .kbd{display:none}
+  .wm .bar .bar-search:focus-within{position:absolute;top:4px;right:var(--s2);left:var(--s2);z-index:5;justify-content:flex-start;gap:var(--s2);width:auto;height:40px;padding:0 var(--s3);border-color:var(--select);background:var(--field)}
+  .wm .bar .bar-search:focus-within .q{position:static;opacity:1;cursor:text}
+  .wm .bar .bar-aa{order:5;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;color:var(--text);font-size:var(--fs-13);font-weight:600;text-decoration:none}
+}
+
+.wm .bottom-nav{display:none}
+@container wm (max-width:639px){
+  .wm .bottom-nav{display:block;position:fixed;right:0;bottom:0;left:0;z-index:4;box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--rule);font-family:var(--ff-ui)}
+  .wm .bottom-nav > ul{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:0;padding:0;list-style:none}
+  .wm .bottom-nav .bn-link{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:56px;color:var(--mut);font-size:var(--fs-11);font-weight:500;text-decoration:none;list-style:none;cursor:pointer}
+  .wm .bottom-nav .bn-link::-webkit-details-marker{display:none}
+  .wm .bottom-nav .bn-link[aria-current=page],.wm .bottom-nav .bn-link.is-current{box-shadow:inset 0 2px 0 var(--select);color:var(--bright);font-weight:600}
+  .wm .bottom-nav .more-nav[open] > .bn-link{background:var(--hover);color:var(--bright)}
+  .wm .bottom-nav .more-panel{position:absolute;right:var(--s2);bottom:calc(100% + var(--s2));width:min(280px,calc(100vw - 16px));box-sizing:border-box;padding:var(--s1) 0;background:var(--raised);border:1px solid var(--rule2);border-radius:var(--r-ctl);box-shadow:0 -8px 24px rgba(0,0,0,.35)}
+  .wm .bottom-nav .more-panel ul{margin:0;padding:0;list-style:none}
+  .wm .bottom-nav .more-panel a,.wm .bottom-nav .more-panel .tool{display:flex;align-items:center;gap:var(--s3);width:100%;min-height:44px;box-sizing:border-box;padding:0 var(--s4);color:var(--text);font-family:var(--ff-ui);font-size:var(--fs-13);text-align:left;text-decoration:none}
+  .wm .bottom-nav .more-panel a:hover,.wm .bottom-nav .more-panel .tool:hover{background:color-mix(in srgb,var(--bright) 7%,var(--raised));color:var(--bright)}
+  .wm .bottom-nav .more-panel [aria-current=page]{box-shadow:inset 2px 0 0 var(--select);color:var(--bright);font-weight:600}
+}
+
+/* ── Page modes and border detox (Harness SessionTable) ───────────────────────────────
+   Workspace pages run edge to edge under the bar: no outer card around .body, panes split
+   by single hairlines. Reading pages are one centred 960px column with no card box.
+   Tables are hairline lists: no vertical gridlines, stripe zebra, raised hover without an
+   outline jump, permanently underlined links that thicken on hover. */
+.wm .body{margin:0;border:0;border-radius:0;background:transparent}
+.wm .body + .body,.wm .body + .sec,.wm .sec + .body{border-top:1px solid var(--rule)}
+.wm .body > .main{background:transparent}
+.wm .page-main[data-layout=reading]{box-sizing:border-box;width:100%;max-width:1008px;margin-inline:auto;padding:var(--s6) var(--s5) var(--s7)}
+.wm .page-main[data-layout=reading] .body,.wm .body.chooser-body{display:block;max-width:none;margin:0;border:0;border-radius:0;background:transparent}
+.wm .page-main[data-layout=reading] .body > .main,.wm .body.chooser-body > .main{padding:0}
+.wm .page-main[data-layout=reading] .main .sec{margin-inline:0}
+.wm .main .sec{margin:var(--s5) var(--s5) 0}
+.wm .main .sec:last-of-type{margin-bottom:var(--s6)}
+.wm .tbl{border:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);background:transparent}
+.wm .tbl th,.wm .tbl td{border-right:0}
+.wm .tbl th{background:var(--surface)}
+.wm .tbl tbody tr:hover{outline:0}
+.wm .tbl tbody tr:hover > td{background:var(--hover)}
+.wm .tbl td.num,.wm .tbl th.num{text-align:right;font-variant-numeric:tabular-nums}
+.wm .tbl td a:not(.btn,.tab,.tool,.chip){text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px}
+.wm .tbl td a:not(.btn,.tab,.tool,.chip):hover{text-decoration-thickness:2px;text-decoration-color:currentColor}
+@container wm (max-width:959px){
+  .wm .main .sec{margin-inline:var(--s4)}
+  .wm .page-main[data-layout=reading]{padding:var(--s5) var(--s4) var(--s6)}
+}
+@container wm (max-width:639px){
+  .wm .tbl.cards{border-bottom:0}
+  .wm .tbl.cards tbody tr{gap:2px;justify-content:center;min-height:52px;box-sizing:border-box;margin:0;padding:10px var(--s4);border:0;border-bottom:1px solid var(--rule);border-radius:0;background:transparent}
+  .wm .tbl.cards tbody tr:nth-child(even){background:var(--stripe)}
+  .wm .tbl.cards tbody tr:hover > td{background:none}
+  .wm .tbl.cards tbody tr td,.wm .tbl.cards tbody tr td.id{display:block;margin:0;padding:0;border:0;font-size:var(--fs-13)}
+  .wm .tbl.cards tbody tr td:not(.id){color:var(--mut);font-family:var(--ff-data);font-size:var(--fs-12);overflow-wrap:anywhere}
+  .wm .tbl.cards tbody tr:not(:has(> td:nth-child(3))) td::before{content:none}
+  .wm .tbl.cards tbody tr:has(> td:nth-child(3)) td:not(.id){display:flex;gap:var(--s2)}
+  .wm .tbl.cards tbody tr td::before{flex:none;font-size:10px;letter-spacing:.06em}
+}
+
+/* ── Unit workspace (Pillar 4) ───────────────────────────────────────────────────────
+   Row 1: title and one linked facts line, actions at the right. Row 2 sticks under the bar:
+   section tabs with the tab's controls docked and closed disclosures (Details at #relations,
+   Outline, and on a phone Rails notes), so line 1 of the source starts near the top. Every
+   fragment target clears the bar, and on unit pages the tab row as well. */
+.wm .app-shell{--bar-h:44px}
+@container wm (max-width:639px){ .wm .app-shell{--bar-h:48px} }
+.wm.page.guide-open .page-main{--bar-h:0px}
+.wm :target{scroll-margin-top:calc(var(--bar-h,44px) + var(--s3))}
+.wm .page-main:has(.ws-tabs) :target{scroll-margin-top:calc(var(--bar-h,44px) + 52px)}
+.wm .sheet-overlay{z-index:8}
+.wm .ws-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s4);padding:var(--s3) var(--s5) var(--s2)}
+.wm .ws-title{display:flex;flex:1 1 320px;flex-direction:column;gap:2px;min-width:0}
+.wm .ws-head .t1{margin:0;color:var(--bright);font-size:20px;line-height:28px;font-weight:600;overflow-wrap:anywhere}
+.wm .facts-line{margin:0;overflow:hidden;color:var(--mut);font-family:var(--ff-data);font-size:var(--fs-12);line-height:20px;white-space:nowrap;text-overflow:ellipsis}
+.wm .facts-line a{color:var(--mut);text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px}
+.wm .facts-line a:hover{color:var(--bright);text-decoration-thickness:2px;text-decoration-color:currentColor}
+.wm .facts-line .sep,.wm .facts-line .path{color:var(--dim)}
+.wm .facts-line .copy-path{color:var(--dim);text-decoration:none}
+.wm .ws-head .ws-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);width:auto;margin-left:auto;font-size:var(--fs-13)}
+.wm .ws-tabs{position:sticky;top:var(--bar-h,44px);z-index:3;display:flex;align-items:center;gap:var(--s4);min-height:40px;padding:0 var(--s5);background:var(--canvas);border-bottom:1px solid var(--rule)}
+.wm .ws-tabs .page-tabs{flex:1 1 auto;align-self:stretch;min-width:0;margin:0;border-bottom:0}
+.wm .ws-dock{position:relative;z-index:4;display:flex;flex:0 0 auto;align-items:center;gap:var(--s2);min-height:40px;font-family:var(--ff-ui);font-size:var(--fs-12);color:var(--mut)}
+.wm .ws-dock .btn{min-height:28px;height:28px;padding:0 var(--s3);font-size:var(--fs-12)}
+.wm .ws-dock .seg a{min-height:28px}
+.wm .ws-dock .def-link{white-space:nowrap}
+.wm .ws-pop > summary{display:inline-flex;align-items:center;list-style:none;cursor:pointer;white-space:nowrap}
+.wm .ws-pop > summary::-webkit-details-marker{display:none}
+.wm .ws-pop[open] > summary{border-color:var(--select);color:var(--bright)}
+.wm .ws-pop > .pop-panel{position:absolute;top:calc(100% + 2px);right:0;z-index:5;box-sizing:border-box;width:min(760px,calc(100vw - 120px));max-height:min(70vh,640px);overflow:auto;padding:var(--s4);background:var(--raised);border:1px solid var(--rule2);border-radius:var(--r-ctl);box-shadow:0 12px 32px rgba(0,0,0,.4);color:var(--text)}
+.wm .outline-pop > .pop-panel{width:min(380px,calc(100vw - 120px));padding:0}
+.wm .outline-pop .rail{display:block;width:auto;flex:none;border:0;background:transparent}
+.wm .relations-pop .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.wm .mobile-notes{display:none}
+.wm .cv .hdr{align-items:center;padding-block:var(--s1)}
+.wm .cv .hdr .tools .tool{line-height:20px}
+.wm .notes-list{margin:0;padding:0;list-style:none;font-family:var(--ff-data);font-size:var(--fs-12);line-height:1.5}
+.wm .notes-list li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:var(--s2);padding:var(--s2) 0;border-bottom:1px solid var(--rule)}
+.wm .notes-list li:last-child{border-bottom:0}
+.wm .notes-list .ln-link{color:var(--link);text-decoration:underline;text-underline-offset:3px}
+@container wm (max-width:1279px){
+  .wm .ws-dock .lens-lbl,.wm .ws-dock .def-link,.wm .lens-more{display:none}
+}
+@container wm (max-width:959px){
+  .wm .ws-head,.wm .ws-tabs{padding-inline:var(--s4)}
+  .wm .ws-pop > .pop-panel{width:min(640px,calc(100vw - 32px))}
+}
+@container wm (max-width:639px){
+  .wm .ws-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px var(--s2);padding:var(--s2) var(--s4) var(--s1)}
+  .wm .ws-title{display:contents}
+  .wm .ws-head .t1{grid-column:1;grid-row:1}
+  .wm .ws-head .ws-actions{grid-column:2;grid-row:1;flex-wrap:nowrap;margin-left:0}
+  .wm .ws-actions .btn,.wm .ws-actions .share > summary{padding-inline:var(--s3)}
+  .wm .facts-line{grid-column:1 / -1}
+  .wm .facts-line .path,.wm .facts-line .copy-path,.wm .facts-line .sep:has(+ .path){display:none}
+  .wm .lens-more{display:none}
+  .wm .ws-tabs{display:contents}
+  .wm .ws-tabs .page-tabs{position:sticky;top:var(--bar-h,48px);z-index:3;box-sizing:border-box;padding-inline:var(--s4);background:var(--canvas);border-bottom:1px solid var(--rule)}
+  .wm .ws-dock{flex-wrap:wrap;gap:6px;padding:6px var(--s4) 0}
+  .wm .ws-dock .btn{padding-inline:10px}
+  .wm .ws-dock .lbl,.wm .outline-pop{display:none}
+  .wm .mobile-notes{display:block}
+  .wm .ws-pop > .pop-panel{right:var(--s4);left:var(--s4);width:auto}
+  .wm .relations-pop .facts{grid-template-columns:1fr}
+  .wm .cv .hdr{padding:2px var(--s4)}
+  .wm .cv .hdr .tools{flex-wrap:nowrap;gap:var(--s3)}
+  .wm .cv .hdr .tools > span:first-child{display:none}
+  .wm .ws-tabs .page-tabs .tab{box-sizing:border-box;min-height:44px;padding-block:0;display:inline-flex;align-items:center}
+}
+
+/* ── Files tree (sheet): whole basenames, bare counts ────────────────────────────────
+   A file's name wraps rather than truncating; the full path is its title. The unit count is
+   a bare right-aligned number, and an unresolved chip appears only when there are some. */
+.wm .tree .f .nm,.wm .tree .d .nm{overflow:visible;white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+.wm .tree .d,.wm .tree .f{white-space:normal}
+.wm .tree .f .ct{flex:none;min-width:2ch;text-align:right;font-family:var(--ff-data);font-variant-numeric:tabular-nums}
+.wm .tree .f .unres{flex:none;padding:0 var(--s1);border:1px solid color-mix(in srgb,var(--mod) 55%,var(--rule));border-radius:var(--r-ctl);color:var(--mod);font-family:var(--ff-data);font-size:var(--fs-11);line-height:16px;white-space:nowrap}
+/* Share sits with the actions at the right of the workspace header: its panel opens leftwards, and on a
+   phone it spans the screen under the bar. */
+.wm .ws-actions .share-panel{right:0;left:auto}
+@container wm (max-width:639px){ .wm .ws-actions .share-panel{position:fixed;top:calc(var(--bar-h,48px) + var(--s2));right:var(--s4);left:var(--s4);width:auto} }
+/* The section tabs scroll sideways without a scrollbar track; the cliff fade marks the overflow. */
+.wm .ws-tabs .page-tabs{scrollbar-width:none}
+.wm .ws-tabs .page-tabs::-webkit-scrollbar{display:none}
+
+/* ── Units Explorer (Pillar 5) ───────────────────────────────────────────────────────
+   One hairline table with a tbody per type; the rowgroup head sticks under the bar (and the
+   pills below 960). The type facet is the rail from 960 up, sticky pills below. */
+.wm .type-pills{display:none}
+.wm .units-list{margin:0}
+.wm .units-table{table-layout:fixed}
+.wm .units-table thead th:first-child{width:38%}
+.wm .units-table thead th{position:static}
+.wm .units-table tr.grp-head th{position:sticky;top:var(--bar-h,44px);z-index:1;padding:var(--s3) var(--s5) var(--s2);background:var(--canvas);border-bottom:1px solid var(--rule);color:var(--bright);font-family:var(--ff-ui);font-size:var(--fs-13);letter-spacing:0;text-transform:none;white-space:normal}
+.wm .units-table tr.grp-head .cnt{margin-left:var(--s1);color:var(--mut);font-family:var(--ff-data);font-weight:400}
+.wm .units-table tr.grp-head .cap{margin-left:var(--s3);color:var(--mut);font-weight:400}
+.wm .units-table td{padding-inline:var(--s5)}
+.wm .units-table td.path{color:var(--mut);font-family:var(--ff-data);font-size:var(--fs-12);overflow-wrap:anywhere;white-space:normal}
+.wm .units-table tbody:target tr.grp-head th{box-shadow:inset 3px 0 0 var(--select)}
+.wm .rail > a.f[aria-current=page]{box-shadow:inset 2px 0 0 var(--select);background:var(--hover);color:var(--bright)}
+@container wm (max-width:959px){
+  .wm .type-pills{position:sticky;top:var(--bar-h,44px);z-index:2;display:flex;gap:var(--s2);box-sizing:border-box;padding:var(--s2) var(--s4);overflow-x:auto;scrollbar-width:none;background:var(--canvas);border-bottom:1px solid var(--rule)}
+  .wm .type-pills .pill{display:inline-flex;flex:none;align-items:center;gap:var(--s1);min-height:32px;box-sizing:border-box;padding:0 var(--s3);border:1px solid var(--rule);border-radius:999px;background:var(--surface);color:var(--text);font-family:var(--ff-ui);font-size:var(--fs-12);text-decoration:none;white-space:nowrap}
+  .wm .type-pills .pill .cnt{color:var(--mut)}
+  .wm .type-pills .pill[aria-current=page]{border-color:var(--select);background:var(--hover);color:var(--bright);font-weight:600}
+  .wm .units-table tr.grp-head th{top:calc(var(--bar-h,44px) + 49px);padding-inline:var(--s4)}
+  .wm .units-table td{padding-inline:var(--s4)}
+}
+@container wm (max-width:639px){
+  .wm .units-table,.wm .units-table tbody{display:block}
+  .wm .units-table thead{display:none}
+  .wm .units-table tr.grp-head{display:block}
+  .wm .units-table tr.grp-head th{display:block}
+  .wm .units-table tbody tr:not(.grp-head){display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:52px;box-sizing:border-box;padding:10px var(--s4);border-bottom:1px solid var(--rule)}
+  .wm .units-table tbody tr:not(.grp-head) td{display:block;padding:0;border:0;background:none}
+  .wm .units-table tbody tr:nth-child(even):not(.grp-head){background:var(--stripe)}
+}
+
+/* ── Choosers (Pillar 5, reading mode) ──────────────────────────────────────────────
+   A title, one short caption, the longer explanation folded under "How this works", one
+   primary submit, and hairline suggestion rows. History's picker is a two-column checklist. */
+.wm .page-main[data-layout=reading] .empty-state{max-width:none;margin:0;padding:0 0 var(--s4);border:0;background:none;text-align:left}
+.wm .empty-state .lead{margin:var(--s2) 0 0;color:var(--text);font-size:var(--fs-15);line-height:1.5}
+.wm .how{margin-top:var(--s3);font-size:var(--fs-13)}
+.wm .how > summary{width:max-content;color:var(--link);cursor:pointer}
+.wm .how-body{max-width:72ch;margin-top:var(--s2);color:var(--mut);line-height:1.6}
+.wm .how-body p{margin:0}
+.wm .pick-list{margin:0;padding:0;list-style:none;border-top:1px solid var(--rule)}
+.wm .pick-list li{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);min-height:44px;box-sizing:border-box;padding:var(--s2) var(--s3);border-bottom:1px solid var(--rule)}
+.wm .pick-list li:nth-child(even){background:var(--stripe)}
+.wm .pick-list li:hover{background:var(--hover)}
+.wm .pick-list .pick-name{min-width:0;color:var(--bright);font-family:var(--ff-data);overflow-wrap:anywhere;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px}
+.wm .pick-list .pick-name:hover{text-decoration-thickness:2px;text-decoration-color:currentColor}
+.wm .pick-list .pick-ctx{flex:none;color:var(--mut);font-size:var(--fs-12)}
+.wm .pick-units fieldset{margin:0;padding:0;border:0}
+.wm .pick-units .pick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--s5);margin-top:var(--s2);border-top:1px solid var(--rule)}
+.wm .pick-units .pick-grid label.f{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:var(--s3);min-height:44px;box-sizing:border-box;padding:var(--s2) 0;border-bottom:1px solid var(--rule)}
+.wm .pick-units .pick-grid label.f input{margin:0}
+.wm .pick-units .pick-grid .pick-name{min-width:0;overflow-wrap:anywhere}
+.wm .pick-units .pick-grid .cnt{text-align:right;font-variant-numeric:tabular-nums}
+.wm .pick-units > .btn.primary{margin:var(--s5) 0}
+@container wm (max-width:639px){ .wm .pick-units .pick-grid{grid-template-columns:1fr} }
+
+/* ── Impact range overview (Pillar 5) ──────────────────────────────────────────────── */
+.wm .coverage-note{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin:var(--s4) var(--s5) 0;color:var(--text);font-size:var(--fs-13)}
+.wm .coverage-note a{color:var(--link);text-decoration:underline;text-underline-offset:3px}
+.wm .kpi-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:var(--s4) var(--s5) 0;padding:0;list-style:none;border:1px solid var(--rule);border-radius:var(--r-ctl);background:var(--surface)}
+.wm .kpi-strip li + li{border-left:1px solid var(--rule)}
+.wm .kpi-strip .kpi{display:flex;flex-direction:column;gap:2px;padding:var(--s3) var(--s4);color:var(--mut);text-decoration:none}
+.wm .kpi-strip .kpi:hover{background:var(--hover);color:var(--text)}
+.wm .kpi-strip .kpi-n{color:var(--bright);font-family:var(--ff-data);font-size:22px;line-height:28px;font-variant-numeric:tabular-nums}
+.wm .kpi-strip .kpi-l{font-size:var(--fs-12)}
+.wm .review-queue .alert-list{border-radius:var(--r-ctl)}
+.wm .review-queue .alert-row-title{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin:0;color:var(--bright);font-weight:600}
+.wm .review-queue .alert-row-meta{margin:var(--s1) 0 0;color:var(--mut);font-size:var(--fs-12)}
+.wm .review-queue .alert-row-side{display:flex;gap:var(--s2)}
+.wm .coverage-details > summary{display:flex;align-items:baseline;gap:var(--s3);cursor:pointer;list-style:none}
+.wm .coverage-details > summary::-webkit-details-marker{display:none}
+.wm .coverage-details > summary::before{content:"▸";color:var(--dim)}
+.wm .coverage-details[open] > summary::before{content:"▾"}
+.wm .coverage-details > .sec{margin-inline:0}
+@container wm (max-width:959px){ .wm .coverage-note,.wm .kpi-strip{margin-inline:var(--s4)} }
+@container wm (max-width:639px){
+  .wm .kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wm .kpi-strip li:nth-child(3){border-left:0}
+  .wm .kpi-strip li:nth-child(n+3){border-top:1px solid var(--rule)}
+  .wm .review-queue .alert-row{grid-template-columns:1fr}
+}
+
+/* ── Living Brand Guide (Pillar 6) ─────────────────────────────────────────────────────
+   Reading mode, wider for the 960px frame specimens, with a sticky outline that stretches
+   and a "Jump to section" disclosure below 960. The ladder shows the five Harness grounds
+   with the live theme's hex; principles sit as a full-width lead and a balanced 2 by 2. */
+.wm .page-main[data-layout=reading]:has(.guide-shell){max-width:1360px}
+.wm .guide-shell{display:grid;grid-template-columns:232px minmax(0,1fr);gap:var(--s5);align-items:start}
+.wm .guide-shell .spec{width:100%;min-width:0;box-sizing:border-box}
+.wm .guide-shell > nav.rail{position:sticky;top:calc(var(--bar-h,44px) + var(--s4));align-self:start;width:auto;min-width:0;flex:none;max-height:calc(100vh - var(--bar-h,44px) - 2 * var(--s4));overflow:auto;border:1px solid var(--rule);border-radius:var(--r-ctl);background:var(--surface)}
+.wm .guide-jump{display:none}
+.wm .guide-part{margin:var(--s6) 0 var(--s3);padding-top:var(--s4);border-top:2px solid var(--rule2);color:var(--mut);font-family:var(--ff-ui);font-size:var(--fs-12);font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.wm .guide-part:first-child{margin-top:0;padding-top:0;border-top:0}
+.wm .guide-part b{display:block;margin-top:var(--s1);color:var(--bright);font-size:var(--fs-18);letter-spacing:0;text-transform:none}
+.wm .principle-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.wm .principle-grid > .principle-card:first-child{grid-column:1 / -1}
+.wm .surface-ladder{grid-template-columns:repeat(5,minmax(0,1fr))}
+.wm .surface-step{min-height:96px;align-content:end}
+.wm .surface-step .lvl{color:var(--dim);font-family:var(--ff-data);font-size:var(--fs-11)}
+.wm .surface-step .hex::after{content:var(--hex);color:var(--text);font-family:var(--ff-data);font-size:var(--fs-11)}
+.wm .surface-step.s-canvas{--hex:"#1B1A20";background:var(--canvas)}
+.wm .surface-step.s-surface{--hex:"#222128";background:var(--surface)}
+.wm .surface-step.s-raised{--hex:"#2A2831";background:var(--raised)}
+.wm .surface-step.s-stripe{--hex:"#201F26";background:var(--stripe)}
+.wm .surface-step.s-field{--hex:"#131218";background:var(--field)}
+.wm[data-theme=hc] .surface-step.s-canvas{--hex:"#0E0D12"}
+.wm[data-theme=hc] .surface-step.s-surface{--hex:"#17151D"}
+.wm[data-theme=hc] .surface-step.s-raised{--hex:"#1E1B26"}
+.wm[data-theme=hc] .surface-step.s-stripe{--hex:"#14121A"}
+.wm[data-theme=hc] .surface-step.s-field{--hex:"#000000"}
+.wm[data-theme=light] .surface-step.s-canvas{--hex:"#F7F6F9"}
+.wm[data-theme=light] .surface-step.s-surface{--hex:"#FDFCFE"}
+.wm[data-theme=light] .surface-step.s-raised{--hex:"#FFFFFF"}
+.wm[data-theme=light] .surface-step.s-stripe{--hex:"#F2F1F3"}
+.wm[data-theme=light] .surface-step.s-field{--hex:"#FFFFFF"}
+.wm .guide-switcher{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);padding:0;border:0;background:none}
+.wm .guide-switcher .btn{min-height:32px;border-radius:999px}
+.wm .guide-switcher .btn[aria-pressed=true]{border-color:var(--select);background:var(--hover);color:var(--bright)}
+.wm .status-chip.is-idle{border-color:var(--rule);background:var(--surface);color:var(--mut)}
+@container wm (max-width:959px){
+  .wm .guide-shell{grid-template-columns:minmax(0,1fr)}
+  .wm .guide-shell > nav.rail{display:none}
+  .wm .guide-jump{display:block;margin:0 0 var(--s4);border:1px solid var(--rule);border-radius:var(--r-ctl);background:var(--surface)}
+  .wm .guide-jump > summary{min-height:44px;box-sizing:border-box;padding:var(--s3) var(--s4);color:var(--bright);font-weight:600;cursor:pointer}
+  .wm .guide-jump ul{margin:0;padding:0 var(--s4) var(--s3);list-style:none;columns:2}
+  .wm .guide-jump a{display:block;padding:var(--s1) 0;color:var(--link);text-decoration:underline;text-underline-offset:3px}
+  .wm .surface-ladder{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wm .principle-grid{grid-template-columns:1fr}
+}
+/* Specimen bars inside the guide sit in their boards, not stuck to the viewport. */
+.wm .spec .bar{position:relative;top:auto;z-index:auto}

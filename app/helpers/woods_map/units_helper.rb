@@ -193,7 +193,7 @@ module WoodsMap
       [{ key: '·', text: "#{count} framework #{'callback'.pluralize(count)} hidden",
          own: layer_chip('not defined here') },
        { key: '·', text: "no callback origin in this generation: a gem's callback counts as the framework's",
-         own: layer_chip('origin, woods#936') }]
+         own: layer_chip('origin') }]
     end
   end
 end

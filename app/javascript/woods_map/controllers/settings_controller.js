@@ -71,8 +71,8 @@ export default class extends Controller {
     this.refreshEditor()
   }
 
-  // The Code tab's primary action becomes "In editor at L…" only when this
-  // browser has an editor; otherwise "Code at L…" stays.
+  // The Code tab's primary action is "Open in editor at L…" only when this
+  // browser has an editor; otherwise the tab has no filled primary.
   refreshEditor() {
     if (!this.hasEditorTarget) return
     const link = this.editorTarget
@@ -82,7 +82,7 @@ export default class extends Controller {
     link.hidden = !url
     if (url) {
       link.href = url
-      link.textContent = `In editor at L${line}`
+      link.textContent = `Open in editor at L${line}`
     } else {
       link.removeAttribute("href")
     }

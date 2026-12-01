@@ -6,7 +6,7 @@
   <div class="main landscape">
     <section class="sec">
       <header>
-        <h2 class="t2">Context <%= count_tag("#{ctx.people.size} #{'person'.pluralize(ctx.people.size)}, 1 system, #{ctx.externals.size} external #{'system'.pluralize(ctx.externals.size)}") %><%= info_tip('C4 level 1. People are the host\'s to name (config.landscape_actors); the index does not know who uses the system. External systems are what the index publishes: mail delivery and object storage from the BehavioralProfile unit, the declared external consumers of the application\'s tables, and the external services Woods names from the Gemfile and from calls through a client constant (woods#814).') %></h2>
+        <h2 class="t2">Context <%= count_tag("#{ctx.people.size} #{'person'.pluralize(ctx.people.size)}, 1 system, #{ctx.externals.size} external #{'system'.pluralize(ctx.externals.size)}") %><%= info_tip('C4 level 1. People are the host\'s to name (config.landscape_actors); the index does not know who uses the system. External systems are what the index publishes: mail delivery and object storage from the BehavioralProfile unit, the declared external consumers of the application\'s tables, and the external services Woods names from the Gemfile and from calls through a client constant.') %></h2>
         <span class="goto">export: <%= link_to('Mermaid', woods_map.landscape_diagram_mmd_path(diagram: 'context'), type: 'text/plain', rel: 'alternate') %><% if l.attributed? %>, <%= link_to('Structurizr DSL', woods_map.landscape_dsl_path, type: 'text/plain', rel: 'alternate') %>, <%= link_to('LikeC4', woods_map.landscape_c4_path, type: 'text/plain', rel: 'alternate') %><% end %></span>
       </header>
       <div class="c4grid">
@@ -36,7 +36,6 @@
           <% if ctx.externals.any? %><% ctx.externals.each do |box| %><%= render 'woods_map/landscape/box', box: box, landscape: l %><% end %><% else %><p class="cap">None the index records.</p><% end %>
         </div>
       </div>
-      <%= render 'woods_map/landscape/ladder', current: 1 %>
     </section>
     <section class="sec">
       <%= render 'woods_map/components/diagram', title: 'System context diagram', facts: ["#{ctx.people.size} people", "#{ctx.externals.size} external systems", "#{ctx.links.size} relationships"],
@@ -60,9 +59,9 @@
       <ul class="limits">
         <li>Who uses the system: people come only from <code>config.landscape_actors</code>.</li>
         <% if l.external_services.published? %>
-          <li>Services outside Woods' catalogue of client gems, and calls through a generic HTTP client (Faraday, <code>Net::HTTP</code>): the services drawn are the ones Woods names from the Gemfile and from calls through a client constant (<%= link_to 'woods#814', 'https://github.com/lost-in-the/woods/issues/814' %>).</li>
+          <li>Services outside Woods' catalogue of client gems, and calls through a generic HTTP client (Faraday, <code>Net::HTTP</code>): the services drawn are the ones Woods names from the Gemfile and from calls through a client constant (<%= link_to 'the Woods issue', 'https://github.com/lost-in-the/woods/issues/814', title: 'woods#814' %>).</li>
         <% else %>
-          <li>Which services the code calls over the network. <% if ctx.gemfile? %>The Gemfile unit lists <%= ctx.runtime_gems.size %> runtime <%= 'gem'.pluralize(ctx.runtime_gems.size) %><%= " (#{ctx.runtime_gems.first(6).map { |g| g['name'] }.join(', ')}#{', …' if ctx.runtime_gems.size > 6})" if ctx.runtime_gems.any? %>, but this generation does not say which of them reach another system; a Woods with <%= link_to 'woods#814', 'https://github.com/lost-in-the/woods/issues/814' %> does.<% else %>This generation has no Gemfile unit and does not say which services the code calls (<%= link_to 'woods#814', 'https://github.com/lost-in-the/woods/issues/814' %>).<% end %></li>
+          <li>Which services the code calls over the network. <% if ctx.gemfile? %>The Gemfile unit lists <%= ctx.runtime_gems.size %> runtime <%= 'gem'.pluralize(ctx.runtime_gems.size) %><%= " (#{ctx.runtime_gems.first(6).map { |g| g['name'] }.join(', ')}#{', …' if ctx.runtime_gems.size > 6})" if ctx.runtime_gems.any? %>, but this generation does not say which of them reach another system; a Woods with <%= link_to 'the Woods issue', 'https://github.com/lost-in-the/woods/issues/814', title: 'woods#814' %> does.<% else %>This generation has no Gemfile unit and does not say which services the code calls (<%= link_to 'the Woods issue', 'https://github.com/lost-in-the/woods/issues/814', title: 'woods#814' %>).<% end %></li>
         <% end %>
         <li>Inbound callers other than declared table consumers: webhooks and API clients are not recorded.</li>
       </ul>

@@ -1,4 +1,5 @@
 <% content_for :title, 'Trail · Woods Map' %>
+<% content_for :layout_mode, 'reading' %>
 <% content_for :banner, render('woods_map/shared/freshness', freshness: @freshness) %>
 <%= render 'woods_map/shared/crumbs', crumbs: [['trail', nil]], trail: tag.span('', data: { trail_target: 'list' }) %>
 <%= render 'woods_map/shared/ident', title: 'Trail', subtitle: "a lifecycle across async hops, gen #{@repository.generation_number}" %>
@@ -7,14 +8,15 @@
     <% missing = @board.entry && !@repository.graph_node(@board.entry_unit) %>
     <%= render 'woods_map/components/empty_state',
           title: missing ? "No unit named #{@board.entry_unit} in gen #{@repository.generation_number}" : (@board.rejected_entry ? "#{@board.rejected_entry} is not a flow entry" : 'Choose an entry'),
-          text: tag.p(safe_join(['The Trail follows one entry through the units it calls, across each ', tag.code('perform_later'), ' and mail delivery into the job or mailer that runs it, and flags what the published facts say is risky. The board is its URL: an entry, pins, a generation and a hop budget.'])) %>
+          text: tag.p('Follow one entry point through the units it calls, across jobs and mail.', class: 'lead'),
+          how: tag.p(safe_join(['The Trail follows one entry through the units it calls, across each ', tag.code('perform_later'), ' and mail delivery into the job or mailer that runs it, and flags what the published facts say is risky. The board is its URL: an entry, pins, a generation and a hop budget.'])) %>
     <section class="sec" aria-labelledby="trail-entry">
       <header><h2 class="t2" id="trail-entry">Entry</h2></header>
       <form class="trail-form" method="get" action="<%= woods_map.trail_path %>">
         <label for="trail-entry-field">entry</label>
         <div class="input-group">
           <input id="trail-entry-field" type="text" name="entry" value="<%= @board.entry || @board.rejected_entry %>" placeholder="NotifySubscribersJob#perform" spellcheck="false" autocomplete="off">
-          <button class="btn outline" type="submit">Follow</button>
+          <button class="btn primary" type="submit">Follow</button>
         </div>
         <p class="cap">A job's <code>Job#perform</code>, a mailer action <code>Mailer#action</code>, a controller action <code>Controller#action</code>, or a model event: <code>Post@create</code>, <code>Post@update</code>, <code>Post@destroy</code>, <code>Post@after_commit(create)</code>.</p>
       </form>
@@ -23,8 +25,9 @@
       <% next if entries.empty? %>
       <section class="sec" aria-labelledby="trail-<%= group.parameterize %>">
         <header><h2 class="t2" id="trail-<%= group.parameterize %>"><%= group.capitalize %> <%= count_tag(entries.size) %></h2></header>
-        <%= render 'woods_map/components/table', label: group.capitalize, min_width: '480px', columns: [{ label: 'entry' }],
-              rows: entries.map { |entry| { cells: [link_to(entry, woods_map.trail_path(entry: entry))] } } %>
+        <ul class="pick-list" aria-label="<%= group.capitalize %>">
+          <% entries.each do |entry| %><li><%= link_to(entry, woods_map.trail_path(entry: entry), class: 'pick-name') %><span class="pick-ctx"><%= entry.include?('@') ? 'model event' : group.singularize %></span></li><% end %>
+        </ul>
       </section>
     <% end %>
     <%= render 'woods_map/shared/status', items: ['Trail', 'flows assembled on demand', "gen #{@repository.generation_number}"], keys: [[%w[/], 'search']] %>

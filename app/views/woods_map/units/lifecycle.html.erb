@@ -11,7 +11,7 @@
    ].compact, ' ') %>
 <%= render 'woods_map/units/frame', page: @page, tab: 'lifecycle', controls: controls, definition: @definition %>
 <% transitions = @state_machines.flat_map { |machine| machine.transitions.map { |t| [machine, t] } } %>
-<% limits = lifecycle_callback_limits(@lifecycle) + [{ key: '·', text: 'proc callbacks are not analysed', own: layer_chip('CallbackAnalyzer') }, (@lifecycle.views.include?('dynamic') ? { key: '·', text: 'which process saves the model is not in the index', own: layer_chip('C4 dynamic') } : { key: '·', text: 'no C4-dynamic view: it needs container attribution', own: layer_chip('W-9') }), { key: '·', text: 'nothing here proves a path ran', own: layer_chip('static') }] %>
+<% limits = lifecycle_callback_limits(@lifecycle) + [{ key: '·', text: 'proc callbacks are not analysed', own: layer_chip('CallbackAnalyzer') }, (@lifecycle.views.include?('dynamic') ? { key: '·', text: 'which process saves the model is not in the index', own: layer_chip('C4 dynamic') } : { key: '·', text: 'no C4-dynamic view: it needs container attribution', own: layer_chip('metadata.container') }), { key: '·', text: 'nothing here proves a path ran', own: layer_chip('static') }] %>
 <div class="body" data-controller="trail" data-trail-url-value="<%= trail_url %>" data-trail-title-value="<%= @page.identifier %>">
   <%= render 'woods_map/components/rail', heading: 'Lifecycle, as Rails runs it', groups: [
         { label: 'events', count: 'steps', items: chains.map { |event, list| { key: '·', text: link_to(event, here.call(event: event)), own: "#{list.size} #{'step'.pluralize(list.size)}#{list.any?(&:async?) ? ', async' : ''}", current: event == @event } } },
@@ -26,7 +26,7 @@
          'flowchart' => { title: 'Flowchart', label: "Flowchart of the #{@event} callbacks on #{@page.identifier}, with each condition as a branch, numbered as in the steps below", unit: 'nodes',
                           legend: [['◇', 'a condition; its "no" branch skips the step'], [tag.span('⇢', class: 'ar'), 'async hop to a job or mailer, another process'], ['', 'numbers match the steps below']] },
          'dynamic' => { title: 'C4 dynamic', label: "C4 dynamic view of the #{@event} callbacks on #{@page.identifier}: steps grouped by the container they run in, the write in the database, and the jobs and mailers they hand work to", unit: 'nodes',
-                        legend: [['▭', 'a container, with its technology'], [tag.span('→', class: 'ar'), 'call or write, numbered as the steps below'], [tag.span('⇢', class: 'ar'), 'async hop to another container'], ['', 'containers as on the Landscape page (W-9)']] },
+                        legend: [['▭', 'a container, with its technology'], [tag.span('→', class: 'ar'), 'call or write, numbered as the steps below'], [tag.span('⇢', class: 'ar'), 'async hop to another container'], ['', 'containers as on the Landscape page']] },
          'lanes' => { title: 'Lanes', label: "Lanes of the #{@event} callbacks on #{@page.identifier}: validation, the transaction, after commit and another process", unit: 'nodes',
                       legend: [['', 'one lane per place a step runs'], [tag.span('⇢', class: 'ar'), 'async hop to a job or mailer, another process'], ['', 'numbers match the steps below']] }
        }.fetch(@view) %>
@@ -66,7 +66,7 @@
       <% end %>
       <% if !machine.structured? && machine.callbacks.any? %>
         <section class="sec" aria-labelledby="<%= heading %>cb">
-          <header><h2 class="t2" id="<%= heading %>cb">Transition callbacks <%= count_tag(machine.callbacks.size) %><%= info_tip('As the extractor recorded each line of the DSL. This generation predates structured transition callbacks (woods#796): re-extract to tie each one to its transitions with its side effects.') %></h2></header>
+          <header><h2 class="t2" id="<%= heading %>cb">Transition callbacks <%= count_tag(machine.callbacks.size) %><%= info_tip('As the extractor recorded each line of the DSL. This generation predates structured transition callbacks: re-extract to tie each one to its transitions with its side effects.') %></h2></header>
           <%= render 'woods_map/components/table', label: "Transition callbacks of #{machine.identifier}", min_width: '560px', columns: [{ label: 'callback, as declared', cell_class: 'id' }, { label: 'source', width: '200px' }],
                 rows: machine.callbacks.map { |line| { cells: [line, layer_chip('state machine DSL')] } } %>
         </section>

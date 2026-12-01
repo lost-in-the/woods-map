@@ -89,7 +89,7 @@ module WoodsMap
 
     def mindmap_text(repository)
       clusters = repository.graph_analysis['domain_clusters']
-      return [nil, 'This generation publishes no domain clusters (woods#799).'] if clusters.blank?
+      return [nil, 'This generation publishes no domain clusters.'] if clusters.blank?
 
       [WoodsMap::DomainMindmap.new(clusters, system_name: landscape_for(repository).system_name,
                                              weights: repository.graph_analysis['pagerank']).mermaid]
@@ -99,7 +99,7 @@ module WoodsMap
       case name
       when 'treemap'
         [hotspots.treemap_mermaid,
-         'This generation publishes no source sizes (woods#810); extract again with a Woods that does.']
+         'This generation publishes no source sizes; extract again with a Woods that does.']
       when 'quadrant' then [hotspots.quadrant_mermaid, 'This generation carries no commit counts to weigh churn.']
       else [hotspots.sankey_mermaid, 'No edge runs forward between the layers.']
       end
@@ -114,7 +114,7 @@ module WoodsMap
       if limit == :no_packages
         'This generation publishes no Packwerk packages; group by namespace or cluster.'
       else
-        'This generation publishes no domain clusters (woods#799).'
+        'This generation publishes no domain clusters.'
       end
     end
 
@@ -138,7 +138,7 @@ module WoodsMap
     end
 
     def needs_attribution
-      'This generation has no container attribution (Woods W-9, metadata.container); ' \
+      'This generation has no container attribution (metadata.container); ' \
         'extract again with a Woods that publishes it.'
     end
 

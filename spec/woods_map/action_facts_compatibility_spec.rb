@@ -25,12 +25,12 @@ RSpec.describe WoodsMap::ActionFacts do
   it 'does not treat an action entry missing assignment or render metadata as known empty' do
     owner = action_owner(facts: { 'show' => {} })
     expect(described_class.for(owner, 'show')).to be_nil
-    expect(ivar_result(action_review(action_repository([owner]), 'WidgetsController'))).to eq('needs W-7')
+    expect(ivar_result(action_review(action_repository([owner]), 'WidgetsController'))).to eq('needs per-action facts')
   end
 
   it 'keeps an empty action-facts map unavailable for admitted actions' do
     owner = action_owner(facts: {})
-    expect(ivar_result(action_review(action_repository([owner]), 'WidgetsController'))).to eq('needs W-7')
+    expect(ivar_result(action_review(action_repository([owner]), 'WidgetsController'))).to eq('needs per-action facts')
   end
 
   it 'reports mixed owner coverage and retains findings from covered actions' do
@@ -118,7 +118,7 @@ RSpec.describe WoodsMap::ActionFacts do
     passage = WoodsMap::Passage.new(repository, owner, action: 'show')
     expect(passage.action_templates.map(&:identifier)).to eq([template['identifier']])
     expect(passage.flags).to be_nil
-    expect(ivar_result(action_review(repository, 'WidgetsController'))).to eq('needs W-7')
+    expect(ivar_result(action_review(repository, 'WidgetsController'))).to eq('needs per-action facts')
   end
 
   it 'carries the locals an action passes a partial it renders itself, and nil where none are published' do

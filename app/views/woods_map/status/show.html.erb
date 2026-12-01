@@ -1,54 +1,58 @@
 <% content_for :title, "Woods Map · gen #{@status['generation']}" %>
 <% type_counts = @status['counts'].select { |_, n| n.to_i.positive? }.sort_by { |_, n| -n.to_i } %>
-<div class="crumbs"><span><a href="<%= woods_map.root_path %>">woods</a> › <span class="bright">status</span></span></div>
-<div class="pad4 home-shell">
-  <header class="home-head">
-    <h1 class="t1">Woods Map<span class="sub">gen <%= @status['generation'] %>, <%= short_sha(@status['git_sha']) %>, extracted <%= date_abbr(@status['extracted_at']) %></span></h1>
-  </header>
+<% content_for :hero_search, '1' %>
+<% content_for :layout_mode, 'reading' %>
+<% gens = Array(@status['generations']) %>
+<% fresh_class, fresh_words = freshness_words(@freshness.to_h['state'].to_s, @freshness) %>
+<% attention = @build_comparison&.mismatch? || %w[drifted stale].include?(@freshness.to_h['state'].to_s) %>
+<% review_href = gens.size >= 2 ? woods_map.impact_path(from: "gen:#{gens.sort[-2]}", to: 'now') : woods_map.impact_path %>
+<%# Home (Pillar 5, reading mode): one headline fact, the one search, three starts, the hubs, the types,
+    and the index status folded away unless it needs attention. %>
+<div class="home">
+  <section class="home-hero" aria-labelledby="home-title">
+    <h1 class="home-title" id="home-title"><%= number_with_delimiter(@status['total_units']) %> <%= 'unit'.pluralize(@status['total_units'].to_i) %> indexed</h1>
+    <p class="home-sub">gen <%= @status['generation'] %> · <%= short_sha(@status['git_sha']) %> · <%= @status['git_branch'].presence || 'branch not recorded' %> · extracted <%= date_abbr(@status['extracted_at']) %> · <%= type_counts.size %> <%= 'type'.pluralize(type_counts.size) %></p>
+    <%= render 'woods_map/shared/search', css: 'home-search', label: 'Search the index', placeholder: 'Search units, files, routes, tables, or code…', button: true %>
+  </section>
 
-  <div class="home-board">
-    <section class="home-hero" aria-label="Explore this codebase">
-      <p class="home-lead">Explore <%= @status['total_units'] %> indexed <%= 'unit'.pluralize(@status['total_units'].to_i) %> across <%= type_counts.size %> <%= 'type'.pluralize(type_counts.size) %> from generation <%= @status['generation'] %>.</p>
-      <form class="home-search" role="search" aria-label="Search the index" action="<%= woods_map.search_path %>" method="get">
-        <div class="input-group home-search-group">
-          <input class="filter home-search-input" type="search" name="q" placeholder="Search models, controllers, routes, tables, or code…" aria-label="Search units, files, routes, tables, or code" autocomplete="off">
-          <button class="btn outline" type="submit">Search</button>
-        </div>
-      </form>
+  <section class="home-starts" aria-labelledby="home-starts">
+    <h2 class="sr-only" id="home-starts">Start here</h2>
+    <ul class="start-grid">
+      <li><a class="start-card" href="<%= review_href %>"><span class="start-icon"><%= woods_map_shell_icon(:impact) %></span><span class="start-title">Review changes</span><span class="start-text"><%= gens.size >= 2 ? "What changed since gen #{gens.sort[-2]}, and what it reaches." : 'What a planned change would reach.' %></span></a></li>
+      <li><a class="start-card" href="<%= woods_map.landscape_path %>"><span class="start-icon"><%= woods_map_shell_icon(:landscape) %></span><span class="start-title">Explore architecture</span><span class="start-text">Containers, components and hotspots of this app.</span></a></li>
+      <li><a class="start-card" href="<%= woods_map.trail_path %>"><span class="start-icon"><%= woods_map_shell_icon(:trail) %></span><span class="start-title">Trace a request</span><span class="start-text">Follow one entry point through filters, jobs and mail.</span></a></li>
+    </ul>
+  </section>
+
+  <% if @hubs.any? %>
+    <section class="home-sec" aria-labelledby="home-hubs">
+      <h2 class="t2" id="home-hubs">Most connected hubs</h2>
+      <ul class="hub-list">
+        <% @hubs.each do |hub| %>
+          <li>
+            <span class="hub-name"><%= link_to hub[:identifier], woods_map.unit_path(type: hub[:type], identifier: hub[:identifier]), class: 'id' %> <span class="type-badge"><%= hub[:type].tr('_', ' ') %></span></span>
+            <span class="hub-count num"><%= hub[:dependents] %> <span class="mut"><%= 'dependent'.pluralize(hub[:dependents].to_i) %></span></span>
+            <span class="hub-links"><%= link_to 'Graph', woods_map.graph_path(centre: hub[:identifier], type: hub[:type], depth: 2) %><%= link_to 'Impact', woods_map.impact_path(focus: hub[:identifier]) %></span>
+          </li>
+        <% end %>
+      </ul>
     </section>
+  <% end %>
 
-    <% if type_counts.any? || @hubs.any? %>
-      <div class="home-grid">
-        <% if type_counts.any? %>
-          <section class="home-pane" aria-labelledby="home-types">
-            <header><h2 class="t3" id="home-types">Browse by type</h2></header>
-            <ul class="home-types">
-              <% type_counts.each do |type, count| %>
-                <li><%= link_to woods_map.units_path(type: type), class: 'home-type-link' do %><span><%= type.tr('_', ' ') %></span><span class="cnt"><%= count %></span><% end %></li>
-              <% end %>
-            </ul>
-          </section>
+  <% if type_counts.any? %>
+    <section class="home-sec" aria-labelledby="home-types">
+      <h2 class="t2" id="home-types">Browse by type</h2>
+      <ul class="home-types">
+        <% type_counts.each do |type, count| %>
+          <li><%= link_to woods_map.units_path(type: type), class: 'home-type-link' do %><span><%= type.tr('_', ' ').pluralize %></span><span class="cnt"><%= count %></span><% end %></li>
         <% end %>
-        <% if @hubs.any? %>
-          <section class="home-pane" aria-labelledby="home-hubs">
-            <header><h2 class="t3" id="home-hubs">Most connected hubs</h2></header>
-            <ul class="home-hubs">
-              <% @hubs.each do |hub| %>
-                <li>
-                  <span class="home-hub-name"><%= link_to hub[:identifier], woods_map.unit_path(type: hub[:type], identifier: hub[:identifier]), class: 'id' %> <span class="mut"><%= hub[:type].tr('_', ' ') %></span></span>
-                  <span class="home-hub-meta"><span class="cnt"><%= hub[:dependents] %> dep</span> · <%= link_to 'graph', woods_map.graph_path(centre: hub[:identifier], type: hub[:type], depth: 2) %></span>
-                </li>
-              <% end %>
-            </ul>
-          </section>
-        <% end %>
-      </div>
-    <% end %>
-  </div>
+      </ul>
+    </section>
+  <% end %>
 
-  <section class="sec home-status" aria-labelledby="home-status-heading">
-    <header><h2 class="t2" id="home-status-heading">Index &amp; host status</h2></header>
-    <dl class="det framed status-det">
+  <details class="home-sec home-status"<%= ' open' if attention %>>
+    <summary><span class="t2">Index and host status</span><span class="status-sum"><span class="<%= fresh_class %>"><%= woods_map_status_icon(freshness_icon_kind(fresh_class), size: 13) %></span> <%= @build_comparison&.mismatch? ? 'build differs' : fresh_words %></span></summary>
+    <dl class="det status-det">
       <dt>generation</dt><dd><%= @status['generation'] %> of <%= @status['generations'].max %>, <%= @status['generations'].size %> retained (<%= @status['generations'].join(', ') %>)</dd>
       <dt>pinned</dt><dd><%= render 'woods_map/status/pins', retention: @retention, retained: @status['generations'] %></dd>
       <dt id="freshness">freshness</dt><dd><%= render 'woods_map/status/freshness', freshness: @freshness %></dd>
@@ -60,5 +64,5 @@
       <dt>design</dt><dd><a href="<%= woods_map.guidelines_path %>">guidelines</a>, the component boards rendered from the engine's partials</dd>
       <dt>host</dt><dd>Rails <%= Rails.version %>, Ruby <%= RUBY_VERSION %>, mounted at <%= woods_map.root_path.chomp('/') %>, <%= loopback_request? ? 'loopback' : 'remote' %>, <%= woods_map_config.token? ? 'token configured' : 'no token' %></dd>
     </dl>
-  </section>
+  </details>
 </div>

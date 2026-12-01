@@ -8,7 +8,7 @@
 <section class="sec" aria-labelledby="rsk" data-controller="rows">
   <header><h2 class="t2" id="rsk">Risks <%= count_tag("#{risks_view.total} in #{counts.size} #{'kind'.pluralize(counts.size)}#{": #{summary_parts}" if counts.size > 1}") %><%= info_tip("The risk records Woods computed for the changed and affected units, grouped by kind with repeated cycle rows folded per unit; coverage: #{rr.coverage['risks'] || 'not recorded'}.") %></h2><button class="tool goto" type="button" data-action="rows#expandAll" data-needs-js>expand all</button></header>
   <% if rows.empty? %>
-    <%= render 'woods_map/components/empty_state', title: 'No risk records', text: "Woods recorded none (coverage: #{rr.coverage['risks'] || 'not recorded'}); that is not a conclusive zero." %>
+    <%= render 'woods_map/components/empty_state', title: 'No risk records', text: "Woods recorded none (coverage: #{WoodsMap::CoverageHelper.words(rr.coverage['risks'])}); that is not a conclusive zero." %>
   <% else %>
     <%= render 'woods_map/components/table', label: 'Risks', min_width: '760px', grouped: true,
           columns: [{ label: 'kind', width: '170px', cell_class: 'nw id' }, { label: 'unit' }, { label: 'evidence', width: '260px' }, { label: 'endpoint', width: '120px', cell_class: 'nw' }],

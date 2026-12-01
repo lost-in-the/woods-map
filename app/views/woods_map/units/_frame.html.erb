@@ -1,18 +1,46 @@
-<%# The unit page frame (C5): crumbs, title block, tabs, facts tiles.
-    Locals: page (UnitPage), tab (String), controls (HTML or nil), editor (true on the Code tab: the editor link slot), definition
-    (Integer or nil: the file line of the definition, for the primary action),
-    context (String: the generation, and the lens on the Code tab, the sticky bar names),
-    title and subtitle (Strings, the page's by default), tiles (Array of Hash
-    with :eyebrow and rendered :rows, the page's tiles by default). %>
-<%= render 'woods_map/shared/crumbs', crumbs: page.crumbs.map { |label, kind| [label, kind == :current ? nil : (kind ? woods_map.units_path(anchor: "type-#{kind}") : woods_map.units_path)] }, path: page.path, trail: tag.span('', data: { trail_target: 'list' }) %>
-<% primary = local_assigns[:definition] ? link_to("Code at L#{local_assigns[:definition]}", "#{woods_map.unit_path(type: page.type, identifier: page.identifier)}#L#{local_assigns[:definition]}", class: 'btn primary', data: (local_assigns[:editor] ? { settings_target: 'code' } : {})) : nil %>
-<%# On the Code tab the primary action becomes "In editor at L…" only when this browser names an editor (D-6, B-15); the settings controller shows it. %>
-<% if local_assigns[:editor] && page.path %><% primary = safe_join([primary, tag.a("In editor at L#{local_assigns[:definition] || 1}", class: 'btn primary', hidden: true, data: { settings_target: 'editor', file: page.path, line: local_assigns[:definition] || 1 })].compact) %><% end %>
-<%= render 'woods_map/shared/ident', title: local_assigns.fetch(:title, page.identifier), subtitle: local_assigns.fetch(:subtitle, page.subtitle), controls: safe_join([local_assigns[:controls], render('woods_map/shared/share'), primary, impact_action(page)].compact, ' ') %>
-<%= render 'woods_map/shared/tabs', tabs: unit_tabs(page, tab) %>
-<%# One line that sticks while the page scrolls. Its text repeats the title block, so it is hidden from
-    assistive technology; the link back to the top is not. %>
-<div class="ctx"><span class="ctx-id" aria-hidden="true"><b><%= page.identifier %></b><% if page.path %> <span class="ctx-path"><%= page.path %></span><% end %> <span class="ctx-gen"><%= local_assigns.fetch(:context) { "gen #{@repository&.generation_number}" } %><% if current_since&.available? %> · compared with gen <%= current_since.from_generation %><% end %></span></span><% if current_since&.available? %><%= link_to('report', woods_map.impact_path(from: "gen:#{current_since.from_generation}", to: 'now', focus: page.identifier, lens: 'changed'), class: 'tool ctx-since') %><%= link_to('clear', raw_request_path, class: 'tool ctx-since') %><% end %><a class="tool ctx-top" href="#">Back to top</a></div>
-<% if current_since %><%= render 'woods_map/units/since', page: page, since: current_since %><% end %>
+<%# The unit workspace header (C5; D-18 amended): two rows and no tile band.
+    Row 1: the title, then one linked facts line (what the unit is, its
+    table, its edges, its history, its path with ⎘) and at most three
+    actions. "Code at L…" is the primary everywhere but the Code tab, where
+    "Open in editor" is, once this browser names an editor (D-6, B-15).
+    Row 2 sticks under the bar: the section tabs, with this tab's controls
+    docked at the right and Details, a native disclosure holding the facts
+    tiles at #relations. Locals: page (UnitPage), tab (String), controls
+    (HTML or nil, docked in row 2), editor (true on the Code tab),
+    definition (Integer or nil: the definition's file line), title and
+    subtitle (Strings; subtitle leads the facts line when given), tiles
+    (Array of Hash with :eyebrow and rendered :rows, the page's by default),
+    primary (HTML or nil: the tab's own primary action, such as History's diff). %>
+<%= render 'woods_map/shared/crumbs', crumbs: page.crumbs.map { |label, kind| [label, kind == :current ? nil : (kind ? woods_map.units_path(anchor: "type-#{kind}") : woods_map.units_path)] }, trail: tag.span('', data: { trail_target: 'list' }) %>
+<% definition = local_assigns[:definition] %>
+<% code_href = definition && "#{woods_map.unit_path(type: page.type, identifier: page.identifier)}#L#{definition}" %>
+<% primary = if local_assigns[:primary]
+     local_assigns[:primary]
+   elsif local_assigns[:editor]
+     page.path && tag.a('Open in editor', class: 'btn primary', hidden: true, title: "Open #{page.path} at line #{definition || 1} in your editor", data: { settings_target: 'editor', file: page.path, line: definition || 1 })
+   elsif code_href
+     link_to("Code at L#{definition}", code_href, class: 'btn primary')
+   end %>
 <% tiles = local_assigns[:tiles] || page.tiles.map { |tile| { eyebrow: tile[:eyebrow], rows: tile[:rows].map { |label, value| [label, tile_value(value)] } } } %>
-<% if tiles.any? %><div class="frame-facts"><%= render 'woods_map/components/facts', tiles: tiles %></div><% end %>
+<header class="ident ws-head">
+  <div class="ws-title">
+    <h1 class="t1"><%= local_assigns.fetch(:title, page.identifier) %></h1>
+    <p class="facts-line"><% if local_assigns[:subtitle] %><span><%= subtitle %></span><span class="sep" aria-hidden="true"> · </span><% end %><%= unit_facts_line(page) %><% if current_since&.available? %><span class="sep" aria-hidden="true"> · </span><span class="since-fact">compared with gen <%= current_since.from_generation %> (<%= link_to('report', woods_map.impact_path(from: "gen:#{current_since.from_generation}", to: 'now', focus: page.identifier, lens: 'changed')) %>, <%= link_to('clear', raw_request_path) %>)</span><% end %><% if page.path %><span class="sep" aria-hidden="true"> · </span><span class="path"><%= page.path %></span> <button class="tool copy-path" type="button" aria-label="Copy path" data-controller="copy" data-copy-text-value="<%= page.path %>" data-action="copy#copy" data-needs-js>⎘</button><% end %></p>
+  </div>
+  <div class="ctl ws-actions"><%= safe_join([render('woods_map/shared/share'), primary, impact_action(page)].compact, ' ') %></div>
+</header>
+<div class="ws-tabs">
+  <%= render 'woods_map/shared/tabs', tabs: unit_tabs(page, tab) %>
+  <div class="ws-dock">
+    <%= local_assigns[:controls] %>
+    <% if local_assigns[:editor] && code_href %><%= link_to("Definition L#{definition}", code_href, class: 'tool def-link') %><% end %>
+    <%= content_for(:dock) if content_for?(:dock) %>
+    <% if tiles.any? %>
+      <details class="ws-pop relations-pop">
+        <summary class="btn">Details ▾</summary>
+        <div class="pop-panel" id="relations" role="group" aria-label="Details of <%= page.identifier %>"><%= render 'woods_map/components/facts', tiles: tiles %></div>
+      </details>
+    <% end %>
+  </div>
+</div>
+<% if current_since %><%= render 'woods_map/units/since', page: page, since: current_since %><% end %>

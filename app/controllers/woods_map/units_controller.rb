@@ -124,6 +124,7 @@ module WoodsMap
         unless mermaid_request?
           @files_sheet = true
           @freshness = repository.freshness
+          @nav = primary_nav(:units)
         end
         yield
       end

@@ -25,7 +25,8 @@ RSpec.describe 'Impact tabs over a range report', type: :request do
         td.text.squish
       end
     end
-    expect(summary).to include(['Changed units', '2', 'not recorded'], %w[Tests 0 not_computed])
+    expect(summary).to include(['Changed units', '2', 'not recorded'],
+                               ['Tests', '0', 'not computed in this generation'])
     expect(response.body).not_to include('Markdown')
   end
 

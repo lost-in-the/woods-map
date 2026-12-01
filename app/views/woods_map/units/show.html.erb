@@ -1,14 +1,20 @@
 <% content_for :title, "#{@page.identifier} · Code · Woods Map" %>
 <% content_for :banner, render('woods_map/shared/freshness', freshness: @freshness) %>
-<% lens_controls = safe_join([tag.span('lens', class: 'lbl'), tag.span(safe_join([
-     link_to('as written', woods_map.unit_path(type: @page.type, identifier: @page.identifier, lens: 'written'), 'aria-current': (@code.lens == 'written' ? 'true' : nil)),
-     link_to('effective class', woods_map.unit_path(type: @page.type, identifier: @page.identifier, lens: 'effective'), 'aria-current': (@code.lens == 'effective' ? 'true' : nil))
+<% lens_controls = safe_join([tag.span('lens', class: 'lbl lens-lbl'), tag.span(safe_join([
+     link_to(safe_join([tag.span('as ', class: 'lens-more'), 'written']), woods_map.unit_path(type: @page.type, identifier: @page.identifier, lens: 'written'), 'aria-current': (@code.lens == 'written' ? 'true' : nil)),
+     link_to(safe_join(['effective', tag.span(' class', class: 'lens-more')]), woods_map.unit_path(type: @page.type, identifier: @page.identifier, lens: 'effective'), 'aria-current': (@code.lens == 'effective' ? 'true' : nil))
    ]), class: 'seg', role: 'group', 'aria-label': 'lens')]) %>
-<%= render 'woods_map/units/frame', page: @page, tab: 'code', controls: lens_controls, definition: @code.definition_line, editor: true, context: "gen #{@repository.generation_number} · #{@code.lens == 'effective' ? 'effective class' : 'as written'} lens" %>
+<% groups = @outline.groups.map { |g| { label: g.label, count: g.count, items: g.items.map { |i| { key: i.key, text: i.text, own: i.own, href: i.href } } } } %>
+<% groups = [{ label: 'nothing to outline', count: '', items: [{ key: '·', text: 'the index records no members for this unit' }] }] if groups.empty? %>
+<%# Outline and the line notes are closed disclosures in the tab row, so the source starts high on the page.
+    The Files sheet still borrows the outline's nav.rail as this page's sections. Rails notes is the phone's
+    view of the marginalia lane, which narrow screens drop. %>
+<% noted = @code.rows.select { |row| row.note && row.number } %>
+<% dock = safe_join([lens_controls,
+     tag.details(safe_join([tag.summary('Outline ▾', class: 'btn'), tag.div(render('woods_map/components/rail', heading: 'Outline, as Rails runs it', groups: groups), class: 'pop-panel')]), class: 'ws-pop outline-pop'),
+     (noted.any? ? tag.details(safe_join([tag.summary("Rails notes (#{noted.size})", class: 'btn'), tag.div(tag.ol(safe_join(noted.map { |row| tag.li(safe_join([link_to("L#{row.number}", "#L#{row.number}", class: 'ln-link'), ' ', tag.span(marginalia_note_html(row.note))])) }), class: 'notes-list'), class: 'pop-panel', role: 'group', 'aria-label': 'Rails notes by line')]), class: 'ws-pop mobile-notes') : nil)].compact) %>
+<%= render 'woods_map/units/frame', page: @page, tab: 'code', controls: dock, definition: @code.definition_line, editor: true %>
 <div class="body" data-controller="trail peek card disambiguation" data-trail-url-value="<%= trail_url %>" data-trail-title-value="<%= @page.identifier %>">
-  <% groups = @outline.groups.map { |g| { label: g.label, count: g.count, items: g.items.map { |i| { key: i.key, text: i.text, own: i.own, href: i.href } } } } %>
-  <% groups = [{ label: 'nothing to outline', count: '', items: [{ key: '·', text: 'the index records no members for this unit' }] }] if groups.empty? %>
-  <%= render 'woods_map/components/rail', heading: 'Outline, as Rails runs it', groups: groups %>
   <div class="main">
     <% if @state_machine %>
       <section class="sec" aria-labelledby="sm-unit">
@@ -41,6 +47,6 @@
     <%= render 'woods_map/units/callers', callers: @callers, page: @page %>
     <% @cards.each do |card| %><template data-card-target="card" data-href="<%= woods_map.unit_path(type: card.type, identifier: card.identifier) %>"><%= render 'woods_map/units/card', card: card %></template><% end %>
     <%= render 'woods_map/units/settings', page: @page, lens: @code.lens %>
-    <%= render 'woods_map/shared/status', items: ['links: published reference spans; dashed static, dotted ambiguous', "heat strip: #{@page.unit.dig('metadata', 'git', 'change_frequency') || 'unknown'} churn, per unit until W-3", "gen #{@repository.generation_number}"], keys: [[%w[?], 'keyboard help'], [%w[p], 'peek'], [%w[/], 'search']] %>
+    <%= render 'woods_map/shared/status', items: ['links: published reference spans; dashed static, dotted ambiguous', "heat strip: #{@page.unit.dig('metadata', 'git', 'change_frequency') || 'unknown'} churn, per unit until Woods records per-line history", "gen #{@repository.generation_number}"], keys: [[%w[?], 'keyboard help'], [%w[p], 'peek'], [%w[/], 'search']] %>
   </div>
 </div>
