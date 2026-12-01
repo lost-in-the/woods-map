@@ -3,10 +3,12 @@
 <% chains = @lifecycle.chains %>
 <% steps = @lifecycle.steps(@event) %>
 <% here = ->(event: @event, view: @view) { woods_map.unit_lifecycle_path(type: @page.type, identifier: @page.identifier, event: event, view: (view == WoodsMap::Lifecycle::VIEWS.first ? nil : view), since: params[:since].presence) } %>
+<% trail = @page.type == 'model' ? woods_map.trail_path(entry: "#{@page.identifier}@#{@event}", pin: ["#{@page.type}:#{@page.identifier}"]) : nil %>
 <% controls = safe_join([
      tag.span('entry', class: 'lbl'), tag.span(safe_join(WoodsMap::Lifecycle::EVENTS.map { |e| link_to(e, here.call(event: e), 'aria-current': (e == @event ? 'true' : nil)) }), class: 'seg', role: 'group', 'aria-label': 'entry'),
-     tag.span('view', class: 'lbl'), tag.span(safe_join(@lifecycle.views.map { |v| link_to(v == 'dynamic' ? 'C4 dynamic' : v, here.call(view: v), 'aria-current': (v == @view ? 'true' : nil)) }), class: 'seg', role: 'group', 'aria-label': 'view')
-   ], ' ') %>
+     tag.span('view', class: 'lbl'), tag.span(safe_join(@lifecycle.views.map { |v| link_to(v == 'dynamic' ? 'C4 dynamic' : v, here.call(view: v), 'aria-current': (v == @view ? 'true' : nil)) }), class: 'seg', role: 'group', 'aria-label': 'view'),
+     (link_to('Open in the Trail', trail, class: 'btn') if trail)
+   ].compact, ' ') %>
 <%= render 'woods_map/units/frame', page: @page, tab: 'lifecycle', controls: controls, definition: @definition %>
 <% transitions = @state_machines.flat_map { |machine| machine.transitions.map { |t| [machine, t] } } %>
 <% limits = lifecycle_callback_limits(@lifecycle) + [{ key: '·', text: 'proc callbacks are not analysed', own: layer_chip('CallbackAnalyzer') }, (@lifecycle.views.include?('dynamic') ? { key: '·', text: 'which process saves the model is not in the index', own: layer_chip('C4 dynamic') } : { key: '·', text: 'no C4-dynamic view: it needs container attribution', own: layer_chip('W-9') }), { key: '·', text: 'nothing here proves a path ran', own: layer_chip('static') }] %>

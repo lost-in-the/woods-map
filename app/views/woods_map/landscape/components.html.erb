@@ -21,7 +21,9 @@
               <span class="st">«<%= c.group == 'package' ? 'package' : 'component' %>»</span>
               <b><%= component.name %></b>
               <span class="cnts"><%= component.members.size %> <%= 'unit'.pluralize(component.members.size) %>: <%= component.types.first(4).map { |type, n| "#{n} #{type.tr('_', ' ').pluralize(n)}" }.join(', ') %><%= ', …' if component.types.size > 4 %></span>
-              <% if component.hub %><span class="tech">hub <%= unit_link(*component.hub) %></span><% end %>
+              <% if component.hub %><span class="tech">hub <%= unit_link(*component.hub) %> · <%= link_to('graph', woods_map.graph_path(centre: component.hub.first, type: component.hub.last, depth: 2)) %></span><% end %>
+              <% sample_members = component.members.reject { |m| m == component.hub }.first(4) %>
+              <% if sample_members.any? %><span class="tech">includes <%= safe_join(sample_members.map { |id, type| unit_link(id, type) }, ', ') %><%= " +#{component.members.size - sample_members.size - (component.hub ? 1 : 0)}" if component.members.size > sample_members.size + (component.hub ? 1 : 0) %></span><% end %>
               <% unless component.declared.nil? %><span class="tech">declares <%= component.declared.any? ? component.declared.join(', ') : 'no dependency' %></span><% end %>
               <% out = c.relationships.select { |r| r.from == component.name }.first(4) %>
               <% if out.any? %><ul><% out.each do |r| %><li><span class="k" aria-hidden="true">→</span><span><%= r.to %>, <%= r.edges %> <%= 'edge'.pluralize(r.edges) %><% if r.undeclared %> <%= chip(:blocking, 'undeclared') %><% end %></span></li><% end %></ul><% end %>

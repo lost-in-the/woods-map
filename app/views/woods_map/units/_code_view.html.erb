@@ -29,7 +29,7 @@
         <div class="heat"><i class="<%= level %>"<%= " title=\"#{ERB::Util.html_escape(why)}\"".html_safe if why %>></i></div>
         <div class="ln<%= ' dim' if row.concern %>"<%= " title=\"#{removed} #{'line'.pluralize(removed)} removed after this line since gen #{since_gen}\"".html_safe if removed.positive? %>><%= row.label %><% if changed %><span class="sr-only">, changed since gen <%= since_gen %></span><% end %><% if removed.positive? %><span class="sr-only">, <%= removed %> <%= 'line'.pluralize(removed) %> removed after it since gen <%= since_gen %></span><% end %></div>
         <div class="src"><%= row.html.html_safe %></div>
-        <div class="mg"<%= " title=\"#{ERB::Util.html_escape(note.text)}\"".html_safe if note %>><% if note %><% if moved %><%= chip(:modified) %><span class="sr-only"><%= changed ? 'its line changed' : "its #{note.area.to_s.tr('_', ' ')} metadata changed" %> since gen <%= since_gen %>: </span><% end %><b><%= note.text %></b><% if note.layer %> <span class="lyr"><%= note.layer %></span><% end %><% end %></div>
+        <div class="mg"<%= " title=\"#{ERB::Util.html_escape(note.text)}\"".html_safe if note %>><% if note %><% if moved %><%= chip(:modified) %><span class="sr-only"><%= changed ? 'its line changed' : "its #{note.area.to_s.tr('_', ' ')} metadata changed" %> since gen <%= since_gen %>: </span><% end %><b><%= marginalia_note_html(note) %></b><% if note.layer %> <span class="lyr"><%= note.layer %></span><% end %><% end %></div>
       </div>
     <% end %>
   <% end %>

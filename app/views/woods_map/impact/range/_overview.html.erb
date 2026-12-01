@@ -28,12 +28,26 @@
         rows: [['changed', 'Changed units', 'diff'], ['affected', 'Affected units', 'affected'], ['flows', 'Flows', 'flows'], ['tables', 'Tables', 'tables'], ['templates', 'Templates', 'templates'], ['risks', 'Risks', 'risks'], ['tests', 'Tests', 'tests'], ['unknowns', 'Unknowns', nil]].map { |key, label, cov|
           records = rr.public_send(key)
           lens = { 'changed' => 'changed', 'affected' => 'changed', 'tables' => 'changed', 'templates' => 'changed', 'flows' => 'flows', 'risks' => 'risks', 'tests' => 'tests', 'unknowns' => 'unknown' }[key]
-          first = records.first(3).map { |item| item.is_a?(Hash) && item['identifier'] ? item['identifier'] : (item.is_a?(Hash) ? (item['entry_point'] || item['kind'] || item.dig('unit', 'identifier')).to_s : item.to_s) }.reject(&:empty?)
-          { cells: [link_to(label, range_url.call(lens: lens)), records.size, cov ? (rr.coverage[cov] || tag.span('not recorded', class: 'mut')).to_s : empty_value(applicable: false), first.any? ? safe_join([first.join(', '), (records.size > 3 ? " +#{records.size - 3}" : nil)].compact) : tag.span('none recorded', class: 'mut')] }
+          first = records.first(3).filter_map do |item|
+            if item.is_a?(Hash) && item['identifier']
+              impact_identity(item, rr, generation: (key == 'changed' ? rr.generation_of_change(item) : item['generation']), since: (key == 'changed' ? rr.from_generation : nil))
+            elsif item.is_a?(Hash) && item.dig('unit', 'identifier')
+              impact_identity(item['unit'], rr)
+            elsif item.is_a?(Hash) && item['entry_point']
+              trail_entry_link(item['entry_point'])
+            elsif item.is_a?(Hash) && item['kind']
+              ERB::Util.html_escape(item['kind'].to_s)
+            else
+              text = item.to_s
+              ERB::Util.html_escape(text) unless text.empty?
+            end
+          end
+          { cells: [link_to(label, range_url.call(lens: lens)), records.size, cov ? (rr.coverage[cov] || tag.span('not recorded', class: 'mut')).to_s : empty_value(applicable: false), first.any? ? safe_join([safe_join(first, ', '), (records.size > 3 ? " +#{records.size - 3}" : nil)].compact) : tag.span('none recorded', class: 'mut')] }
         } %>
 </section>
 <section class="sec" aria-labelledby="range-changed">
-  <header><h2 class="t2" id="range-changed">Changed typed units <%= count_tag(rr.changed.size) %></h2></header>
+  <% changed_pins = rr.changed.filter_map { |c| "#{c['type']}:#{c['identifier']}" if c['type'].present? && c['identifier'].present? }.uniq.first(WoodsMap::TrailBoard::MAX_PINS) %>
+  <header><h2 class="t2" id="range-changed">Changed typed units <%= count_tag(rr.changed.size) %></h2><% if changed_pins.any? %><%= link_to('Walk changed units in Trail →', woods_map.trail_path(pin: changed_pins, gen: rr.to_generation), class: 'goto') %><% end %></header>
   <p>Facets compare retained payloads. Source sizes are whole-source bytes and lines, not added or deleted line counts. Removed units belong to From; added and modified units belong to To.</p>
   <% if rr.changed.empty? %>
     <p>No records returned. Interpret this alongside coverage and unknowns below; unavailable or not_computed evidence is not a conclusive zero.</p>

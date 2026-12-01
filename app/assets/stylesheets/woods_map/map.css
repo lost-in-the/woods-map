@@ -572,3 +572,16 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .home-hub-meta{flex:none;white-space:nowrap;font-size:var(--fs-12);color:var(--mut)}
 .wm .home-status{margin-top:0}
 @container wm (max-width:799px){ .wm .home-grid{grid-template-columns:1fr} }
+/* Clickable line numbers (Code View & Diffs), concern/schema fold links, and walkthrough stop pills. */
+.wm .cv .row[id] > .ln{cursor:pointer}
+.wm .cv .row[id] > .ln:hover{color:var(--link)}
+.wm .ln-link{color:inherit;text-decoration:none}
+.wm .ln-link:hover,.wm .ln-link:focus-visible{color:var(--link);text-decoration:underline;text-underline-offset:2px}
+.wm .cv .fold a{color:var(--bright);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--link) 55%,transparent);text-underline-offset:3px}
+.wm .cv .fold a:hover{color:var(--link);text-decoration-color:var(--link)}
+.wm .codeview a.const{color:var(--const);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--const) 45%,transparent);text-underline-offset:2px}
+.wm .codeview a.const:hover,.wm .codeview a.const:focus-visible{color:var(--link);text-decoration-color:var(--link)}
+.wm .walkthrough-stops{display:flex;flex-wrap:wrap;gap:var(--s2);list-style:none;margin:var(--s3) 0;padding:0}
+.wm .walkthrough-stops li a{display:inline-block;padding:var(--s1) var(--s3);border:1px solid var(--rule);border-radius:var(--r-ctl);background:var(--panel);font-family:var(--ff-data);font-size:var(--fs-12);color:var(--bright);text-decoration:none}
+.wm .walkthrough-stops li a:hover{border-color:var(--select);color:var(--link)}
+.wm .difft .peek{grid-column:1 / -1}

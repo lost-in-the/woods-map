@@ -67,7 +67,7 @@
               } %>
         <% if lc.beyond.any? || lc.limits.any? %>
           <ul class="cap trail-limits">
-            <% if lc.beyond.any? %><li><%= lc.beyond.size %> <%= 'step'.pluralize(lc.beyond.size) %> beyond the hop budget of <%= board.hops %>: <%= lc.beyond.map(&:first).uniq.first(5).join(', ') %>. <%= link_to('raise the budget', here.call(hops: [board.hops + 1, WoodsMap::TrailBoard::HOPS.max].min)) if board.hops < WoodsMap::TrailBoard::HOPS.max %></li><% end %>
+            <% if lc.beyond.any? %><li><%= lc.beyond.size %> <%= 'step'.pluralize(lc.beyond.size) %> beyond the hop budget of <%= board.hops %>: <%= safe_join(lc.beyond.map(&:first).uniq.first(5).map { |entry| trail_entry_link(entry) }, ', ') %>. <%= link_to('raise the budget', here.call(hops: [board.hops + 1, WoodsMap::TrailBoard::HOPS.max].min)) if board.hops < WoodsMap::TrailBoard::HOPS.max %></li><% end %>
             <% lc.limits.each do |limit, count| %><li><%= count %> <%= limit %></li><% end %>
           </ul>
         <% end %>
@@ -116,7 +116,8 @@
       <% end %>
     </section>
     <section class="sec" aria-labelledby="trail-cochange">
-      <header><h2 class="t2" id="trail-cochange">Changed together <%= count_tag(@co_changes.pairs.size) %><%= info_tip("Commits that touched the files of two or more pinned units, from this generation's commit table (W-3). A unit's files are the ones its History tab covers.") %></h2></header>
+      <% history_units = (@pinned.identities.any? ? @pinned.identities : Array(lc&.identities)).first(8).map { |i, t| "#{t}:#{i}" } %>
+      <header><h2 class="t2" id="trail-cochange">Changed together <%= count_tag(@co_changes.pairs.size) %><%= info_tip("Commits that touched the files of two or more pinned units, from this generation's commit table (W-3). A unit's files are the ones its History tab covers.") %></h2><% if history_units.any? %><%= link_to('Feature timeline in History →', woods_map.history_path(units: history_units), class: 'goto') %><% end %></header>
       <% if @co_changes.state != :available %>
         <p class="cap"><%= { absent: "Gen #{gen} has no commit table: Woods writes git_commits.json when the extraction can read the application's git history (W-3).", unreadable: "Gen #{gen}'s commit table could not be read.", unsupported: 'This Woods has no commit table reader (W-3).' }.fetch(@co_changes.state, 'No commit table.') %></p>
       <% elsif @pinned.identities.size < 2 %>

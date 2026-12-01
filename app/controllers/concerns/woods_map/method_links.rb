@@ -14,7 +14,14 @@ module WoodsMap
                                    marginalia: WoodsMap::Marginalia.new(unit, lifecycle: lifecycle, table: @page.table),
                                    unit_path: lambda { |identifier, type|
                                      woods_map.unit_path(type: type, identifier: identifier)
-                                   }, callers: callers)
+                                   }, callers: callers, repository: @repository)
+    end
+
+    # @param unit [Hash]
+    # @return [Hash{Symbol => #call}] link resolvers for {WoodsMap::Outline}
+    def outline_links(unit)
+      { method: method_href(unit), definition: definition_href(unit), association: association_href,
+        callback: callback_href(unit), template: template_href, helper: helper_href }
     end
 
     # @param unit [Hash]
@@ -48,6 +55,44 @@ module WoodsMap
         next unless @repository.graph_node(target, type: 'model') || @repository.unit(target, type: 'model')
 
         woods_map.unit_path(type: 'model', identifier: target)
+      end
+    end
+
+    # @param unit [Hash]
+    # @return [Proc] callback filter method name => anchor on this page or concern URL
+    def callback_href(unit)
+      lambda do |method_name|
+        next unless method_name.is_a?(String) && method_name.present?
+
+        target = WoodsMap::MethodLine.new(@repository, unit).call(method_name, kind: 'callback_method')
+        next unless target
+
+        if target[:identifier] == unit['identifier'] && target[:type] == unit['type']
+          "#L#{target[:line]}"
+        else
+          woods_map.unit_path(type: target[:type], identifier: target[:identifier], anchor: "L#{target[:line]}")
+        end
+      end
+    end
+
+    # @return [Proc] a view partial or template name => its unit URL, when indexed
+    def template_href
+      lambda do |name|
+        next unless name.is_a?(String) && name.present?
+
+        match = [@repository.graph_node(name, type: 'view_template') && name,
+                 @repository.graph_node("#{name}.html.erb", type: 'view_template') && "#{name}.html.erb"].compact.first
+        woods_map.unit_path(type: 'view_template', identifier: match) if match
+      end
+    end
+
+    # @return [Proc] a helper module name => its unit URL, when indexed
+    def helper_href
+      lambda do |name|
+        next unless name.is_a?(String) && name.present?
+        next unless @repository.graph_node(name, type: 'helper') || @repository.unit(name, type: 'helper')
+
+        woods_map.unit_path(type: 'helper', identifier: name)
       end
     end
 

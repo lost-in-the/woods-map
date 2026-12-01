@@ -4,14 +4,14 @@
 <%= render 'woods_map/units/frame', page: @page, tab: 'routes', definition: @definition %>
 <% passage = ->(action) { link_to(action, woods_map.unit_passage_path(type: @page.type, identifier: @page.identifier, action_name: action)) } %>
 <% route_text = ->(route) { route.unit ? unit_link(route.unit, 'route', label: "#{route.verb} #{route.path}") : "#{route.verb} #{route.path}" } %>
-<% declared = ->(route) { route.line ? [route.file, route.line].compact.join(':') : tag.span('no route unit', class: 'dim') } %>
+<% declared = ->(route) { route.line ? (route.file ? code_line_link(route.file, route.line) : [route.file, route.line].compact.join(':')) : tag.span('no route unit', class: 'dim') } %>
 <% helpers = ->(route) { route.helpers.any? ? safe_join(route.helpers.map { |h| tag.code(h) }, ', ') : empty_value(applicable: false) } %>
 <% uses = ->(ref) { ref.uses.nil? ? tag.span('not in this generation', class: 'dim') : (ref.uses.any? ? safe_join(ref.uses.map { |u| safe_join([tag.code(u.helper), ' → ', u.action.present? ? passage.call(u.action) : empty_value]) }, tag.br) : empty_value) } %>
 <% finding = ->(route) { route.finding ? safe_join([chip(:note), ' ', route.finding.tr('_', ' ')]) : empty_value(applicable: false) } %>
 <div class="body" data-controller="trail" data-trail-url-value="<%= trail_url %>" data-trail-title-value="<%= @page.identifier %>">
   <%= render 'woods_map/components/rail', heading: 'Routes, as the router declares them', groups: [
         { label: 'verbs', count: r.count, items: r.routes.group_by(&:verb).map { |verb, list| { key: list.size, text: verb } } },
-        { label: 'actions', count: r.actions.size, items: r.actions.map { |a| { key: a.routes.size, text: a.name, own: (a.routes.empty? ? 'no route' : nil) } } },
+        { label: 'actions', count: r.actions.size, items: r.actions.map { |a| { key: a.routes.size, text: a.name, href: woods_map.unit_passage_path(type: @page.type, identifier: @page.identifier, action_name: a.name), own: (a.routes.empty? ? 'no route' : nil) } } },
         { label: 'limits', count: r.limits.size, items: r.limits.map { |l| { key: '·', text: l } } }
       ].reject { |g| g[:items].empty? } %>
   <div class="main">
@@ -29,7 +29,7 @@
       <header><h2 class="t2" id="actionsh">Action sources <%= count_tag(r.actions.size) %><%= info_tip('Where each action method is defined, from the controller\'s action_sources; actions a gem defines come from inherited_gem_actions.') %></h2></header>
       <% if r.actions.any? %>
         <%= render 'woods_map/components/table', label: 'Action sources', min_width: '720px', columns: [{ label: 'action', width: '150px', cell_class: 'nw id' }, { label: 'defined in', width: '220px' }, { label: 'source' }, { label: 'routes', width: '80px', cell_class: 'nw' }],
-              rows: r.actions.map { |a| { cells: [passage.call(a.name), a.gem ? safe_join([a.owner.to_s, ' ', layer_chip('gem')]) : (a.defined_in.presence || a.owner.presence || empty_value), a.file ? code_line_link(a.file, a.line) : empty_value, a.routes.empty? ? tag.span('no route', class: 'dim') : a.routes.size] } } %>
+              rows: r.actions.map { |a| owner_name = a.defined_in.presence || a.owner.presence; { cells: [passage.call(a.name), a.gem ? safe_join([a.owner.to_s, ' ', layer_chip('gem')]) : (owner_name ? unit_link(owner_name) : empty_value), a.file ? code_line_link(a.file, a.line) : empty_value, a.routes.empty? ? tag.span('no route', class: 'dim') : a.routes.size] } } %>
       <% else %>
         <%= render 'woods_map/components/empty_state', title: 'No actions in the index', text: 'The controller metadata lists no action methods.' %>
       <% end %>

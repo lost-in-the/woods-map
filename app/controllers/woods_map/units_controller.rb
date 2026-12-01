@@ -38,10 +38,7 @@ module WoodsMap
         @heat = @repository.git_commits && WoodsMap::PathHeat.new(@repository.git_commits)
         @concern_paths = WoodsMap::UnitPaths.concern_files(@repository, @unit)
         @outline = WoodsMap::Outline.new(@unit, lifecycle: @lifecycle, concern_methods: concern_methods(@unit),
-                                                callers: @callers,
-                                                links: { method: method_href(@unit),
-                                                         definition: definition_href(@unit),
-                                                         association: association_href })
+                                                callers: @callers, links: outline_links(@unit))
         @cards = WoodsMap::HoverCard.for(@repository, @code.linked_targets)
         render :show
       end

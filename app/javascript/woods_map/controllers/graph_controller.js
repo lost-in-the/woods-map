@@ -32,8 +32,8 @@ import { Controller } from "@hotwired/stimulus"
 // the set the guide panel sends as context; a "woods-map:graph-pick" event
 // carries the set and "woods-map:graph-pick-clear" empties it.
 export default class extends Controller {
-  static targets = ["panel", "canvas", "facts", "status", "message", "fallback", "flowchart", "positions", "list", "play", "scrub", "scrubFrom", "scrubTo", "window"]
-  static values = { url: String, unitUrl: String, label: String, generation: Number, cache: String, blast: Array, emphasis: String, flow: Object, timeline: Array, pick: Boolean, fitAll: Boolean }
+  static targets = ["panel", "canvas", "facts", "status", "message", "fallback", "flowchart", "positions", "list", "play", "scrub", "scrubFrom", "scrubTo", "window", "openCode"]
+  static values = { url: String, unitUrl: String, codeUrl: String, label: String, generation: Number, cache: String, blast: Array, emphasis: String, flow: Object, timeline: Array, pick: Boolean, fitAll: Boolean }
 
   static POSITIONS_KEY = "woods-map:graph-positions"
   static POSITIONS_KEPT = 24
@@ -805,6 +805,8 @@ tintWindow(from, to) {
       else this.announce(this.selectedId, "nothing further that way")
     } else if (event.key === "Enter") {
       this.open(this.selectedId)
+    } else if (event.key === "o") {
+      this.openCode(this.selectedId)
     } else if (event.key === " " && this.pickValue) {
       this.togglePick(this.selectedId)
     } else if (event.key === "Home") {
@@ -858,6 +860,7 @@ tintWindow(from, to) {
     const node = this.cy.getElementById(id)
     if (!node.nonempty()) return
     this.selectedId = id
+    this.syncOpenCode(id)
     if (!announce) return
     node.addClass("sel")
     this.light(node)
@@ -943,18 +946,36 @@ tintWindow(from, to) {
     window.location.assign(this.unitUrl(d))
   }
 
+  openCode(id) {
+    const d = this.byId?.get(id)
+    if (!d || !this.hasCodeUrlValue || !this.codeUrlValue) return
+    window.location.assign(this.resolveUrl(this.codeUrlValue, d))
+  }
+
+  syncOpenCode(id) {
+    if (!this.hasOpenCodeTarget || !this.hasCodeUrlValue || !this.codeUrlValue) return
+    const d = this.byId?.get(id)
+    if (!d || !d.identifier || !d.type) return
+    this.openCodeTarget.href = this.resolveUrl(this.codeUrlValue, d)
+    this.openCodeTarget.textContent = `code: ${d.identifier}`
+  }
+
   // Rails route globbing escapes everything outside RFC 3986's unreserved
   // and sub-delimiter sets, keeping ":", "@" and "/"; this matches it.
   unitUrl(d) {
+    return this.resolveUrl(this.unitUrlValue, d)
+  }
+
+  resolveUrl(template, d) {
     const escape = (value) => Array.from(new TextEncoder().encode(value), (byte) => {
       const ch = String.fromCharCode(byte)
       return byte < 128 && /[A-Za-z0-9\-._~!$&'()*+,;=:@/]/.test(ch) ? ch : `%${byte.toString(16).toUpperCase().padStart(2, "0")}`
     }).join("")
     // In a query string (the full-screen page re-centres) values are components.
-    const query = this.unitUrlValue.indexOf("?")
-    const inQuery = (marker) => query >= 0 && this.unitUrlValue.indexOf(marker) > query
+    const query = template.indexOf("?")
+    const inQuery = (marker) => query >= 0 && template.indexOf(marker) > query
     const encode = (marker, value) => (inQuery(marker) ? encodeURIComponent(value) : escape(value))
-    return this.unitUrlValue.replace("__type__", encode("__type__", d.type)).replace("__identifier__", encode("__identifier__", d.identifier))
+    return template.replace("__type__", encode("__type__", d.type)).replace("__identifier__", encode("__identifier__", d.identifier))
   }
 
   facts() {

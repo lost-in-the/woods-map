@@ -8,7 +8,7 @@
       <%= render 'woods_map/components/facts', tiles: [
             { eyebrow: safe_join(['hubs ', tag.b(h.hubs.size)]), rows: [['rule', 'most dependents'], ['source', 'graph_analysis']] },
             { eyebrow: safe_join(['bridges ', tag.b(h.bridges.size)]), rows: [['meaning', 'single points of coupling']] },
-            { eyebrow: safe_join(['cycles ', tag.b(h.cycles.size)]), rows: [['longest', longest ? "#{longest.uniq.size} units" : empty_value], ['example', longest ? longest.uniq.first(3).join(' ↔ ') : empty_value]] },
+            { eyebrow: safe_join(['cycles ', tag.b(h.cycles.size)]), rows: [['longest', longest ? "#{longest.uniq.size} units" : empty_value], ['example', longest ? safe_join(longest.uniq.first(3).map { |id| unit_link(id) }, ' ↔ ') : empty_value]] },
             { eyebrow: safe_join(['undeclared edges ', tag.b(h.undeclared_edges.size)]), rows: [['edge', h.undeclared_edges.first ? "#{h.undeclared_edges.first['from_package']} → #{h.undeclared_edges.first['to_package']}" : empty_value], ['finding', h.undeclared_edges.any? ? chip(:blocking, 'blocking') : empty_value]] },
             { eyebrow: safe_join(['orphans ', tag.b(h.orphans.size)]), rows: [['no dependents', h.orphans.size.to_s], ['dead ends', "#{h.dead_ends.size}, no dependencies"]] },
             { eyebrow: safe_join(['uncovered hubs ', tag.b(h.uncovered_hubs.size)]), rows: [['unit', h.uncovered_hubs.first ? unit_link(h.uncovered_hubs.first['identifier'], h.uncovered_hubs.first['type']) : empty_value], ['finding', 'no mapped test']] }

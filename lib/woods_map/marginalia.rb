@@ -9,7 +9,7 @@ module WoodsMap
   class Marginalia
     # area names the metadata a note reads (a key of WoodsMap::Since::KEYS), so
     # ?since= can mark notes whose metadata moved.
-    Note = Struct.new(:text, :layer, :link, :area, keyword_init: true)
+    Note = Struct.new(:text, :layer, :link, :links, :area, keyword_init: true)
 
     ASSOCIATION = /\A\s*(belongs_to|has_many|has_one|has_and_belongs_to_many)\s+:(\w+)/
     CALLBACK = /\A\s*((?:before|after|around)_\w+)\s+:(\w+)/

@@ -111,10 +111,21 @@ module WoodsMap
                                         page: woods_map.trail_path(@board.to_query))
     end
 
-    # Starting points the chooser offers: jobs, mailer actions and model create events.
+    # Starting points the chooser offers: controller actions, jobs, mailer actions and model create events.
     helper_method def chooser_entries
-      { 'jobs' => chooser_jobs.map { |id| "#{id}#perform" }, 'mailer actions' => chooser_mailer_actions,
+      { 'controller actions' => chooser_controller_actions,
+        'jobs' => chooser_jobs.map { |id| "#{id}#perform" },
+        'mailer actions' => chooser_mailer_actions,
         'model events' => chooser_models.map { |id| "#{id}@create" } }
+    end
+
+    def chooser_controller_actions
+      @repository.units(type: 'controller').flat_map do |entry|
+        next [] if entry['identifier'].to_s.end_with?('ApplicationController')
+
+        actions = Array(@repository.unit(entry['identifier'], type: 'controller')&.dig('metadata', 'actions'))
+        actions.map { |action| "#{entry['identifier']}##{action}" }
+      end.sort.first(CHOOSER_SHOWN)
     end
 
     def chooser_jobs

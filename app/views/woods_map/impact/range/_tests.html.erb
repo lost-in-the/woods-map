@@ -6,6 +6,6 @@
     <%= render 'woods_map/components/empty_state', title: 'No tests suggested', text: "Woods recorded none (coverage: #{rr.coverage['tests'] || 'not recorded'}); that is not a conclusive zero." %>
   <% else %>
     <%= render 'woods_map/components/table', label: 'Tests', min_width: '640px', columns: [{ label: 'test', cell_class: 'id' }, { label: 'reaches', width: '260px' }, { label: 'endpoint', width: '120px', cell_class: 'nw' }],
-          rows: rr.tests.first(200).map { |t| reaches = Array(t['evidence']).filter_map { |e| e.is_a?(Hash) ? e.dig('target', 'identifier') : nil }.uniq; { cells: [t.is_a?(Hash) ? impact_identity(t, rr) : t.to_s, reaches.join(', ').presence || empty_value, t.is_a?(Hash) ? impact_context(t) : empty_value] } } %>
+          rows: rr.tests.first(200).map { |t| targets = Array(t['evidence']).filter_map { |e| e.is_a?(Hash) && e.dig('target', 'identifier') ? [e.dig('target', 'identifier'), e.dig('target', 'type')] : nil }.uniq; { cells: [t.is_a?(Hash) ? impact_identity(t, rr) : t.to_s, targets.any? ? safe_join(targets.map { |id, type| unit_link(id, type) }, ', ') : empty_value, t.is_a?(Hash) ? impact_context(t) : empty_value] } } %>
   <% end %>
 </section>

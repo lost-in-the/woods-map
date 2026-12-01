@@ -8,7 +8,8 @@
 <% else %>
   <% rows = [] %>
   <% steps.each do |s| %>
-    <% step_cell = s.changed ? safe_join([chip(:modified, s.changed == :method ? 'its method changed' : 'its declaration changed'), tag.span(s.changed == :method ? ' its method changed since the selected generation: ' : ' its declaration changed since the selected generation: ', class: 'sr-only'), ' ', s.filter]) : s.filter %>
+    <% linked_filter = method_unit_link(owner, s.filter, type: 'model') %>
+    <% step_cell = s.changed ? safe_join([chip(:modified, s.changed == :method ? 'its method changed' : 'its declaration changed'), tag.span(s.changed == :method ? ' its method changed since the selected generation: ' : ' its declaration changed since the selected generation: ', class: 'sr-only'), ' ', linked_filter]) : linked_filter %>
     <% rows << { cells: [s.n, s.type, step_cell, s.owner == owner ? owner : unit_link(s.owner, 'concern'), s.condition == '—' ? empty_value(applicable: false) : s.condition, s.effects.any? ? s.effects.join(', ') : empty_value, layer_chip(s.commit? ? 'after commit' : 'resolved chain')], classes: [('proc' if s.commit?), ('chg' if s.changed)].compact.join(' ').presence } %>
     <% if s.async? %><% rows << { cells: ['', 'async hop', safe_join([tag.span('⇒', class: 'ar async'), ' ', Array(s.side_effects['jobs_enqueued']).map { |j| unit_link(j, 'job') }.then { |l| safe_join(l, ', ') }, ' runs in a new process, the transaction has ended']), '', '', '', layer_chip('job metadata')], classes: 'bnd' } %><% end %>
   <% end %>

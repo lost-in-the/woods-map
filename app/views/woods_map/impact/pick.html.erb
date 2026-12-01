@@ -11,5 +11,12 @@
       <select id="depth" name="depth" class="filter auto"><% (1..WoodsMap::BlastRadius::MAX_DEPTH).each do |d| %><option value="<%= d %>"<%= ' selected'.html_safe if d == 2 %>><%= d %></option><% end %></select>
       <button class="btn primary" type="submit">blast radius</button>
     </form>
+    <% if hubs.any? %>
+      <section class="sec">
+        <header><h2 class="t2">Start from a hub <%= count_tag(hubs.size) %><%= info_tip('The units with the most dependents in this generation. Select one to inspect what a planned change reaches.') %></h2></header>
+        <%= render 'woods_map/components/table', label: 'Impact hubs', min_width: '560px', columns: [{ label: 'unit', width: '48%', cell_class: 'id' }, { label: 'type', width: '20%' }, { label: 'dependents', width: '16%', cell_class: 'num' }, { label: 'open' }],
+              rows: hubs.map { |hub| { cells: [link_to(hub[:identifier], woods_map.impact_path(focus: hub[:identifier], depth: 2)), hub[:type].tr('_', ' '), hub[:dependents].to_s, link_to('code', woods_map.unit_path(type: hub[:type], identifier: hub[:identifier]))] } } %>
+      </section>
+    <% end %>
   </div>
 </div>
