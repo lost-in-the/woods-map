@@ -1,12 +1,13 @@
 # frozen_string_literal: true
 
-# Guards every Night Violet / Coop at Night / High Contrast (AAA) / Daylight
+# Guards every Coop at Night / Night Violet / High Contrast (AAA) / Daylight
 # palette and its colour-vision safe overlay in map.css against WCAG 2.1
-# contrast regressions (AA >= 4.5, AAA >= 7.0, UI controls >= 3.0).
+# contrast regressions (AA >= 4.5, AAA >= 7.0, UI controls >= 3.0), and ensures
+# dark --stripe stays darker than --raised so hovering an even row always lifts.
 RSpec.describe WoodsMap::Assets do
   let(:map_css) { File.read(File.expand_path('../../app/assets/stylesheets/woods_map/map.css', __dir__)) }
   let(:roles) { %w[bright text mut select link mod hot risk fresh] }
-  let(:surfaces) { %w[page panel bg ground2 hover raised field] }
+  let(:surfaces) { %w[page panel bg ground2 stripe hover raised field] }
 
   def parse_block(selector)
     body = map_css[/^#{Regexp.escape(selector)}\{\n(.*?)^\}/m, 1]
@@ -51,18 +52,25 @@ RSpec.describe WoodsMap::Assets do
   end
 
   [
-    ['Night Violet (default)', '.wm', nil, 4.5],
-    ['Coop at Night', '.wm[data-theme=coop]', nil, 4.5],
+    ['Coop at Night (default)', '.wm', nil, 4.5],
+    ['Night Violet', '.wm[data-theme=violet]', nil, 4.5],
     ['High Contrast Dark (AAA)', '.wm[data-theme=hc]', nil, 7.0],
     ['Daylight', '.wm[data-theme=light]', nil, 4.5],
-    ['Night Violet + CVD', '.wm', '.wm[data-cvd=on]', 4.5],
-    ['Coop at Night + CVD', '.wm[data-theme=coop]', '.wm[data-theme=coop][data-cvd=on]', 4.5],
+    ['Coop at Night + CVD', '.wm', '.wm[data-cvd=on]', 4.5],
+    ['Night Violet + CVD', '.wm[data-theme=violet]', '.wm[data-theme=violet][data-cvd=on]', 4.5],
     ['High Contrast Dark + CVD (AAA)', '.wm[data-theme=hc]', '.wm[data-theme=hc][data-cvd=on]', 7.0],
     ['Daylight + CVD', '.wm[data-theme=light]', '.wm[data-theme=light][data-cvd=on]', 4.5]
   ].each do |label, base_selector, overlay_selector, floor|
     it "meets #{floor}:1 text, chip, and 3:1 control contrast in #{label}" do
       colours = resolved_theme(base_selector, overlay_selector)
       expect(contrast_failures(colours, floor)).to eq({})
+    end
+  end
+
+  it 'keeps dark --stripe strictly darker than --raised so hovering an even row lifts' do
+    %w[.wm .wm[data-theme=violet] .wm[data-theme=hc]].each do |selector|
+      colours = parse_block(selector)
+      expect(luminance(colours.fetch('stripe'))).to be < luminance(colours.fetch('raised'))
     end
   end
 end

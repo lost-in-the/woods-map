@@ -1,10 +1,40 @@
-<% content_for :title, 'Woods Map · guidelines' %>
+<% content_for :title, 'Woods Map · Brand guide & component library' %>
 <%= render 'woods_map/shared/crumbs', crumbs: [['woods', woods_map.root_path], ['guidelines', nil]] %>
-<%= render 'woods_map/shared/ident', title: 'Guidelines', subtitle: 'the component boards C1 to C5, rendered from the engine partials' %>
-<div class="spec">
-  <%= render 'woods_map/guidelines/tokens' %>
-  <%= render 'woods_map/guidelines/table' %>
-  <%= render 'woods_map/guidelines/navigation' %>
-  <%= render 'woods_map/guidelines/diagrams' %>
-  <%= render 'woods_map/guidelines/chrome' %>
+<%= render 'woods_map/shared/ident', title: 'Brand guide & components', subtitle: 'Coop at Night foundations, live component library, mockups, and boards C1 to C5' %>
+<div class="guide-shell">
+  <%= render 'woods_map/components/rail', label: 'Brand guide sections', heading: 'Brand guide', groups: [
+        { label: 'foundations', count: 3, items: [
+          { text: 'Brand & principles', href: '#brand' },
+          { text: 'Tonal surface ladder', href: '#brand-surfaces' },
+          { text: 'C1 · Tokens', href: '#tokens' }
+        ] },
+        { label: 'components', count: 5, items: [
+          { text: 'Buttons & selectors', href: '#comp-buttons' },
+          { text: 'Inputs & groups', href: '#comp-inputs' },
+          { text: 'Status chips & icons', href: '#comp-status' },
+          { text: 'Links & focus', href: '#comp-links' },
+          { text: 'Alert & finding rows', href: '#comp-alerts' }
+        ] },
+        { label: 'mockups', count: 3, items: [
+          { text: 'Codebase home', href: '#mockup-home' },
+          { text: 'Change review', href: '#mockup-review' },
+          { text: 'Phone triage (390px)', href: '#mockup-phone' }
+        ] },
+        { label: 'engine boards', count: 4, items: [
+          { text: 'C2 · Table', href: '#table' },
+          { text: 'C3 · Navigation', href: '#navigation' },
+          { text: 'C4 · Diagrams', href: '#diagrams' },
+          { text: 'C5 · Chrome', href: '#chrome' }
+        ] }
+      ] %>
+  <div class="spec">
+    <%= render 'woods_map/guidelines/brand' %>
+    <%= render 'woods_map/guidelines/components' %>
+    <%= render 'woods_map/guidelines/mockups' %>
+    <%= render 'woods_map/guidelines/tokens' %>
+    <%= render 'woods_map/guidelines/table' %>
+    <%= render 'woods_map/guidelines/navigation' %>
+    <%= render 'woods_map/guidelines/diagrams' %>
+    <%= render 'woods_map/guidelines/chrome' %>
+  </div>
 </div>

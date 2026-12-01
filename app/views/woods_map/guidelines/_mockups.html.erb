@@ -1,0 +1,141 @@
+<%# Full-Page Mockup Gallery: composed from live Woods Map components & CSS
+    to show how Coop at Night holds together across desktop and 390px phone views. %>
+<section class="sec" id="mockups" aria-labelledby="mockups-heading">
+  <header>
+    <h2 class="t2" id="mockups-heading">Full-page mockups</h2>
+    <span class="n">composed screens built directly from the component primitives</span>
+  </header>
+
+  <div class="mockup-grid">
+    <div>
+      <h3 class="t3 h-first" id="mockup-home">1. Codebase home (centered cohesive board)</h3>
+      <div class="mockup-frame">
+        <div class="mockup-bar">
+          <%= woods_map_pigeon_mark %>
+          <span class="crumb">Woods Map / <b>Status · gen 2</b></span>
+          <div class="right">
+            <%= render 'woods_map/components/status_chip', kind: :fresh, label: 'Current' %>
+            <span class="kbd">/</span>
+          </div>
+        </div>
+        <div class="mockup-body">
+          <div class="home-board">
+            <div class="home-hero">
+              <p class="home-lead">Explore 37 indexed units across 12 types from generation 2.</p>
+              <div class="input-group home-search-group">
+                <input class="filter home-search-input" type="search" value="PrintRun" aria-label="Mockup codebase search">
+                <button class="btn outline" type="button">Search</button>
+              </div>
+            </div>
+            <div class="home-grid">
+              <div class="home-pane">
+                <header><h4 class="t3">Browse by type</h4></header>
+                <ul class="home-types">
+                  <li><a class="home-type-link" href="#mockup-home"><span>database tables</span><span class="cnt">6</span></a></li>
+                  <li><a class="home-type-link" href="#mockup-home"><span>models</span><span class="cnt">5</span></a></li>
+                  <li><a class="home-type-link" href="#mockup-home"><span>routes</span><span class="cnt">5</span></a></li>
+                  <li><a class="home-type-link" href="#mockup-home"><span>controllers</span><span class="cnt">3</span></a></li>
+                  <li><a class="home-type-link" href="#mockup-home"><span>jobs</span><span class="cnt">3</span></a></li>
+                  <li><a class="home-type-link" href="#mockup-home"><span>services</span><span class="cnt">2</span></a></li>
+                </ul>
+              </div>
+              <div class="home-pane">
+                <header><h4 class="t3">Most connected hubs</h4></header>
+                <ul class="home-hubs">
+                  <li><span class="home-hub-name"><a href="#mockup-home">PrintRun</a> <span class="mut">model</span></span><span class="home-hub-meta"><span class="cnt">9 dep</span> · <a href="#mockup-home">graph</a></span></li>
+                  <li><span class="home-hub-name"><a href="#mockup-home">PrintRunsController</a> <span class="mut">controller</span></span><span class="home-hub-meta"><span class="cnt">5 dep</span> · <a href="#mockup-home">graph</a></span></li>
+                  <li><span class="home-hub-name"><a href="#mockup-home">PressBatch</a> <span class="mut">model</span></span><span class="home-hub-meta"><span class="cnt">3 dep</span> · <a href="#mockup-home">graph</a></span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mockup-pair">
+      <div>
+        <h3 class="t3 h-first" id="mockup-review">2. Change review &amp; impact triage (desktop)</h3>
+        <div class="mockup-frame">
+          <div class="mockup-bar">
+            <%= woods_map_pigeon_mark %>
+            <span class="crumb">Impact / <b>gen 1 → gen 2</b></span>
+            <div class="right">
+              <span class="mut">5 changed · <span class="delta-add">+24</span> <span class="delta-del">−4</span></span>
+              <button class="btn primary" type="button">Copy report <kbd>y</kbd></button>
+            </div>
+          </div>
+          <div class="mockup-body">
+            <ul class="alert-list" aria-label="Mockup impact triage">
+              <li class="alert-row is-risk" aria-selected="true">
+                <div>
+                  <p class="alert-row-title">DispatchPressJob#perform: branch without else</p>
+                  <p class="alert-row-meta">Standard print runs never reach Fulfillment::Dispatch · no retry_on</p>
+                </div>
+                <div class="alert-row-side">
+                  <%= render 'woods_map/components/status_chip', kind: :failed, label: 'Blocking' %>
+                  <button class="btn" type="button">Open code</button>
+                </div>
+              </li>
+              <li class="alert-row is-mod">
+                <div>
+                  <p class="alert-row-title">author_mailer/proof_ready.html.erb reads @delivery_window</p>
+                  <p class="alert-row-meta">AuthorMailer#proof_ready assigns none · template ivar check</p>
+                </div>
+                <div class="alert-row-side">
+                  <%= render 'woods_map/components/status_chip', kind: :warn, label: 'Advisory' %>
+                  <button class="btn" type="button">View trail</button>
+                </div>
+              </li>
+              <li class="alert-row">
+                <div>
+                  <p class="alert-row-title">PrintRun ↔ PressBatch cycle touched</p>
+                  <p class="alert-row-meta">callback_side_effect_change · 17 units within depth 2</p>
+                </div>
+                <div class="alert-row-side">
+                  <span class="cnt">2 hops</span>
+                  <button class="btn" type="button">Graph</button>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="t3 h-first" id="mockup-phone">3. Phone triage (390px)</h3>
+        <div class="mockup-phone" aria-label="Phone mockup">
+          <div class="phead">
+            <%= woods_map_pigeon_mark %>
+            <span class="eyebrow"><b>Review queue</b></span>
+            <span class="pbadge">3</span>
+          </div>
+          <div class="prow">
+            <div class="comp-row">
+              <%= render 'woods_map/components/status_chip', kind: :failed, label: 'Blocking' %>
+              <span class="mut">gen 2</span>
+            </div>
+            <strong class="bright">DispatchPressJob#perform</strong>
+            <span class="cap">No retry_on or discard_on; if run.rush? has no else.</span>
+            <div class="pacts">
+              <button class="btn primary" type="button">Open L4</button>
+              <button class="btn" type="button">Trail</button>
+            </div>
+          </div>
+          <div class="prow">
+            <div class="comp-row">
+              <%= render 'woods_map/components/status_chip', kind: :warn, label: 'Schema' %>
+              <span class="mut">Billing</span>
+            </div>
+            <strong class="bright">royalty_ledgers.print_run_id</strong>
+            <span class="cap">Association without a foreign key.</span>
+            <div class="pacts">
+              <button class="btn" type="button">Focus ERD</button>
+              <button class="btn" type="button">Schema</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

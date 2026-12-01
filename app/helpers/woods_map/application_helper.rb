@@ -24,11 +24,11 @@ module WoodsMap
     # host apps without a root `/favicon.ico` avoid 404 console noise.
     FAVICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">' \
                   '<rect width="120" height="120" rx="24" fill="#1B1A20"/>' \
-                  '<g fill="none" stroke="#B993F2" stroke-width="5">' \
-                  '<circle cx="62" cy="58" r="46"/><circle cx="59" cy="61" r="34"/>' \
+                  '<g fill="none" stroke="#CFC8DC" stroke-width="5">' \
+                  '<circle cx="62" cy="58" r="46" stroke="#A15CA5"/><circle cx="59" cy="61" r="34"/>' \
                   '<circle cx="63" cy="57" r="22"/><circle cx="60" cy="60" r="11"/></g>' \
                   '<circle cx="61" cy="59" r="5" fill="#7EF1AE"/>' \
-                  '<path d="M61 59 L20 35" stroke="#B993F2" stroke-width="4" stroke-linecap="round"/></svg>'
+                  '<path d="M61 59 L20 35" stroke="#CFC8DC" stroke-width="4" stroke-linecap="round"/></svg>'
     FAVICON_DATA_URI = "data:image/svg+xml,#{ERB::Util.url_encode(FAVICON_SVG)}".freeze
 
     # @return [ActiveSupport::SafeBuffer]

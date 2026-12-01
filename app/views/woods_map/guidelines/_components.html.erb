@@ -1,0 +1,112 @@
+<%# Visual Component Library: Buttons, Inputs & Input Groups, Monochrome Links,
+    Status Chips + 16px SVG Icons, and Soft-Filled Alert / Finding Rows. %>
+<section class="sec" id="components" aria-labelledby="components-heading">
+  <header>
+    <h2 class="t2" id="components-heading">Component library</h2>
+    <span class="n">actions, attached inputs, links, geometric status chips and alert rows</span>
+  </header>
+
+  <div class="comp-grid">
+    <article class="comp-card" id="comp-buttons">
+      <header><h3 class="t3">Buttons &amp; selectors</h3><span class="cnt">1 primary max</span></header>
+      <div class="comp-row">
+        <button class="btn" type="button">Default</button>
+        <button class="btn primary" type="button">Primary <kbd>⌘↵</kbd></button>
+        <button class="btn outline" type="button">Outline</button>
+        <button class="btn" type="button" aria-pressed="true">Pressed</button>
+        <button class="btn danger" type="button">Revoke</button>
+        <button class="btn" type="button" disabled>Disabled</button>
+      </div>
+      <div class="comp-row">
+        <button class="btn" type="button"><span class="btn-lbl">gen</span><span>2</span></button>
+        <button class="btn" type="button"><span class="btn-lbl">depth</span><span>2 hops</span></button>
+        <button class="btn" type="button"><span class="btn-lbl">lens</span><span>as written</span></button>
+      </div>
+      <p class="cap">Default buttons are transparent with a 1px <code>--control</code> edge; disabled keeps its shape with a dashed border and no hover shift. Selectors pair a mono label with a value at the same height as actions.</p>
+    </article>
+
+    <article class="comp-card" id="comp-inputs">
+      <header><h3 class="t3">Inputs &amp; attached groups</h3><span class="cnt">--field</span></header>
+      <div class="input-group">
+        <input class="filter home-search-input" type="search" value="PrintRun" aria-label="Example search input">
+        <button class="btn outline" type="submit">Search</button>
+      </div>
+      <div class="input-group">
+        <input class="filter home-search-input" type="text" placeholder="PrintRunsController#release" aria-label="Example entry input">
+        <select class="filter auto" aria-label="Example depth"><option>depth 1</option><option selected>depth 2</option><option>depth 3</option></select>
+        <button class="btn outline" type="submit">Follow</button>
+      </div>
+      <textarea class="hx-textarea" rows="2" placeholder="Sunk multi-line note or question on --field…" aria-label="Example text box"></textarea>
+      <p class="cap">Inline actions attach flush inside one shared <code>.input-group</code> border and focus-within ring, never detached beside the field.</p>
+    </article>
+
+    <article class="comp-card" id="comp-status">
+      <header><h3 class="t3">Status chips &amp; 16px icons</h3><span class="cnt">shape + word + hue</span></header>
+      <div class="comp-row">
+        <%= render 'woods_map/components/status_chip', kind: :fresh, label: 'Index current' %>
+        <%= render 'woods_map/components/status_chip', kind: :stopped, label: 'Changed' %>
+        <%= render 'woods_map/components/status_chip', kind: :warn, label: 'Drifted' %>
+        <%= render 'woods_map/components/status_chip', kind: :failed, label: 'Blocking' %>
+        <%= render 'woods_map/components/status_chip', kind: :working, label: 'Indexing' %>
+        <%= render 'woods_map/components/status_chip', kind: :idle, label: 'Idle' %>
+        <%= render 'woods_map/components/status_chip', kind: :unknown, label: 'Unknown' %>
+      </div>
+      <p class="cap">Every icon is drawn inline on a 16px / 1.5px-stroke SVG grid using <code>currentColor</code> (zero CSS <code>data:</code> masks, strict CSP safe). The working shimmer stops automatically under reduced motion.</p>
+    </article>
+
+    <article class="comp-card" id="comp-links">
+      <header><h3 class="t3">Links &amp; focus</h3><span class="cnt">monochrome</span></header>
+      <p class="lead">Links stay in primary ink without blue or cyan: <a class="wm-link" href="#comp-links">PrintRun</a> calls <a class="wm-link" href="#comp-links">DispatchPressJob</a> across an async boundary. Hover thickens the underline from 1px to 2px; keyboard focus draws a 2px <code>--select</code> ring at a 2px offset.</p>
+      <div class="comp-row">
+        <span class="kbd">/</span><span class="cap">search</span>
+        <span class="kbd">,</span><span class="cap">display</span>
+        <span class="kbd">?</span><span class="cap">shortcuts</span>
+        <span class="kbd">j</span><span class="kbd">k</span><span class="cap">rows</span>
+      </div>
+    </article>
+  </div>
+
+  <h3 class="t3 h-next" id="comp-alerts">Alert &amp; finding rows</h3>
+  <ul class="alert-list" aria-label="Sample finding rows">
+    <li class="alert-row is-risk" aria-selected="true">
+      <div>
+        <p class="alert-row-title">DispatchPressJob: no retry_on or discard_on declared</p>
+        <p class="alert-row-meta">app/jobs/dispatch_press_job.rb:4 · runtime reflection · gen 2</p>
+      </div>
+      <div class="alert-row-side">
+        <%= render 'woods_map/components/status_chip', kind: :failed, label: 'Blocking' %>
+        <a class="btn" href="#comp-alerts">Inspect</a>
+      </div>
+    </li>
+    <li class="alert-row is-mod">
+      <div>
+        <p class="alert-row-title">royalty_ledgers.print_run_id: association without foreign key</p>
+        <p class="alert-row-meta">schema_findings · Billing chunk · not polymorphic</p>
+      </div>
+      <div class="alert-row-side">
+        <%= render 'woods_map/components/status_chip', kind: :warn, label: 'Schema risk' %>
+        <a class="btn" href="#comp-alerts">Open ERD</a>
+      </div>
+    </li>
+    <li class="alert-row is-stopped">
+      <div>
+        <p class="alert-row-title">PrintRun: 4 methods changed between gen 1 and gen 2</p>
+        <p class="alert-row-meta">app/models/print_run.rb · <span class="delta-add">+13</span> <span class="delta-del">−2</span> · reaches 17 units</p>
+      </div>
+      <div class="alert-row-side">
+        <%= render 'woods_map/components/status_chip', kind: :stopped, label: 'Changed' %>
+        <a class="btn" href="#comp-alerts">Diff</a>
+      </div>
+    </li>
+    <li class="alert-row is-fresh">
+      <div>
+        <p class="alert-row-title">Published index verified against working tree</p>
+        <p class="alert-row-meta">37 units · 12 extractors · 0 drifted files</p>
+      </div>
+      <div class="alert-row-side">
+        <%= render 'woods_map/components/status_chip', kind: :fresh, label: 'Current' %>
+      </div>
+    </li>
+  </ul>
+  <p class="spec-note">Rows sit at least 56px tall. Open findings carry a soft semantic tint plus their geometric status chip; hover lifts to <code>--raised</code>; the selected row carries a 2px left <code>--select</code> rail.</p>
+</section>

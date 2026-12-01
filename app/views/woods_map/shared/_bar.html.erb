@@ -16,7 +16,7 @@
   <nav aria-label="<%= local_assigns.fetch(:label, 'Primary') %>"><% nav.each do |label, href, current| %><a href="<%= href %>"<%= ' aria-current="page"'.html_safe if current %>><%= label %></a><% end %></nav>
   <span class="bar-fresh">
     <% if generation %>
-      <a class="why" href="<%= woods_map.root_path %>#freshness"<%= " title=\"#{ERB::Util.html_escape(fresh_detail)}\"".html_safe if fresh_detail %>><span class="<%= fresh_class %>" aria-hidden="true"><%= freshness_glyph(fresh_class) %></span><span class="w"> <%= fresh_words %></span><span class="sr-only"><%= ", #{fresh_detail}" if fresh_detail %></span></a>
+      <a class="why" href="<%= woods_map.root_path %>#freshness"<%= " title=\"#{ERB::Util.html_escape(fresh_detail)}\"".html_safe if fresh_detail %>><span class="<%= fresh_class %>"><%= woods_map_status_icon(freshness_icon_kind(fresh_class), size: 13) %></span><span class="w"> <%= fresh_words %></span><span class="sr-only"><%= ", #{fresh_detail}" if fresh_detail %></span></a>
       <span class="w">gen <b class="bright"><%= generation['generation'] %></b></span>
       <span class="w"><%= short_sha(generation['git_sha']) %></span>
       <span class="w"><%= generation['git_branch'].presence || 'branch not recorded' %></span>

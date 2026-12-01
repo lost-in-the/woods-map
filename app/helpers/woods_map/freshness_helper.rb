@@ -77,6 +77,18 @@ module WoodsMap
       end
     end
 
+    # Maps freshness class to our geometric inline SVG icon kind.
+    #
+    # @param fresh_class [String] class returned by {#freshness_words}
+    # @return [Symbol]
+    def freshness_icon_kind(fresh_class)
+      case fresh_class
+      when 'fresh' then :fresh
+      when 'hot', 'mod' then :warn
+      else :unknown
+      end
+    end
+
     # Distinct geometric status glyph per freshness class (never colour alone).
     #
     # @param fresh_class [String] class returned by {#freshness_words}

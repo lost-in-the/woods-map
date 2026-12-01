@@ -5,10 +5,10 @@ import { Controller } from "@hotwired/stimulus"
 // other. Pre-paint script in the layout applies the same attributes before
 // first render to prevent any theme flash.
 const KEY = "woods_map.display"
-const THEMES = ["dark", "coop", "hc", "light", "system"]
+const THEMES = ["dark", "violet", "hc", "light", "system"]
 const THEME_NAMES = {
-  dark: "Night Violet",
-  coop: "Coop at Night",
+  dark: "Coop at Night",
+  violet: "Night Violet",
   hc: "High contrast",
   light: "Daylight",
   system: "Match system"
@@ -16,18 +16,16 @@ const THEME_NAMES = {
 const TEXTS = ["md", "lg", "xl"]
 const MOTIONS = ["system", "reduce", "full"]
 
+function normalizeTheme(choice) {
+  if (choice === "coop") return "dark"
+  return THEMES.includes(choice) ? choice : "dark"
+}
+
 function readPrefs(storage) {
   try {
     const raw = JSON.parse(storage.getItem(KEY) || "{}")
     return raw && typeof raw === "object" ? raw : {}
   } catch (_) { return {} }
-}
-
-export function reducedMotion() {
-  const pref = document.body?.dataset?.motion
-  if (pref === "reduce") return true
-  if (pref === "full") return false
-  return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
 }
 
 export default class extends Controller {
@@ -65,13 +63,15 @@ export default class extends Controller {
   }
 
   resolveTheme(choice) {
-    if (choice === "system") return this.media?.matches ? "light" : "dark"
-    return THEMES.includes(choice) && choice !== "system" ? choice : "dark"
+    const normalized = normalizeTheme(choice)
+    if (normalized === "system") return this.media?.matches ? "light" : "dark"
+    return normalized
   }
 
   apply() {
     const root = this.element
-    root.dataset.theme = this.resolveTheme(this.prefs.theme)
+    const resolved = this.resolveTheme(this.prefs.theme)
+    root.dataset.theme = resolved
     if (this.prefs.cvd === true) root.dataset.cvd = "on"
     else delete root.dataset.cvd
     if (this.prefs.text === "lg" || this.prefs.text === "xl") root.dataset.text = this.prefs.text
@@ -82,6 +82,36 @@ export default class extends Controller {
     else delete root.dataset.underline
     if (this.prefs.motion === "reduce" || this.prefs.motion === "full") root.dataset.motion = this.prefs.motion
     else delete root.dataset.motion
+    this.syncInlineControls(resolved)
+  }
+
+  // Keeps any inline Brand Guide theme/CVD buttons synced with live state.
+  syncInlineControls(resolved) {
+    const selected = normalizeTheme(this.prefs.theme)
+    for (const btn of document.querySelectorAll("[data-display-theme-btn]")) {
+      const value = btn.dataset.displayThemeBtn
+      btn.setAttribute("aria-pressed", String(value === selected || (selected !== "system" && value === resolved)))
+    }
+    for (const btn of document.querySelectorAll("[data-display-cvd-btn]")) {
+      btn.setAttribute("aria-pressed", String(this.prefs.cvd === true))
+    }
+  }
+
+  pickTheme(event) {
+    const value = normalizeTheme(event.currentTarget?.dataset?.displayThemeBtn)
+    this.prefs = { ...this.prefs, theme: value }
+    this.save()
+    this.apply()
+    this.fill()
+    this.announce(`${THEME_NAMES[value] || value} theme on.`)
+  }
+
+  toggleCvd() {
+    this.prefs = { ...this.prefs, cvd: this.prefs.cvd !== true }
+    this.save()
+    this.apply()
+    this.fill()
+    this.announce(`Colour-vision safe colours ${this.prefs.cvd ? "on" : "off"}.`)
   }
 
   // On narrow viewports, jumping to #L12 can horizontally scroll .cvwrap so
@@ -150,7 +180,7 @@ export default class extends Controller {
     if (!this.hasFormTarget) return
     const form = this.formTarget
     const p = this.prefs
-    const theme = THEMES.includes(p.theme) ? p.theme : "dark"
+    const theme = normalizeTheme(p.theme)
     const text = TEXTS.includes(p.text) ? p.text : "md"
     const motion = MOTIONS.includes(p.motion) ? p.motion : "system"
     for (const radio of form.querySelectorAll('input[name="theme"]')) radio.checked = radio.value === theme
@@ -165,7 +195,7 @@ export default class extends Controller {
     if (!this.hasFormTarget) return
     const form = this.formTarget
     this.prefs = {
-      theme: form.querySelector('input[name="theme"]:checked')?.value || "dark",
+      theme: normalizeTheme(form.querySelector('input[name="theme"]:checked')?.value),
       cvd: form.elements.cvd.checked,
       underline: form.elements.underline.checked,
       text: form.querySelector('input[name="text"]:checked')?.value || "md",
@@ -182,7 +212,7 @@ export default class extends Controller {
     try { this.storage().removeItem(KEY) } catch (_) {}
     this.apply()
     this.fill()
-    this.announce("Display reset to defaults: Night Violet, 100% text, motion matches system.")
+    this.announce("Display reset to defaults: Coop at Night, 100% text, motion matches system.")
   }
 
   announceChange(control) {
