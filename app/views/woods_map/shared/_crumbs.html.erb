@@ -8,7 +8,9 @@
   <div class="crumbs">
     <ol class="crumb-list" aria-label="Breadcrumb"><% crumbs.each_with_index do |(label, href), index| %><li><% if href %><%= link_to label, href, 'aria-current': (index == crumbs.size - 1 ? 'page' : nil) %><% else %><span class="bright" aria-current="page"><%= label %></span><% end %></li><% end %></ol>
     <% if local_assigns[:path] %><span class="path"><%= path %> <button class="tool" type="button" aria-label="Copy path" data-controller="copy" data-copy-text-value="<%= path %>" data-action="copy#copy" data-needs-js>⎘</button></span><% end %>
-    <% if local_assigns[:trail] %><span class="path trail"><%= trail %></span><% end %>
+    <%# The reading trail folds into a Recent disclosure so it never crowds the crumbs; it stays hidden until the
+        trail controller fills it. %>
+    <% if local_assigns[:trail] %><details class="path trail recent-pop"><summary class="recent-toggle">Recent ▾</summary><div class="recent-panel" role="group" aria-label="Recent pages"><%= trail %></div></details><% end %>
   </div>
 <% end %>
 <% if local_assigns[:inline] %><%= markup %><% else %><% content_for :crumbs, markup %><% end %>

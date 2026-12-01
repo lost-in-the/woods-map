@@ -10,7 +10,8 @@ module WoodsMap
     include TrailOperationFlags
 
     # One flag on a typed unit; +line+ and +file+ when an operation has them.
-    Flag = Struct.new(:identity, :severity, :rule, :text, :evidence, :file, :line, :candidates, keyword_init: true)
+    Flag = Struct.new(:identity, :severity, :rule, :text, :evidence, :detail, :file, :line, :candidates,
+                      keyword_init: true)
 
     RULES = {
       retry: 'no retry_on or discard_on',
@@ -21,7 +22,7 @@ module WoodsMap
       ambiguous: 'ambiguous call',
       cross_db: 'cross-database association',
       hub: 'hub',
-      ivar: 'template reads an unassigned ivar'
+      ivar: 'template reads an unassigned @variable'
     }.freeze
 
     # @param repository [WoodsMap::Repository]
@@ -108,12 +109,13 @@ module WoodsMap
       source = meta['resilience_source']
       flags = []
       if Array(meta['retry_on']).empty? && Array(meta['discard_on']).empty?
-        flags << flag(identity, :retry,
-                      'An exception in perform is neither retried nor discarded by a declaration',
-                      "retry_on [], discard_on [] (#{source})")
+        flags << flag(identity, :retry, 'An exception in perform stops the job. The job declares no retry_on or ' \
+                                        'discard_on.', "job declarations (#{source})",
+                      detail: 'retry_on [], discard_on []')
       end
       if Array(meta['rescue_from']).empty?
-        flags << flag(identity, :rescue, 'No rescue_from handler', "rescue_from [] (#{source})")
+        flags << flag(identity, :rescue, 'The job declares no rescue_from handler.', "job declarations (#{source})",
+                      detail: 'rescue_from []')
       end
       flags
     end
@@ -134,14 +136,14 @@ module WoodsMap
       passage = unit && Passage.new(@repository, unit, action: step.method_name)
       flags = passage&.flags
       if flags.nil?
-        @limits << 'unassigned template ivars need per-action facts'
+        @limits << 'unassigned template @variables need per-action facts'
         return []
       end
 
       flags.map do |f|
         Flag.new(identity: [f.template, 'view_template'], severity: :note, rule: RULES[:ivar],
                  text: "#{f.template} mentions #{f.ivar}; #{step.label} assigns none", evidence:
-                 'template ivars + per-action facts (advisory: helpers and template locals are not resolved)')
+                 'template @variables + per-action facts (advisory: helpers and template locals are not resolved)')
       end
     end
 
@@ -160,16 +162,18 @@ module WoodsMap
       hub = Array(analysis['hubs']).find { |h| h['identifier'] == identity.first }
       return [] unless hub
 
-      [flag(identity, :hub, "a hub, #{hub['dependent_count']} dependents by identifier", 'graph_analysis hubs')]
+      count = hub['dependent_count'].to_i
+      [flag(identity, :hub, "Used by #{count} #{'unit'.pluralize(count)}. A change here reaches all of them.",
+            'dependency graph analysis')]
     end
 
     def primary_type(identifier)
       @repository.graph_node(identifier)&.dig('type').to_s
     end
 
-    def flag(identity, rule, text, evidence, operation = nil)
+    def flag(identity, rule, text, evidence, operation = nil, detail: nil) # rubocop:disable Metrics/ParameterLists
       Flag.new(identity: identity, severity: rule == :retry ? :warn : :note, rule: RULES.fetch(rule), text: text,
-               evidence: evidence,
+               evidence: evidence, detail: detail,
                file: operation&.dig(:file), line: operation&.dig(:line))
     end
 

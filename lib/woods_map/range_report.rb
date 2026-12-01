@@ -20,13 +20,16 @@ module WoodsMap
     # @param data [Hash] the unchanged report (`WoodsMap::ImpactRange#data`)
     # @param repository [WoodsMap::Repository] the pinned current generation
     # @param focus [Array<String>] identifiers the focus URL selects
-    def initialize(data, repository:, focus: [])
+    # @param focus_type [String, nil] the unit type the focus URL names, so an identifier shared by two
+    #   types selects one of them; nil selects every type
+    def initialize(data, repository:, focus: [], focus_type: nil)
       @data = data
       @repository = repository
       @focus = Array(focus).map(&:to_s).reject(&:empty?)
+      @focus_type = focus_type.to_s.presence
     end
 
-    attr_reader :data, :focus
+    attr_reader :data, :focus, :focus_type
 
     # @return [Integer, nil]
     def from_generation
@@ -91,9 +94,25 @@ module WoodsMap
     end
 
     # @param record [Hash]
-    # @return [Boolean] whether the focus URL selects this record
+    # @return [Boolean] whether the focus URL selects this record: by identifier, and by type when it names one
     def focused?(record)
-      @focus.include?(record['identifier'].to_s)
+      @focus.include?(record['identifier'].to_s) && (@focus_type.nil? || record['type'].to_s == @focus_type)
+    end
+
+    # A changed record whose source Woods compared on both sides: modified, with a source diff. Overview's
+    # View diff and the Changed tab's diff both ask this, so one never promises what the other cannot show.
+    #
+    # @param record [Hash, nil] a changed record
+    # @return [Boolean]
+    def diffable?(record)
+      record.is_a?(Hash) && record['status'].to_s == 'modified' && record['source_changes'].is_a?(Hash)
+    end
+
+    # @param identifier [String]
+    # @param type [String]
+    # @return [Hash, nil] the changed record of this typed unit
+    def change_of(identifier, type)
+      changed.find { |record| record['identifier'].to_s == identifier.to_s && record['type'].to_s == type.to_s }
     end
 
     # @param root [Hash] a changed record

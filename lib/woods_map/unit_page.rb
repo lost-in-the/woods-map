@@ -92,9 +92,17 @@ module WoodsMap
       when 'passage' then Array(@metadata['actions']).size.nonzero?
       when 'routes' then routes_count
       when 'lifecycle' then lifecycle_count
-      when 'graph' then dependencies.size + dependents.size
+      when 'graph' then graph_count
       when 'history' then @metadata.dig('git', 'commit_count')
       end
+    end
+
+    # The Graph tab's count: distinct units that use this one plus distinct units it uses, the
+    # same two numbers the facts line shows ("used by 9 · depends on 7" is 16), never raw edges.
+    #
+    # @return [Integer, nil]
+    def graph_count
+      (dependents.pluck('source').uniq.size + dependencies.pluck('target').uniq.size).nonzero?
     end
 
     # @return [Array<Hash>] typed forward edges

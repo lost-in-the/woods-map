@@ -15,7 +15,7 @@
      (safe_join([tag.span('hops', class: 'lbl'), tag.span(safe_join(WoodsMap::TrailBoard::HOPS.map { |h| link_to(h, here.call(hops: h), 'aria-current': (h == board.hops ? 'true' : nil)) }), class: 'seg', role: 'group', 'aria-label': 'Async hop budget')]) if lc)
    ].compact, ' ') %>
 <%= render 'woods_map/shared/ident', title: "Trail · #{title}",
-      subtitle: [lc && "#{lc.steps.size} #{'step'.pluralize(lc.steps.size)} in #{processes} #{'process'.pluralize(processes)}", "#{board.pins.size} #{'pin'.pluralize(board.pins.size)}", "#{flags.size} #{'flag'.pluralize(flags.size)}", "gen #{gen}"].compact.join(', '),
+      subtitle: [lc && "#{lc.steps.size} #{'step'.pluralize(lc.steps.size)} in #{processes} #{'process'.pluralize(processes)}", (board.pins.any? ? "#{board.pins.size} #{'pin'.pluralize(board.pins.size)}" : nil), "#{flags.size} #{'warning'.pluralize(flags.size)}", "gen #{gen}"].compact.join(', '),
       controls: controls %>
 <% banners = [] %>
 <% if @unretained_generation %>
@@ -31,16 +31,16 @@
 <div class="body" data-controller="trail pinboard" data-trail-url-value="<%= trail_url %>" data-trail-title-value="Trail <%= title %>" data-pinboard-key-value="<%= board.key %>" data-pinboard-title-value="<%= title %>" data-pinboard-url-value="<%= focus_url %>" data-pinboard-generation-value="<%= gen %>" data-pinboard-units-value="<%= board.pins.map { |pin| { pin: pin.to_param, label: pin.identifier, type: pin.type, url: (@pinned.identities.include?(pin.identity) ? public_url_for(woods_map.unit_path(type: pin.type, identifier: pin.identifier)) : nil) } }.to_json %>">
   <%= render 'woods_map/components/rail', label: 'Board', heading: 'On this board', groups: [
         { label: 'pins', count: board.pins.size, items: board.pins.map { |pin| { key: (@flags.for(pin.identity).any? ? WoodsMap::Glyphs[:flag] : '·'), text: unit_link(pin.identifier, pin.type, label: breakable(pin.identifier)), own: pin.type.tr('_', ' ') } } },
-        { label: 'sections', count: (board.pins.any? ? 8 : 7), items: ([['flags', 'trail-flags'], ['lanes', 'trail-lanes']] + (board.pins.any? ? [['reading walkthrough', 'trail-walkthrough']] : []) + [['steps', 'trail-steps'], ['pinboard', 'trail-pins'], ['graph of pinned', 'trail-graph'], ['ERD of pinned', 'trail-erd'], ['changed together', 'trail-cochange']]).map { |text, id| { text: text, href: "##{id}" } } }
+        { label: 'sections', count: (board.pins.any? ? 8 : 7), items: ([['warnings', 'trail-flags'], ['lanes', 'trail-lanes']] + (board.pins.any? ? [['reading walkthrough', 'trail-walkthrough']] : []) + [['steps', 'trail-steps'], ['pinboard', 'trail-pins'], ['graph of pinned', 'trail-graph'], ['Schema of pinned', 'trail-erd'], ['changed together', 'trail-cochange']]).map { |text, id| { text: text, href: "##{id}" } } }
       ] %>
   <div class="main">
     <section class="sec" aria-labelledby="trail-flags">
-      <header><h2 class="t2" id="trail-flags">Flags <%= count_tag(flags.size) %><%= info_tip('Derived from published facts only: job resilience, callback conditions, flow conditionals and dynamic dispatch, cross-database edges, hubs, and template ivars against the mailer action (advisory). Each names its evidence.') %></h2></header>
+      <header><h2 class="t2" id="trail-flags">Warnings <%= count_tag(flags.size) %><%= info_tip('Derived from published facts only: job resilience, callback conditions, flow conditionals and dynamic dispatch, cross-database edges, hubs, and template @variables against the mailer action (advisory). Each names its evidence.') %></h2></header>
       <% if flags.any? %>
-        <%= render 'woods_map/components/table', label: 'Flags', min_width: '860px', columns: [{ label: 'flag', width: '240px' }, { label: 'unit', width: '220px', cell_class: 'id' }, { label: 'what', width: '34%' }, { label: 'evidence' }],
-              rows: flags.map { |f| { cells: [trail_flag_chip(f), unit_link(*f.identity, label: breakable(f.identity.first)), safe_join([trail_flag_text(f), (f.file ? safe_join([' at ', code_line_link(f.file, f.line)]) : nil)].compact), layer_chip(f.evidence)] } } %>
+        <%= render 'woods_map/components/table', label: 'Warnings', min_width: '860px', columns: [{ label: 'warning', width: '240px' }, { label: 'unit', width: '220px', cell_class: 'id' }, { label: 'what', width: '34%' }, { label: 'evidence' }],
+              rows: flags.map { |f| { cells: [trail_flag_chip(f), unit_link(*f.identity, label: breakable(f.identity.first)), safe_join([trail_flag_text(f), (f.file ? safe_join([' at ', code_line_link(f.file, f.line)]) : nil)].compact), tag.span(f.evidence, class: 'lyr', title: f.detail)] } } %>
       <% else %>
-        <p class="cap">No flags: the published facts raise none for these units.</p>
+        <p class="cap">Woods found no warning in the published facts for these units.</p>
       <% end %>
       <% if @flags.limits.any? %><ul class="cap trail-limits"><% @flags.limits.each do |limit| %><li><%= limit %></li><% end %></ul><% end %>
     </section>
@@ -107,14 +107,14 @@
     </section>
     <%= render 'woods_map/trails/pinned_graph', pinned: @pinned, board: board, mermaid_url: mmd.call(view: 'graph') %>
     <section class="sec" aria-labelledby="trail-erd">
-      <header><h2 class="t2" id="trail-erd">ERD of pinned <%= count_tag("#{@pinned.tables.size} #{'table'.pluralize(@pinned.tables.size)}") %><%= info_tip('The tables of the pinned models and pinned database tables, drawn as one ERD chunk: keys only, relations inside the set.') %></h2></header>
+      <header><h2 class="t2" id="trail-erd">Schema of pinned <%= count_tag("#{@pinned.tables.size} #{'table'.pluralize(@pinned.tables.size)}") %><%= info_tip('The tables of the pinned models and pinned database tables, drawn as one schema group: keys only, relations inside the set.') %></h2></header>
       <% erd = @pinned.erd_mermaid %>
       <% if erd %>
-        <%= render 'woods_map/components/diagram', title: 'ERD of pinned', facts: ["#{@pinned.tables.size} tables", 'keys only'], name: 'trail pinned erd', mermaid_url: mmd.call(view: 'erd'), mermaid: erd,
+        <%= render 'woods_map/components/diagram', title: 'Schema of pinned', facts: ["#{@pinned.tables.size} tables", 'keys only'], name: 'trail pinned erd', mermaid_url: mmd.call(view: 'erd'), mermaid: erd,
               label: "Entity relationship diagram of the pinned units' tables: #{@pinned.tables.map(&:name).join(', ')}", refusal: (@pinned.erd_refusal && "#{@pinned.erd_refusal}; open the ERD page for every chunk."),
-              legend: [['──', 'association with a foreign key'], ['┄┄', 'association with no foreign key']], provenance: ['foreign_keys + associations', "gen #{gen}"] %>
+              legend: [['──', 'association with a foreign key'], ['┄┄', 'association with no foreign key']], provenance: ['foreign keys and associations', "gen #{gen}"] %>
       <% else %>
-        <p class="cap">No pinned model or table maps a published table. Pin a model, or open the <%= link_to('ERD', woods_map.erd_path) %>.</p>
+        <p class="cap">No pinned model or table maps a published table. Pin a model, or open the <%= link_to('Schema page', woods_map.erd_path) %>.</p>
       <% end %>
     </section>
     <section class="sec" aria-labelledby="trail-cochange">

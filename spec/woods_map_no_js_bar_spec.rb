@@ -5,12 +5,12 @@ require 'tmpdir'
 
 # Without JavaScript every destination and the search stay reachable at
 # every width. Found by the end-to-end sweep: a phone reader once had no way
-# to Units, Graph, ERD, Impact or search without a script. The shell is plain
+# to Units, Graph, Schema, Impact or search without a script. The shell is plain
 # links and native disclosures now: the activity rail from 640 up, the
 # bottom nav and its More disclosure below. The shell the engine renders,
 # with the shipped CSS, in a real browser at each width.
 RSpec.describe 'The shell without JavaScript', type: :request do
-  let(:destinations) { %w[Home Units Landscape Graph ERD Impact History Trail] }
+  let(:destinations) { %w[Home Units Landscape Graph Schema Impact History Trail] }
 
   it 'keeps every destination and the search reachable at every width' do
     skip 'Set WOODS_MAP_BROWSER to run the Chromium DOM/CSS regression' unless ENV['WOODS_MAP_BROWSER']

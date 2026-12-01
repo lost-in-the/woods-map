@@ -129,7 +129,8 @@ module WoodsMap
       @lens = WoodsMap::RangeReport::LENSES.include?(params[:lens]) ? params[:lens] : 'overview'
       if @report&.state == :available
         @range_report = WoodsMap::RangeReport.new(@report.data, repository: repository,
-                                                                focus: params[:focus].to_s.split(','))
+                                                                focus: params[:focus].to_s.split(','),
+                                                                focus_type: params[:focus_type])
         centre = @range_report.graph_centre if @lens == 'graph'
         @graph = graph_for(repository, centre) if centre
         @flows = WoodsMap::ImpactFlows.for_report(repository, @range_report) if @lens == 'flows'

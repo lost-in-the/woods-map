@@ -1247,7 +1247,8 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm[data-theme=light] .surface-step.s-raised{--hex:"#FFFFFF"}
 .wm[data-theme=light] .surface-step.s-stripe{--hex:"#F2F1F3"}
 .wm[data-theme=light] .surface-step.s-field{--hex:"#FFFFFF"}
-.wm .guide-switcher{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);padding:0;border:0;background:none}
+.wm .guide-switcher{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);padding:var(--s3) var(--s5);border:0;background:none}
+@container wm (max-width:639px){ .wm .guide-switcher{padding-inline:var(--s4)} }
 .wm .guide-switcher .btn{min-height:32px;border-radius:999px}
 .wm .guide-switcher .btn[aria-pressed=true]{border-color:var(--select);background:var(--hover);color:var(--bright)}
 .wm .status-chip.is-idle{border-color:var(--rule);background:var(--surface);color:var(--mut)}
@@ -1263,3 +1264,170 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 }
 /* Specimen bars inside the guide sit in their boards, not stuck to the viewport. */
 .wm .spec .bar{position:relative;top:auto;z-index:auto}
+
+/* ── Round 2 polish (beta+): input groups, choosers, the unit toolbar, Impact triage, language pass ──
+   Last in the sheet so it wins. Tokens only; no colour or size outside the scale. */
+/* Attached input groups span their row: the field takes the free width, the button keeps its own. */
+.wm .input-group{display:flex;width:100%}
+.wm .input-group > input,.wm .input-group > input.filter{flex:1 1 0%;min-width:0;width:auto;padding-inline:var(--s3)}
+.wm .input-group > select{flex:none}
+.wm .spec .input-group,.wm .mockup-body .input-group{max-width:100%}
+/* Home search fills the hero column (tokens.css sizes the bar search to 220px). On a phone or a touch screen the
+   "/" hint does nothing, so the placeholder gets its room. */
+.wm .home-search{width:100%;max-width:none}
+@container wm (max-width:639px){
+  .wm .home-search{gap:var(--s2);padding-left:var(--s3)}
+  .wm .home-search .kbd,.wm .home-search .search-icon,.wm .input-group .kbd{display:none}
+  .wm .home-search input.q{font-family:var(--ff-ui);font-size:var(--fs-12)}
+  .wm .home-search .btn.primary{padding-inline:var(--s3)}
+}
+@media (pointer:coarse){ .wm .home-search .kbd,.wm .input-group .kbd{display:none} }
+/* Reading pages share one left edge: the title block, the body and the hub tables start at the column edge. The
+   subtitle sits on its own line under the title with a clear gap, and the page body starts a step below. */
+.wm .page-main[data-layout=reading] .ident{padding:0;margin-bottom:var(--s5)}
+.wm .page-main[data-layout=reading] .main.inset{margin-left:0}
+.wm .page-main[data-layout=reading] .ident .t1 .sub{display:block;margin:var(--s2) 0 0;white-space:normal;line-height:1.45}
+.wm .page-main[data-layout=reading] .empty-state .t2{margin-top:0}
+.wm .ident .t1{line-height:1.2}
+.wm .ident .t1 .sub{line-height:1.45}
+/* Below 960 every section sits 16px in, so the title block and the page tabs take the same gutter. */
+@container wm (max-width:959px){
+  .wm .ident{padding-inline:var(--s4)}
+  .wm .page-main > .tabs.page-tabs{margin-inline:var(--s4)}
+}
+@container wm (max-width:639px){
+  .wm .ident .t1 .sub{margin-top:var(--s2)}
+}
+/* Chooser forms (Impact, Graph, Trail): the field, its label and the primary action on one row. */
+.wm .chooser-form{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);margin:var(--s3) 0 var(--s5);padding:0}
+.wm .chooser-form .input-group{flex:1 1 320px;max-width:620px}
+.wm .chooser-form .entry-forms{flex-basis:100%;margin:0;color:var(--mut);font-size:var(--fs-12)}
+.wm .pick-list .route-ctx{font-family:var(--ff-data)}
+/* The Impact chooser's second mode: compare the last two snapshots. */
+/* The workspace tab row keeps tabs and actions only; a tab's pickers sit in this toolbar above its content. */
+.wm .view-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s5);margin:var(--s4) var(--s5) 0;font-family:var(--ff-ui);font-size:var(--fs-12);color:var(--mut)}
+.wm .view-toolbar .ctl-grp{flex-wrap:wrap}
+.wm .view-toolbar .lbl{color:var(--mut)}
+.wm .view-toolbar + .sec{margin-top:var(--s4)}
+.wm .ws-tabs{gap:var(--s5)}
+@container wm (max-width:959px){ .wm .view-toolbar{margin-inline:var(--s4)} }
+/* The Code tab's View control: full words on wide screens, short ones on a phone. The header band and its tools
+   leave a phone; Settings joins the tab row there and the path stays in Details. */
+.wm .lens-short{display:none}
+.wm .pop-tools{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin-bottom:var(--s3)}
+.wm .pop-tools .pop-note{flex:1 1 100%;margin:0;color:var(--mut);font-size:var(--fs-12)}
+.wm .cv .hdr{display:none}
+@container wm (max-width:639px){
+  .wm .lens-long{display:none}
+  .wm .lens-short{display:inline}
+}
+/* File-level churn is one quiet 3px strip: neutral at every level, a little stronger when the file is hot. */
+.wm .cv .heat i{width:3px}
+.wm .cv .heat i.h1{background:var(--rule2)}
+.wm .cv .heat i.h2{background:color-mix(in srgb,var(--mut) 40%,transparent)}
+.wm .cv .heat i.h3{background:color-mix(in srgb,var(--mut) 70%,transparent)}
+.wm .cv .mg.has-src{cursor:help}
+/* Horizontally scrolling tab rows and type pills fade at the right edge, so a clipped label reads as "more". The fade
+   is a sticky canvas gradient at the row's end, not a mask: both rows are sticky bars, and a mask would let the page
+   scroll through them. It trails the last item, so at full scroll it covers empty canvas, never a label. */
+@container wm (max-width:959px){
+  .wm .tabs.page-tabs::after,.wm .type-pills.hscroll::after{content:"";position:sticky;right:0;flex:none;align-self:stretch;width:var(--s6);background:linear-gradient(to right,transparent,var(--canvas));pointer-events:none}
+  .wm .tabs.page-tabs,.wm .type-pills{padding-right:0}
+}
+.wm .type-pills .pill .cnt{font-family:var(--ff-ui);font-variant-numeric:tabular-nums;line-height:1}
+/* Top bar: the build warning is amber, the Home mark shows once (the rail has it from 640 up), a phone title starts
+   with a capital, and the reading trail folds into Recent. */
+.wm .bar .bar-fresh.is-differs .mod{color:var(--mod)}
+@container wm (min-width:640px){ .wm .bar .brand.is-home .wm-mark{display:none} }
+@container wm (max-width:639px){ .wm .bar .crumb-list li:last-child::first-letter{text-transform:uppercase} }
+.wm .bar .recent-pop{position:relative;flex:none;font-family:var(--ff-ui)}
+.wm .bar .recent-pop:not(:has([data-trail-target=list] a)){display:none}
+.wm .bar .recent-pop > summary{list-style:none;cursor:pointer;color:var(--mut);font-size:var(--fs-12);white-space:nowrap}
+.wm .bar .recent-pop > summary::-webkit-details-marker{display:none}
+.wm .bar .recent-pop > summary:hover,.wm .bar .recent-pop[open] > summary{color:var(--bright)}
+.wm .bar .recent-panel{position:absolute;top:calc(100% + var(--s2));left:0;z-index:7;min-width:220px;padding:var(--s2) 0;background:var(--raised);border:1px solid var(--rule2);border-radius:var(--r-ctl);box-shadow:var(--shadow-pop)}
+.wm .bar .recent-panel [data-trail-target=list]{display:flex;flex-direction:column}
+.wm .bar .recent-panel a{display:block;padding:var(--s1) var(--s4);color:var(--link);font-family:var(--ff-data);font-size:var(--fs-12);white-space:nowrap}
+.wm .bar .crumbs .path.trail.recent-pop{overflow:visible}
+/* From 960 the activity rail is 72px, so "Landscape" keeps a margin on both sides; between 640 and 959 it stays
+   64px and the labels set a little tighter. */
+.wm .activity-rail .rail-link,.wm .activity-rail .rail-tool{padding-inline:var(--s1)}
+@media (min-width:960px){ .wm .app-shell{grid-template-columns:72px minmax(0,1fr)} }
+@media (max-width:959px){ .wm .activity-rail .rail-link,.wm .activity-rail .rail-tool{letter-spacing:-.02em;padding-inline:2px} }
+/* Files sheet: a file name starts under its folder's name (caret 11px plus the 8px gap), and rows share a height. */
+.wm .tree .f{padding-left:calc(var(--s4) + 19px + var(--l,0) * var(--s4))}
+.wm .tree .c{flex:none}
+@media (pointer:coarse){ .wm .tree .d,.wm .tree .f{box-sizing:border-box;min-height:44px} }
+@container wm (max-width:639px){ .wm .tree .d,.wm .tree .f{box-sizing:border-box;min-height:44px} }
+/* Home hub rows on a phone: the type chip stays beside the name, the links start the second line. */
+@container wm (max-width:639px){
+  .wm .hub-name{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:var(--s2)}
+  .wm .hub-name .type-badge{margin-left:0}
+}
+/* Warnings as alert rows (Part 4, pattern 2): chip and title, one line of impact, actions at the right. */
+.wm .alert-row-title{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
+.wm .alert-row-title code,.wm .alert-row-meta code{font-family:var(--ff-data);font-size:var(--fs-12);color:var(--text)}
+.wm .passage-warnings{margin:var(--s4) 0 0}
+.wm .alert-row-side .tool{font-size:var(--fs-12)}
+@container wm (max-width:639px){ .wm .passage-warnings .alert-row{grid-template-columns:1fr} .wm .passage-warnings .alert-row-side{justify-content:flex-start} }
+/* Calm notes: what Woods did not check, in muted ink with an outline circle, never a warning box. */
+.wm .info-note{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s1) var(--s2);margin:var(--s3) 0 0;max-width:80ch;color:var(--mut);font-size:var(--fs-13);line-height:1.55}
+.wm .info-note b{color:var(--text);font-weight:600}
+.wm .info-note .wm-icon{vertical-align:-2px}
+.wm .about-data{margin-top:var(--s4)}
+.wm .about-data .how-body p + p{margin-top:var(--s2)}
+/* Status glyphs in a .mod span take the modified hue, as the freshness glyphs take theirs. */
+.wm span.mod{color:var(--mod)}
+/* Impact: the coverage note sits under the comparison title, with no separator to orphan when it wraps. */
+.wm .impact-note .coverage-note{margin:var(--s2) var(--s5) 0;gap:var(--s2) var(--s3)}
+@container wm (max-width:959px){ .wm .impact-note .coverage-note{margin-inline:var(--s4)} }
+.wm .candidate-tests .cmd-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3);margin-top:var(--s3)}
+.wm .candidate-tests .cmd-row pre.cmd{flex:1 1 320px;margin:0;overflow-x:auto}
+/* Refusals: the fix steps as a list, after one sentence of cause. */
+.wm .refusal-panel .lead{margin:var(--s2) 0 var(--s3);color:var(--text)}
+.wm .fix-lead{margin:var(--s3) 0 var(--s1);color:var(--text);font-weight:600}
+.wm .fix-steps{margin:0 0 var(--s3);padding-left:var(--s5);color:var(--text);display:grid;gap:var(--s1)}
+/* Landscape: one level of cards (no frame around the containers), tighter cards, exports in one menu. */
+.wm .c4sys{border:0;padding:0;background:transparent}
+.wm .c4box{padding:var(--s2) var(--s3)}
+.wm .export-menu{position:relative;margin-left:auto}
+.wm .export-menu > .pop-panel{width:min(300px,calc(100vw - 32px));padding:var(--s2) 0}
+.wm .export-list{list-style:none;margin:0;padding:0}
+.wm .export-list a{display:block;padding:var(--s2) var(--s4);color:var(--link);text-decoration:underline;text-underline-offset:3px}
+/* Guidelines: the title has its own band above the outline and the content, and the specimens start at the
+   column edge (16px gutter on a phone). The Home mockup reuses Home's classes. */
+.wm .guide-shell .spec{padding:0}
+.wm .mockup-home{gap:var(--s4)}
+.wm .mockup-home .home-title{font-size:var(--fs-24);line-height:1.2}
+/* Round 3 polish. Phone More menu: a scrim dims the page above the bottom nav (a tap on it closes the menu,
+   since it belongs to the summary), and while the menu is open More is the only slot that reads as current. */
+@container wm (max-width:639px){
+  .wm .bottom-nav .more-nav[open] > summary::before{content:"";position:fixed;inset:0 0 calc(56px + env(safe-area-inset-bottom)) 0;background:rgb(0 0 0 / .5);cursor:default}
+  .wm .bottom-nav:has(.more-nav[open]) .bn-link[aria-current=page]{box-shadow:none;color:var(--mut);font-weight:500}
+  .wm .bottom-nav .more-nav[open] > .bn-link{box-shadow:inset 0 2px 0 var(--select);font-weight:600}
+  .wm .bottom-nav .more-panel{z-index:1}
+}
+/* Impact chooser: one compare card, the latest pair preselected, sunk --field selects and one primary action. */
+.wm .snapshot-card{display:flex;flex-direction:column;gap:var(--s2);box-sizing:border-box;margin-bottom:var(--s5);padding:var(--s4);border:1px solid var(--rule);border-radius:var(--r-ctl);background:var(--surface)}
+.wm .snap-fields{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--s3);margin-top:var(--s2)}
+.wm .snap-field{display:flex;flex-direction:column;gap:var(--s1);color:var(--mut);font-size:var(--fs-12)}
+.wm .snap-select{box-sizing:border-box;min-width:180px;min-height:32px;padding:0 var(--s3);border:1px solid var(--control);border-radius:var(--r-ctl);background:var(--field);box-shadow:inset 0 1px 2px rgba(0,0,0,.18);color:var(--text);font:inherit;font-size:var(--fs-13)}
+.wm .snap-select:focus-visible{outline:2px solid var(--select);outline-offset:1px}
+.wm .snap-fields .btn.primary{min-height:32px}
+/* Code on a tablet (640 to 1099): the notes lane leaves so Ruby keeps its width, and Rails notes in the tab row
+   holds the same notes, as on a phone. The tab row wraps its controls under the tabs rather than clipping one. */
+@container wm (min-width:640px) and (max-width:1099px){
+  .wm .cvwrap .cv,.wm .cvwrap .cv.nomargin{grid-template-columns:8px 44px minmax(max-content,1fr)}
+  .wm[data-code-wrap=on] .cvwrap .cv,.wm[data-code-wrap=on] .cvwrap .cv.nomargin{grid-template-columns:8px 44px minmax(0,1fr)}
+  .wm .cv .mg{display:none}
+  .wm .cv .peek{grid-column:3 / 4}
+  .wm .mobile-notes{display:block}
+  .wm .ws-tabs{flex-wrap:wrap;row-gap:0}
+  .wm .ws-tabs .page-tabs{flex:1 0 auto;max-width:100%}
+  .wm .ws-dock{margin-left:auto;padding-bottom:var(--s2)}
+}
+/* ERD counts: the KPI strip's detail line under each count. */
+.wm .kpi-strip .kpi-d{color:var(--dim);font-size:var(--fs-11)}
+.wm .kpi-strip .kpi-d.bad-count{color:var(--risk);font-weight:600}
+/* A lifecycle's async hop spans the step columns in regular weight; only the job's link stays bold. */
+.wm .tbl tr.bnd td.id{font-family:var(--ff-ui);font-weight:400}

@@ -8,7 +8,7 @@ RSpec.describe 'The controller Routes tab', type: :request do
   it 'sits between Code and Passage with the route count' do
     expect(response).to have_http_status(:ok)
     tabs = doc.css('.page-tabs a').map { |a| a.text.squish }
-    expect(tabs.first(3)).to eq(['Code', 'Routes 11', 'Passage 9'])
+    expect(tabs.first(3)).to eq(['Code', 'Routes 11', 'Request flow 9'])
     expect(doc.at_css('.page-tabs a[aria-current="page"]').text).to start_with('Routes')
   end
 

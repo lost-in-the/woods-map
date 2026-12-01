@@ -18,7 +18,7 @@
                             (@hotspots.code_sizes.any? ? ['⤓ treemap .mmd', public_url_for(woods_map.landscape_diagram_mmd_path(diagram: 'treemap', size: (@hotspots.metric == 'loc' ? nil : @hotspots.metric)))] : nil),
                             (@hotspots.forward_flow.any? ? ['⤓ sankey .mmd', public_url_for(woods_map.landscape_diagram_mmd_path(diagram: 'sankey'))] : nil)].compact }.fetch(@tab, []) %>
 <%= render 'woods_map/shared/ident', title: l.system_name, subtitle: subtitle,
-      controls: safe_join([group, render('woods_map/shared/share', texts: texts), link_to('Open graph', woods_map.graph_path, class: 'btn primary')].compact, ' ') %>
+      controls: safe_join([group, render('woods_map/shared/share', texts: texts), link_to('Open graph', woods_map.graph_path, class: 'btn')].compact, ' ') %>
 <%= render 'woods_map/shared/tabs', label: 'Landscape tabs', tabs: [
       { label: 'Context', count: 'L1', href: woods_map.landscape_path(tab: 'context'), current: @tab == 'context' },
       { label: 'Containers', count: 'L2', href: woods_map.landscape_path(tab: 'containers'), current: @tab == 'containers' },

@@ -1,21 +1,45 @@
 <% content_for :title, 'Woods Map · refused' %>
+<%# A refusal (Part 4, pattern 4): the headline, one sentence of cause, then the ways to fix it as a list. %>
 <div class="empty-state refusal-panel">
   <div class="eyebrow">HTTP 403</div>
   <h1 class="t2">Woods Map refused the request</h1>
   <% case @reason %>
   <% when :host %>
-    The host's <code>config.authorize</code> hook did not allow this request. Sign in to the host application with an account the hook accepts, then open the map again.
+    <p class="lead">The host's <code>config.authorize</code> hook did not allow this request.</p>
+    <p class="fix-lead">To open Woods Map:</p>
+    <ol class="fix-steps">
+      <li>Sign in to the host application with an account that the hook accepts.</li>
+      <li>Open the map again.</li>
+    </ol>
   <% when :origin %>
-    The request came from another origin. Writes to the map are accepted from its own origin only; open the map directly and try again.
+    <p class="lead">The request came from another origin. Woods Map accepts writes from its own origin only.</p>
+    <p class="fix-lead">To continue:</p>
+    <ol class="fix-steps">
+      <li>Open the map directly in this browser.</li>
+      <li>Try the action again.</li>
+    </ol>
   <% when :rebinding %>
-    The request arrived over loopback but named a host that is not loopback, which is how a DNS-rebinding page would reach the map through this browser. Open the map at <code>localhost</code> or <code>127.0.0.1</code>, list the name in <code>config.allowed_origins</code>, or configure <code>WOODS_MAP_TOKEN</code>.
+    <p class="lead">This request came from this computer, but it used a host name that Woods Map does not trust.</p>
+    <p class="fix-lead">To open Woods Map, do one of these:</p>
+    <ul class="fix-steps">
+      <li>Open the map at <code>localhost</code> or <code>127.0.0.1</code>.</li>
+      <li>Add this host name to <code>config.allowed_origins</code>.</li>
+      <li>Set <code>WOODS_MAP_TOKEN</code> for remote access.</li>
+    </ul>
+    <p class="cap">Woods Map blocks this case because a DNS-rebinding page can use it to read the map through your browser.</p>
   <% else %>
-    This host is not loopback and no <code>WOODS_MAP_TOKEN</code> is configured, so the map does not boot its routes. Set the token and open <code>/woods?token=…</code> once; it becomes a cookie. <code>config.authorize</code> can put the host's own sign-in in front of the token; it does not replace it.
+    <p class="lead">This host is not loopback, and no <code>WOODS_MAP_TOKEN</code> is set.</p>
+    <p class="fix-lead">To open Woods Map:</p>
+    <ol class="fix-steps">
+      <li>Set <code>WOODS_MAP_TOKEN</code> on the host.</li>
+      <li>Open <code>/woods?token=…</code> once. The token becomes a cookie.</li>
+      <li>Optional: put the host's own sign-in in front of the token with <code>config.authorize</code>.</li>
+    </ol>
     <pre class="cmd" tabindex="0" role="region" aria-label="Token and hook configuration">WOODS_MAP_TOKEN=$(openssl rand -hex 24)   # staging only
 # config/initializers/woods_map.rb
 WoodsMap.configure do |c|
   c.authorize = ->(r) { r.env["warden"].user&.admin? }
 end</pre>
   <% end %>
-  <div class="cap">No index data, no unit names and no paths appear on this page; it is served before the map opens anything.</div>
+  <div class="cap">This page shows no index data, unit names or paths. Woods Map serves it before it opens the index.</div>
 </div>

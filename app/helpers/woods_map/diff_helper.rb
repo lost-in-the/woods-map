@@ -58,9 +58,10 @@ module WoodsMap
     # @param range_url [#call] the page's URL with overrides
     # @return [ActiveSupport::SafeBuffer, String]
     def changed_diff(change, report, range_url)
-      return tag.span('no source on both sides', class: 'mut') unless change['source_changes']
+      return tag.span('no source on both sides', class: 'mut') unless report.diffable?(change)
       unless report.focused?(change)
-        return link_to('show the diff', range_url.call(focus: change['identifier'], lens: 'changed', anchor: 'chg'))
+        return link_to('show the diff', range_url.call(focus: change['identifier'], focus_type: change['type'],
+                                                       lens: 'changed', anchor: 'chg'))
       end
 
       diff = SourceDiff.new(woods_map_config.index_path, identifier: change['identifier'], type: change['type'],

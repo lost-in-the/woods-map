@@ -2,7 +2,7 @@
 <% groups = [
      { label: 'events', count: 'steps', items: [{ key: '1', text: 'create', own: '6 steps, 1 async' }, { key: '2', text: 'update', own: '4 steps', current: true }, { key: '3', text: 'destroy', own: '2 steps, cascade 3 tables' }] },
      { label: 'transitions', count: 'state machine', items: [{ text: 'publish', own: 'draft → published, 1 async ⚑' }, { text: 'archive', own: 'published → archived' }, { text: 'restore', own: 'guard user.admin?' }] },
-     { label: 'limits', count: '2', items: [{ text: safe_join(['proc callback on ', tag.code('after_touch'), ' not analysed ', layer_chip('CallbackAnalyzer')]) }, { text: safe_join(['nothing here proves a path ran ', layer_chip('static')]) }] }
+     { label: 'limits', count: '2', items: [{ text: safe_join(['Woods does not analyse the proc callback on ', tag.code('after_touch'), '.']) }, { text: safe_join(['nothing here proves a path ran ', layer_chip('static')]) }] }
    ]
    filters = { label: 'via', count: '8', filters: [{ label: 'belongs_to, has_many', count: '3', checked: true, name: 'via_assoc' }, { label: 'through, join', count: '1', checked: true, name: 'via_through' }, { label: 'test_coverage', count: '3', checked: false, name: 'via_tests' }] }
    tree_rows = [

@@ -35,22 +35,22 @@ RSpec.describe 'Journey and LSP-like navigation across views', type: :request do
     it 'links foreign key target tables to ERD focus' do
       get '/woods/erd'
       expect(response).to have_http_status(:ok)
-      fk_links = html_response_document.css('table[aria-label="Tables in this chunk"] tbody td a').pluck('href')
+      fk_links = html_response_document.css('table[aria-label="Tables in this group"] tbody td a').pluck('href')
       expect(fk_links).to include(a_string_including('focus=users'))
     end
 
-    it 'links Routes rail actions to Passage and offers Open in the Trail on Passage' do
+    it 'links Routes rail actions to Passage and offers Trace from here on Passage' do
       get '/woods/units/controller/UsersController/routes'
       expect(html_response_document.css('nav.rail a').pluck('href'))
         .to include(a_string_including('/woods/units/controller/UsersController/passage'))
 
       get '/woods/units/controller/UsersController/passage'
-      expect(html_response_document.css('a.btn').map(&:text)).to include('Open in the Trail')
+      expect(html_response_document.css('a.btn').map(&:text)).to include('Trace from here')
     end
 
-    it 'offers Open in the Trail on Model Lifecycle and lists controller actions in the Trail chooser' do
+    it 'offers Trace from here on Model Lifecycle and lists controller actions in the Trail chooser' do
       get '/woods/units/model/User/lifecycle'
-      trail_link = html_response_document.css('a.btn').find { |a| a.text == 'Open in the Trail' }
+      trail_link = html_response_document.css('a.btn').find { |a| a.text == 'Trace from here' }
       expect(trail_link&.[]('href')).to include('/woods/trail?', 'User%40')
 
       get '/woods/trail'

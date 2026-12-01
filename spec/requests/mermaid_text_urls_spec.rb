@@ -60,7 +60,7 @@ RSpec.describe 'Mermaid text URLs (D-25)', type: :request do
       '/woods/units/model/User/passage.mmd' => [404, "A model has no passage.\n"],
       '/woods/impact.mmd' => [400, "Name the focus: /woods/impact.mmd?focus=<identifier>.\n"],
       '/woods/impact.mmd?from=1&to=now' => [404, "A range has no Mermaid text here; Woods publishes its report.\n"],
-      '/woods/erd.mmd?chunk=users' => [404, "No chunk users by namespace; there are 1.\n"] }
+      '/woods/erd.mmd?chunk=users' => [404, "No group users by namespace. There are 1.\n"] }
       .each do |path, (status, body)|
         get path
         expect([response.status, response.media_type, response.body]).to eq([status, 'text/plain', body])

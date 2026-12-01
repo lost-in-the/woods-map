@@ -23,7 +23,7 @@ RSpec.describe 'Scale limits', type: :request do
       pager = document.at_css('nav.pager')
       expect(pager.text).to include('1 to 2 of 3 model units, page 1 of 2.')
       expect(pager.at_css('a[rel=next]')['href']).to eq('/woods/units?page=2&type=model')
-      expect(document.at_css('nav.rail a[aria-current=page]').text).to start_with('model')
+      expect(document.at_css('nav.rail a[aria-current=page]').text).to start_with('Models')
     end
 
     it 'clamps a page past the end to the last page' do

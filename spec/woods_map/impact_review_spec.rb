@@ -23,12 +23,12 @@ RSpec.describe WoodsMap::ImpactReview do
 
   it 'runs the unassigned-ivar rule on the per-action facts, from the mailer or from its template' do
     [review('MailingListMailer', depth: 1), review('mailing_list_mailer/new_post.html.erb', depth: 1)].each do |v|
-      finding = v.findings.find { |f| f.rule == 'template reads unassigned ivar' }
+      finding = v.findings.find { |f| f.rule == 'template reads an unassigned @variable' }
       expect(finding.where).to eq('mailing_list_mailer/new_post.html.erb')
       expect(finding.evidence).to start_with('mailing_list_mailer/new_post.html.erb mentions @preferences')
     end
-    expect(review('UsersController', depth: 1).rules.find { |x| x.name == 'template reads unassigned ivar' }.result)
-      .to include('incomplete')
+    rule = review('UsersController', depth: 1).rules.find { |x| x.name == 'template reads an unassigned @variable' }
+    expect(rule.result).to include('incomplete')
   end
 
   it 'lists the gaps where no test reaches the focus or a direct dependent' do

@@ -49,7 +49,8 @@ module WoodsMap
       identifier, type = identity
       raw = record(identity) || {}
       { 'data' => {
-        'id' => node_id(identity), 'identifier' => identifier, 'label' => identifier, 'type' => type,
+        'id' => node_id(identity), 'identifier' => identifier, 'type' => type,
+        'label' => PlainWords.unit_name(identifier, type), 'type_label' => CopyHelper.type_label(type),
         'focus' => identity == @focus, 'file_path' => raw['file_path'],
         'pagerank' => @graph.dig('pagerank', identifier), 'change_frequency' => raw['change_frequency'],
         'hub' => (@hubs.key?(identifier) if @analysis.key?('hubs')),
@@ -64,7 +65,7 @@ module WoodsMap
       to = [edge.to, edge.to_type]
       raw = raw_edge(edge)
       { 'data' => { 'id' => self.class.edge_id(edge), 'source' => node_id(from), 'target' => node_id(to),
-                    'via' => edge.via, 'depth' => edge.depth,
+                    'via' => edge.via, 'via_label' => PlainWords.via(edge.via), 'depth' => edge.depth,
                     'through' => raw['through'], 'cross_database' => raw['cross_database'] } }
     end
 

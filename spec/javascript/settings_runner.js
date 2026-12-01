@@ -52,7 +52,12 @@ async function runSettingsRegression() {
     check(!doc.body.dataset.codeWrap && win.getComputedStyle(src).whiteSpace === 'pre', 'unwrapped by default')
     check(region.scrollWidth > region.clientWidth, 'default: one region scrolls the long line')
 
-    const opener = doc.querySelector('[aria-controls="wm-settings"]')
+    // From 640 up the code header holds Settings. On a phone that header leaves (source first) and the
+    // Details disclosure holds Settings instead, so open Details and use the visible control.
+    const visible = (el) => (el.checkVisibility ? el.checkVisibility() : el.getClientRects().length > 0)
+    const openers = () => [...doc.querySelectorAll('[data-action~="settings#open"]')].filter(visible)
+    if (openers().length === 0) doc.querySelector('.relations-pop').open = true
+    const opener = openers()[0]
     opener.focus(); opener.click()
     const dialog = doc.getElementById('wm-settings')
     check(dialog.open && doc.activeElement?.name === 'lens' && doc.activeElement.checked, 'opens modally with the current lens focused')

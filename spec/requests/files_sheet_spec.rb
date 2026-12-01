@@ -80,7 +80,7 @@ RSpec.describe 'The files sheet', type: :request do
     get '/woods/guidelines'
     document = html_response_document
     expect(document.css('[data-action~="sheet#open"], .sheet [data-sheet-target=tree], .sheet nav a')).to be_empty
-    destinations = %w[Home Units Landscape Graph ERD Impact History Trail]
+    destinations = %w[Home Units Landscape Graph Schema Impact History Trail]
     expect(document.css('nav.activity-rail a.rail-link').map { |a| a.text.strip }).to eq(destinations)
     expect(document.css('nav.bottom-nav a').map { |a| a.text.strip }).to include(*destinations)
   end

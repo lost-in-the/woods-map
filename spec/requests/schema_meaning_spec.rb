@@ -46,7 +46,7 @@ RSpec.describe 'What the Schema tab says the evidence means', type: :request do
     it 'links to the whole-database ERD focused on this table for the table foreign keys' do
       get '/woods/units/model/User/schema'
       link = er_section.css('a').find { |a| a['href'].to_s.include?('/woods/erd') }
-      expect(link&.text).to include('ERD')
+      expect(link&.text).to include('Schema')
       expect(link['href']).to include('focus=users')
     end
 

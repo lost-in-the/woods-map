@@ -4,31 +4,31 @@
 <div class="body" data-controller="trail" data-trail-url-value="<%= trail_url %>">
   <div class="main landscape">
     <% unless l.attributed? %>
-      <%= render 'woods_map/components/banner', severity: :warn, lead: 'No container attribution.', text: safe_join(['This generation was extracted by a Woods that does not publish ', tag.code('metadata.container'), ' (', link_to('the Woods issue', 'https://github.com/lost-in-the/woods/issues/759', title: 'woods#759'), '). Extract again to draw the containers; hotspots and domains still read.']) %>
+      <%= render 'woods_map/components/banner', severity: :warn, lead: 'No container attribution.', text: safe_join(['The Woods that extracted this snapshot does not publish ', tag.code('metadata.container'), ' (', link_to('the Woods issue', 'https://github.com/lost-in-the/woods/issues/759', title: 'woods#759'), '). Extract again to draw the containers. Hotspots and domains still work.']) %>
     <% end %>
     <section class="sec">
       <header>
         <h2 class="t2">Containers <%= count_tag("#{l.processes.size} #{'process'.pluralize(l.processes.size)}, #{l.stores.size} #{'store'.pluralize(l.stores.size)}, #{l.externals.size} external #{'system'.pluralize(l.externals.size)}") %><%= info_tip('C4 level 2. Membership comes from each unit\'s metadata.container; technologies from the BehavioralProfile configuration unit. Logical, not physical: the index does not know how many processes run, or where.') %></h2>
-        <span class="goto">export: <%= safe_join(WoodsMap::LandscapeExport::FORMATS.map { |format, (ext, name)| link_to(name, woods_map.public_send(:"landscape_#{ext == 'mmd' ? 'mmd' : ext}_path"), type: 'text/plain', rel: 'alternate', data: { export: format }) }, ', ') %></span>
+        <details class="ws-pop export-menu"><summary class="btn">Export ▾</summary><div class="pop-panel" role="group" aria-label="Export the container diagram"><ul class="export-list"><% WoodsMap::LandscapeExport::FORMATS.each do |format, (ext, name)| %><li><%= link_to("Download #{name} (.#{ext})", woods_map.public_send(:"landscape_#{ext == 'mmd' ? 'mmd' : ext}_path"), type: 'text/plain', rel: 'alternate', data: { export: format }) %></li><% end %></ul></div></details>
       </header>
       <% if l.attributed? %>
         <div class="c4grid">
           <div class="c4col" aria-label="People">
-            <div class="eyebrow">people, from host config</div>
+            <div class="eyebrow">people</div>
             <% if woods_map_config.landscape_actors.any? %>
               <% woods_map_config.landscape_actors.each do |actor| %>
                 <div class="c4box person"><span class="st">«person»</span><b><%= actor[:name] || actor['name'] %></b><span class="tech"><%= actor[:description] || actor['description'] %></span><% if (uses = actor[:uses] || actor['uses']) %><ul><li><span class="k" aria-hidden="true">→</span><span><%= uses %></span></li></ul><% end %></div>
               <% end %>
             <% else %>
-              <p class="cap">None declared. People are the host's to name: <code>config.landscape_actors</code>.</p>
+              <p class="cap">No people configured. Set <code>config.landscape_actors</code> to list who uses this app.</p>
             <% end %>
           </div>
           <div class="c4sys">
-            <div class="eyebrow"><%= [l.system_name, l.rails, 'software system'].compact.join(', ') %></div>
+            <div class="eyebrow"><%= [l.system_name, l.rails].compact.join(', ') %></div>
             <div class="c4boxes"><% l.containers.each do |box| %><%= render 'woods_map/landscape/box', box: box, landscape: l %><% end %></div>
             <p class="cap">
               <% shared = l.shared %>
-              <% if shared.any? %>shared by every process: <%= safe_join(shared.map { |type, n| link_to("#{n} #{type.tr('_', ' ').pluralize(n)}", "#{woods_map.units_path}#type-#{type}") }, ', ') %><% end %><% if l.engines.any? %><%= shared.any? ? '; ' : '' %><%= l.engines.size %> <%= 'engine'.pluralize(l.engines.size) %> (<%= l.engines.first(6).join(', ') %><%= ', …' if l.engines.size > 6 %>)<% end %>
+              <% if shared.any? %>shared by every process: <%= safe_join(shared.map { |type, n| link_to("#{n} #{type_label(type, count: n)}", "#{woods_map.units_path}#type-#{type}") }, ', ') %><% end %><% if l.engines.any? %><%= shared.any? ? '; ' : '' %><%= l.engines.size %> <%= 'engine'.pluralize(l.engines.size) %> (<%= l.engines.first(6).join(', ') %><%= ', …' if l.engines.size > 6 %>)<% end %>
             </p>
           </div>
           <div class="c4col" aria-label="External systems">
@@ -61,6 +61,6 @@
         <p class="cap">The analysis finds no bridge, cycle or uncovered hub.</p>
       <% end %>
     </section>
-    <%= render 'woods_map/shared/status', items: ["actors from config.landscape_actors, #{woods_map_config.landscape_actors.size} declared", 'containers from metadata.container', "gen #{@repository.generation_number}"], keys: [[%w[/], 'search']] %>
+    <%= render 'woods_map/shared/status', items: ["#{woods_map_config.landscape_actors.size} #{'person'.pluralize(woods_map_config.landscape_actors.size)} from host config", 'containers from the index', "gen #{@repository.generation_number}"], keys: [[%w[/], 'search']] %>
   </div>
 </div>

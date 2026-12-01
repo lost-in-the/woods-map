@@ -12,41 +12,37 @@
       <div class="mockup-frame">
         <div class="mockup-bar">
           <%= woods_map_pigeon_mark %>
-          <span class="crumb">Woods Map / <b>Status · gen 2</b></span>
-          <div class="right">
-            <%= render 'woods_map/components/status_chip', kind: :fresh, label: 'Current' %>
-            <span class="kbd">/</span>
-          </div>
+          <span class="crumb">Woods Map / <b>Home · gen 2</b></span>
+          <div class="right"><%= render 'woods_map/components/status_chip', kind: :idle, label: 'Up to date' %></div>
         </div>
         <div class="mockup-body">
-          <div class="home-board">
+          <%# Built from the live Home classes (status/show), so the mockup and the page cannot drift apart. %>
+          <div class="home mockup-home">
             <div class="home-hero">
-              <p class="home-lead">Explore 37 indexed units across 12 types from generation 2.</p>
+              <p class="home-title">37 units indexed</p>
+              <p class="home-sub">gen 2 · f100000 · main · 12 types</p>
               <div class="input-group home-search-group">
                 <input class="filter home-search-input" type="search" value="PrintRun" aria-label="Mockup codebase search">
-                <button class="btn outline" type="button">Search</button>
+                <button class="btn primary" type="button">Search</button>
               </div>
             </div>
-            <div class="home-grid">
-              <div class="home-pane">
-                <header><h4 class="t3">Browse by type</h4></header>
-                <ul class="home-types">
-                  <li><a class="home-type-link" href="#mockup-home"><span>database tables</span><span class="cnt">6</span></a></li>
-                  <li><a class="home-type-link" href="#mockup-home"><span>models</span><span class="cnt">5</span></a></li>
-                  <li><a class="home-type-link" href="#mockup-home"><span>routes</span><span class="cnt">5</span></a></li>
-                  <li><a class="home-type-link" href="#mockup-home"><span>controllers</span><span class="cnt">3</span></a></li>
-                  <li><a class="home-type-link" href="#mockup-home"><span>jobs</span><span class="cnt">3</span></a></li>
-                  <li><a class="home-type-link" href="#mockup-home"><span>services</span><span class="cnt">2</span></a></li>
-                </ul>
-              </div>
-              <div class="home-pane">
-                <header><h4 class="t3">Most connected hubs</h4></header>
-                <ul class="home-hubs">
-                  <li><span class="home-hub-name"><a href="#mockup-home">PrintRun</a> <span class="mut">model</span></span><span class="home-hub-meta"><span class="cnt">9 dep</span> · <a href="#mockup-home">graph</a></span></li>
-                  <li><span class="home-hub-name"><a href="#mockup-home">PrintRunsController</a> <span class="mut">controller</span></span><span class="home-hub-meta"><span class="cnt">5 dep</span> · <a href="#mockup-home">graph</a></span></li>
-                  <li><span class="home-hub-name"><a href="#mockup-home">PressBatch</a> <span class="mut">model</span></span><span class="home-hub-meta"><span class="cnt">3 dep</span> · <a href="#mockup-home">graph</a></span></li>
-                </ul>
-              </div>
+            <div class="home-sec">
+              <h4 class="t3">Most connected hubs</h4>
+              <ul class="hub-list">
+                <li><span class="hub-name"><a class="id" href="#mockup-home">PrintRun</a> <span class="type-badge">model</span></span><span class="hub-count num"><span class="mut">used by</span> 9</span><span class="hub-links"><a href="#mockup-home">Graph</a><a href="#mockup-home">Impact</a></span></li>
+                <li><span class="hub-name"><a class="id" href="#mockup-home">PrintRunsController</a> <span class="type-badge">controller</span></span><span class="hub-count num"><span class="mut">used by</span> 5</span><span class="hub-links"><a href="#mockup-home">Graph</a><a href="#mockup-home">Impact</a></span></li>
+                <li><span class="hub-name"><a class="id" href="#mockup-home">PressBatch</a> <span class="type-badge">model</span></span><span class="hub-count num"><span class="mut">used by</span> 3</span><span class="hub-links"><a href="#mockup-home">Graph</a><a href="#mockup-home">Impact</a></span></li>
+              </ul>
+            </div>
+            <div class="home-sec">
+              <h4 class="t3">Browse by type</h4>
+              <ul class="home-types">
+                <li><a class="home-type-link" href="#mockup-home"><span>tables</span><span class="cnt">6</span></a></li>
+                <li><a class="home-type-link" href="#mockup-home"><span>models</span><span class="cnt">5</span></a></li>
+                <li><a class="home-type-link" href="#mockup-home"><span>routes</span><span class="cnt">5</span></a></li>
+                <li><a class="home-type-link" href="#mockup-home"><span>controllers</span><span class="cnt">3</span></a></li>
+                <li><a class="home-type-link" href="#mockup-home"><span>jobs</span><span class="cnt">3</span></a></li>
+              </ul>
             </div>
           </div>
         </div>
@@ -80,7 +76,7 @@
               <li class="alert-row is-mod">
                 <div>
                   <p class="alert-row-title">author_mailer/proof_ready.html.erb reads @delivery_window</p>
-                  <p class="alert-row-meta">AuthorMailer#proof_ready assigns none · template ivar check</p>
+                  <p class="alert-row-meta">AuthorMailer#proof_ready assigns no @variable · template @variable check</p>
                 </div>
                 <div class="alert-row-side">
                   <%= render 'woods_map/components/status_chip', kind: :warn, label: 'Advisory' %>

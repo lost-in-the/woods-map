@@ -38,7 +38,7 @@
     <% if tiles.any? %>
       <details class="ws-pop relations-pop">
         <summary class="btn">Details ▾</summary>
-        <div class="pop-panel" id="relations" role="group" aria-label="Details of <%= page.identifier %>"><%= render 'woods_map/components/facts', tiles: tiles %></div>
+        <div class="pop-panel" id="relations" role="group" aria-label="Details of <%= page.identifier %>"><% if local_assigns[:details_tools] %><div class="pop-tools"><%= details_tools %></div><% end %><%= render 'woods_map/components/facts', tiles: tiles %></div>
       </details>
     <% end %>
   </div>

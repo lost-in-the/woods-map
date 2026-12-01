@@ -66,7 +66,7 @@ module WoodsMap
         end
         Finding.new(severity: :blocking, rule: 'association without a foreign key, not polymorphic',
                     where: ["#{model&.dig('identifier')} belongs_to :#{assoc&.dig('name')}", "#{r.from}.#{r.column}"],
-                    evidence: 'associations ∖ foreign_keys')
+                    evidence: 'association with no foreign key')
       end
     end
 
@@ -74,7 +74,7 @@ module WoodsMap
       @erd.relations.select { |r| r.enforced && !r.association && @erd.table_named(r.from)&.model }.map do |r|
         Finding.new(severity: :blocking, rule: 'foreign key without an association',
                     where: ["#{r.from}.#{r.column} → #{r.to}", "no belongs_to on #{@erd.table_named(r.from).model}"],
-                    evidence: 'foreign_keys ∖ associations')
+                    evidence: 'foreign key with no association')
       end
     end
 
@@ -82,20 +82,20 @@ module WoodsMap
       cross_database.map do |model, a|
         Finding.new(severity: :note, rule: 'cross-database association, no FK, no join',
                     where: ["#{model['identifier']} #{a['type']} :#{a['name']}", "#{a['from_db']} → #{a['to_db']}"],
-                    evidence: 'from_db ≠ to_db')
+                    evidence: 'models on two databases')
       end
     end
 
     def unmodelled
       @erd.unmodelled.map do |name|
-        Finding.new(severity: :note, rule: 'unmodelled table', where: [name], evidence: 'database_table, no model')
+        Finding.new(severity: :note, rule: 'unmodelled table', where: [name], evidence: 'table with no model')
       end
     end
 
     def unresolved
       @erd.unresolved_unmodelled.map do |name|
         Finding.new(severity: :note, rule: 'analysis names a table the index does not publish', where: [name],
-                    evidence: 'graph_analysis.unmodelled_tables')
+                    evidence: 'named by the graph analysis')
       end
     end
 
@@ -104,7 +104,7 @@ module WoodsMap
       return [] if tables.empty?
 
       [Finding.new(severity: :note, rule: 'polymorphic columns without FK, by design', where: tables,
-                   evidence: 'associations, polymorphic')]
+                   evidence: 'polymorphic associations')]
     end
   end
 end

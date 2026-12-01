@@ -7,9 +7,14 @@ module WoodsMap
   # unit fold into one row carrying all underlying evidence.
   class ImpactRisks
     # One rendered row of the Risks table (a single risk, or folded cycle rows for one unit).
-    Row = Struct.new(:kind, :unit, :endpoint, :generation, :count, :summary, :evidences, keyword_init: true)
+    Row = Struct.new(:kind, :unit, :endpoint, :generation, :count, :summary, :evidences, :units, keyword_init: true)
 
     KIND_PRIORITY = %w[hub callback migration schema security].freeze
+
+    # Severity for the Impact overview queue ("Needs review first"): changes in behaviour and
+    # schema first, then structure (cycles, bridges), then kinds not listed, and reach notices
+    # (hubs) last. No record carries a severity of its own, so the rank comes from the kind.
+    TRIAGE_ORDER = %w[callback_side_effect_change callback schema migration security cycle bridge].freeze
 
     # @param risks [Array<Hash>] raw risk records from a range report
     def initialize(risks)
@@ -35,7 +40,68 @@ module WoodsMap
       end
     end
 
+    # The overview queue: rows by severity, and every hub row folded into one group row that
+    # names the hub with the most dependents and counts the rest (Rule 10: no repeated rows).
+    #
+    # @return [Array<Row>]
+    def triage
+      all = rows
+      ranked = all.reject { |row| row.kind == 'hub' }
+                  .each_with_index.sort_by { |row, index| [triage_rank(row.kind), index] }.map(&:first)
+      ranked + hub_group(all.select { |row| row.kind == 'hub' })
+    end
+
+    # @param row [Row] a hub row
+    # @return [Integer, nil] the hub's published dependent count (per identifier)
+    def self.dependent_count(row)
+      fact = fact_of(row)
+      fact.is_a?(Hash) ? fact['dependent_count'] : nil
+    end
+
+    # @param row [Row] a cycle row
+    # @return [Array<String>] the cycle's units in order, when the record names them
+    def self.cycle_path(row)
+      evidence = row.evidences.first
+      return [] unless evidence.is_a?(Hash)
+
+      path = evidence['fact'].is_a?(Array) ? evidence['fact'] : evidence['cycle']
+      Array(path).map(&:to_s)
+    end
+
+    # The callbacks a callback side-effect record shows in the later snapshot and not in the
+    # earlier one, each with what it writes or enqueues.
+    #
+    # @param row [Row] a callback row
+    # @return [Array<Hash>] callback hashes as Woods recorded them
+    def self.callback_changes(row)
+      evidence = row.evidences.first
+      return [] unless evidence.is_a?(Hash)
+
+      after = Array(evidence['after']).grep(Hash)
+      before = Array(evidence['before']).grep(Hash)
+      after - before
+    end
+
+    def self.fact_of(row)
+      evidence = row.evidences.first
+      evidence.is_a?(Hash) ? evidence['fact'] : nil
+    end
+    private_class_method :fact_of
+
     private
+
+    def triage_rank(kind)
+      TRIAGE_ORDER.index(kind) || TRIAGE_ORDER.size
+    end
+
+    def hub_group(hubs)
+      return hubs if hubs.size <= 1
+
+      top = hubs.max_by { |row| self.class.dependent_count(row).to_i }
+      [Row.new(kind: 'hub', unit: top.unit, endpoint: top.endpoint, generation: top.generation, count: hubs.size,
+               summary: top.summary, evidences: [top.evidences.first] + (hubs - [top]).flat_map(&:evidences),
+               units: hubs.map(&:unit))]
+    end
 
     def ordered_kinds(kinds)
       kinds.sort_by do |kind|

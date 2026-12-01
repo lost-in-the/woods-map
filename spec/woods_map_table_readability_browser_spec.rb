@@ -53,7 +53,7 @@ RSpec.describe 'ERD, Impact and Passage table readability in Chromium', type: :r
   def erd_runner
     <<~JS
       #{table_measurements}
-      const table = document.querySelector('table[aria-label="Tables in this chunk"]')
+      const table = document.querySelector('table[aria-label="Tables in this group"]')
       const cells = [table.querySelector('td[data-h="table"]'), table.querySelector('td[data-h="model"]')]
       let cue = true
       const fullValues = cells.every((cell) => {

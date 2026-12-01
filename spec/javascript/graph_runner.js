@@ -108,6 +108,9 @@ function drawing(cytoscape) {
   big.draw(cytoscape, data)
   big.cy.renderer().render()
   const wall = performance.now() - started
+  // The first view, before the keyboard steps below select (and so pan to) other units.
+  const firstCentre = { ...big.cy.getElementById("n_0").renderedPosition() }
+  const firstExtent = { ...big.cy.nodes().renderedBoundingBox({ includeLabels: false }) }
 
   // Keyboard: focus selects this unit; Right moves to a dependency, Home returns, Enter opens.
   big.canvasTarget.focus()
@@ -129,14 +132,18 @@ function drawing(cytoscape) {
   // The butterfly (D-30): this unit in the middle of the fitted canvas, alone in its row
   // band, every dependent left of it and every dependency right of it.
   const focusNode = big.cy.getElementById("n_0")
-  const centre = focusNode.renderedPosition()
   const fp = focusNode.position()
   const crowding = big.cy.nodes().not(focusNode).filter((node) => {
     const p = node.position()
     return Math.abs(p.x - fp.x) < (node.width() + focusNode.width()) / 2 && Math.abs(p.y - fp.y) < (node.height() + focusNode.height()) / 2 + 21
   })
+  // The first view: centred, or (a neighbourhood wider than the canvas) in the middle half with one whole
+  // side in view.
+  const width = big.cy.width()
+  const across = Math.abs(firstCentre.x - width / 2) < 1 || (firstCentre.x >= width / 4 &&
+    firstCentre.x <= (3 * width) / 4 && (firstExtent.x1 >= 0 || firstExtent.x2 <= width))
   const butterfly = {
-    centred: Math.abs(centre.x - big.cy.width() / 2) < 1 && Math.abs(centre.y - big.cy.height() / 2) < 1,
+    centred: across && Math.abs(firstCentre.y - big.cy.height() / 2) < 1,
     alone: crowding.length === 0,
     // A unit that is both (an edge each way) stands with the dependencies.
     dependentsLeft: focusNode.incomers("node").difference(focusNode.outgoers("node")).every((node) => node.position().x < fp.x),
@@ -335,8 +342,26 @@ timeline.cleared = timed.cy.nodes(".tl").length
   blasted.unitUrlValue = "/woods/graph?centre=__identifier__&type=__type__&depth=2"
   const recentre = blasted.unitUrl({ type: "route", identifier: "GET /users/:id?x=1&y" })
 
+  // The first view at the readable zoom (D-30) of a neighbourhood wider than the canvas: the PrintRun
+  // extent at depth 2 on a 1042px canvas. It shows one whole side when this unit stays in the middle half
+  // of the canvas, and keeps this unit centred when neither side can show in full.
+  const View = big.constructor
+  const placed = (box) => {
+    const v = View.view(box, [{ x: box.x1, y: 0 }, { x: 0, y: 0 }, { x: box.x2, y: 0 }], { x: 0, y: 0 }, 1042, 676, 0.75)
+    const at = (x) => v.pan.x + v.zoom * x
+    return { zoom: v.zoom, focus: at(0), left: at(box.x1), right: at(box.x2) }
+  }
+  const asymmetric = placed({ x1: -1038, y1: -257, x2: 868, y2: 256 })
+  const huge = placed({ x1: -5000, y1: -257, x2: 5000, y2: 256 })
+  const crop = {
+    oneSide: asymmetric.left >= 0 || asymmetric.right <= 1042,
+    focusMiddle: asymmetric.focus >= 1042 / 4 && asymmetric.focus <= 1042 * 3 / 4,
+    readable: asymmetric.zoom === 0.75,
+    hugeCentred: Math.abs(huge.focus - 521) < 1
+  }
+
   return {
-    readable, restored, forgotten, tinted, ranges, recentre, routes, butterfly, flow, timeline, loop, pick,
+    crop, readable, restored, forgotten, tinted, ranges, recentre, routes, butterfly, flow, timeline, loop, pick,
     ms: Number(big.element.dataset.graphRenderMs), wall, calibrationMs, warmMs, timings: big.timings,
     drawn: big.element.dataset.graphDrawn === "true",
     nodes: big.cy.nodes().length, edges: big.cy.edges().length,

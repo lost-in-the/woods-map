@@ -21,6 +21,16 @@ RSpec.describe 'Index build compatibility', type: :request do
     expect(response.body).to include('Index written by Woods 2.1.0', 'this reader is 2.2.0.alpha')
   end
 
+  it 'shows the same build chip on the guidelines page as on every other page' do
+    writer
+    chips = %w[/woods/units /woods/guidelines].map do |path|
+      get path
+      html_response_document.at_css('.bar-fresh.is-differs .chip-text')&.text&.squish
+    end
+    expect(chips.uniq.size).to eq(1)
+    expect(chips.first).to include('Build differs')
+  end
+
   it 'does not warn for the same version without a revision' do
     get '/woods'
     expect(response.body).not_to include('Index written by')
@@ -100,14 +110,14 @@ RSpec.describe 'Index build compatibility', type: :request do
     stub_woods_build(revision: 'b' * 40)
     get '/woods'
     row = html_response_document.css('dt').find { |term| term.text == 'index build' }.next_element.text
-    expect(row).to include('version_mismatch', "writer 2.1.0 #{'a' * 40}", "reader 2.2.0.alpha #{'b' * 40}")
+    expect(row).to include('Build differs', "Woods 2.1.0 #{'a' * 40} built the index", "Woods 2.2.0.alpha #{'b' * 40}")
   end
 
   it 'names an unrequested reader revision without looking it up' do
     identity = Woods::BuildIdentity.current
     get '/woods'
     expect(identity).not_to have_received(:revision)
-    expect(html_response_document.text).to include('reader 2.2.0.alpha revision not compared')
+    expect(html_response_document.text).to include('reads it with Woods 2.2.0.alpha (revision not compared)')
   end
 
   it 'keeps Mermaid failures plain text' do

@@ -8,14 +8,14 @@ RSpec.describe 'Blind usability study fixes', type: :request do
       get '/woods/erd', params: { focus: 'relationships' }
       page = html_response_document
       expect(page.at_css('.banner.risk').text).to include('Focused on relationships')
-      expect(page.at_css('tr#table-relationships').css('.fl:not(.note)').map(&:text)).to include('blocking')
+      expect(page.at_css('tr#table-relationships').css('.status-chip.is-failed').map(&:text)).to include('Blocking')
     end
 
     it 'preserves focus on column toggles and demotes the copy CTA' do
       get '/woods/erd', params: { focus: 'relationships' }
       page = html_response_document
       expect(page.css('[aria-label="columns"] a').pluck('href')).to all(include('focus=relationships'))
-      expect(page.at_css('button.btn:not(.primary)').text).to eq('Copy Mermaid for this chunk')
+      expect(page.at_css('button.btn:not(.primary)').text).to eq('Copy Mermaid for this group')
     end
   end
 

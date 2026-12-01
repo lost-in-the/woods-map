@@ -27,25 +27,25 @@ RSpec.describe 'Unit pages', type: :request do
 
     it 'shows the outline rail in chain order and the status bar keys' do
       expect(response.body).to include('lifecycle, create').and include('before_save downcase_email')
-      expect(response.body).to include('links: published reference spans; dashed static, dotted ambiguous')
+      expect(response.body).to include('links: published reference spans, dashed static, dotted ambiguous')
     end
   end
 
   it 'shows the lens a URL names, keeps it in the URL and remembers it for the bare URL (D-6)' do
     get '/woods/units/model/User?lens=effective'
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include('<b>Effective class</b>').and include('# schema: users')
+    expect(response.body).to include('<b>With concerns</b>').and include('# schema: users')
     get '/woods/units/model/User'
-    expect(response.body).to include('<b>Effective class</b>')
+    expect(response.body).to include('<b>With concerns</b>')
     get '/woods/units/model/User?lens=written'
-    expect(response.body).not_to include('<b>Effective class</b>')
+    expect(response.body).not_to include('<b>With concerns</b>')
   end
 
   it 'ignores a lens it does not know and keeps the remembered one' do
     get '/woods/units/model/User?lens=effective'
     get '/woods/units/model/User?lens=sideways'
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include('<b>Effective class</b>')
+    expect(response.body).to include('<b>With concerns</b>')
   end
 
   it 'serves the schema, lifecycle and graph tabs' do
@@ -78,7 +78,7 @@ RSpec.describe 'Unit pages', type: :request do
               '/woods/units/model/User/lifecycle?event=update&view=lanes'])
     expect(page.css('[aria-label="entry"] a').first['href'])
       .to eq('/woods/units/model/User/lifecycle?event=create&view=lanes')
-    expect(response.body).to include('no C4-dynamic view: it needs container attribution')
+    expect(response.body).to include('no Container flow view: it needs container attribution')
   end
 
   it 'draws the model\'s published state machine under its steps' do
@@ -177,20 +177,20 @@ RSpec.describe 'Unit pages', type: :request do
     get '/woods/units/mailer/UserMailer/passage'
     expect(response.body).to include('UserMailer#account_activation')
     expect(response.body).to include('user_mailer/account_activation.html.erb')
-    expect(response.body).to include('not in the index')
+    expect(response.body).to include('not indexed')
   end
 
   it 'flags the seeded instance variable on the mailer passage, with the template it is read in' do
     get '/woods/units/mailer/MailingListMailer/passage?action_name=new_post'
     expect(response.body).to include('<span class="iv bad">@preferences</span>, no recorded assignment')
     template = '/woods/units/view_template/mailing_list_mailer/new_post.html.erb'
-    expect(response.body).to include(%(is mentioned in <a href="#{template}">))
+    expect(response.body).to include(%(is used in <a href="#{template}">))
   end
 
   it 'shows the assigns a filter makes for the action, at their lines' do
     get '/woods/units/controller/UsersController/passage?action_name=edit'
     expect(response.body).to include('correct_user</a> only: edit, update, assigns <span class="iv">@user</span>')
-    expect(response.body).to include('Flag coverage is incomplete')
+    expect(response.body).to include('Woods did not check every template')
   end
 
   it 'sets permitted keys against the model and leaves unmatched ones unverified, not flagged' do
@@ -198,14 +198,14 @@ RSpec.describe 'Unit pages', type: :request do
     expect(response.body).to include('column: <span class="iv">name</span>, <span class="iv">email</span>')
     expect(response.body).to include('unverified: <span class="iv">password</span>, ' \
                                      '<span class="iv">password_confirmation</span>')
-    expect(response.body).to include('Unverified, not flagged', 'model writers not published',
+    expect(response.body).to include('Woods could not verify', 'model writers not published',
                                      'partial locals not published')
     expect(response.body).not_to include('<span class="iv bad">password</span>')
   end
 
   it 'names partial locals as a limit where partials are shown' do
     get '/woods/units/controller/UsersController/passage?action_name=show'
-    expect(response.body).to include('Partial locals are not checked', 'partial locals passed and read')
+    expect(response.body).to include('Woods did not check partial locals', 'partial locals passed and read')
   end
 
   it 'sends a type without actions from the passage route to its Code tab' do

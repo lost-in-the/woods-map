@@ -58,7 +58,7 @@ Receiverless calls and dynamic dispatch stay as the flow labels them. A callback
 | dynamic dispatch | a flow `:dynamic_dispatch` operation, with its line | — |
 | cross-database association | a graph edge with `cross_database: true` from a step or pin | — |
 | hub | the unit is a hub in `graph_analysis.json` (identifier scope, as everywhere) | analysis absent |
-| template reads an unassigned ivar | `Passage#flags` for the mailer action (W-7, advisory) | "per-action facts need W-7" |
+| template reads an unassigned @variable | `Passage#flags` for the mailer action (W-7, advisory) | "per-action facts need W-7" |
 
 Flags are shown on their step, rolled up per pin and listed in one table.
 

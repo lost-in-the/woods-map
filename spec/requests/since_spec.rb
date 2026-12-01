@@ -151,7 +151,7 @@ RSpec.describe '?since= highlighting from Woods\' range report', type: :request 
     it 'marks moved columns on the ERD list and in its diagram' do
       column_records
       get '/woods/erd', params: { since: 'gen:1' }
-      expect(doc.at_css('table[aria-label="Tables in this chunk"]').text).to include('+state ~content −legacy')
+      expect(doc.at_css('table[aria-label="Tables in this group"]').text).to include('+state ~content −legacy')
       expect(response.body).to include('content &quot;modified since gen 1&quot;')
     end
 

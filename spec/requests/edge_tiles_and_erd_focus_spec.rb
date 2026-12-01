@@ -27,7 +27,7 @@ RSpec.describe 'Edge tile overflow disclosures and ERD focus (woods-map#180, #18
     WoodsMap::Erd.reset!
     get '/woods/erd', params: { focus: 'users' }
 
-    focused = response.parsed_body.at_css('table[aria-label="Tables in this chunk"] tbody tr[aria-current="true"]')
+    focused = response.parsed_body.at_css('table[aria-label="Tables in this group"] tbody tr[aria-current="true"]')
     expect(response).to have_http_status(:ok)
     expect(focused&.[]('id')).to eq('table-users')
   end

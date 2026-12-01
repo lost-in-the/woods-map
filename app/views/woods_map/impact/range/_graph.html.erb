@@ -3,7 +3,7 @@
     with the units Woods' report records as changed filled and the units it
     reached ringed by distance. Locals: rr (RangeReport), range_url. %>
 <% if @graph %>
-  <% hidden = { lens: 'graph', focus: params[:focus].presence }.merge(@saved_id ? {} : { from: Array(@range).first, to: Array(@range).last }).compact %>
+  <% hidden = { lens: 'graph', focus: params[:focus].presence, focus_type: params[:focus_type].presence }.merge(@saved_id ? {} : { from: Array(@range).first, to: Array(@range).last }).compact %>
   <%= render 'woods_map/graphs/explorer', identifier: @graph_centre['identifier'], type: @graph_centre['type'], n: @graph, blast: rr.graph_blast, emphasis: :range, hidden: hidden,
         link: ->(**opts) { range_url.call(**opts.slice(:direction, :depth, :types, :via).merge(lens: 'graph')) },
         unit_url: woods_map.unit_graph_path(type: '__type__', identifier: '__identifier__', since: "gen:#{rr.from_generation}"),

@@ -42,6 +42,8 @@ export default class extends Controller {
   static LIGHT_NODES = 120
   static LIGHT_EDGES = 150
   static READABLE_ZOOM = 0.75
+  // The direction in the facts line, as the direction control names it (PlainWords::DIRECTION).
+  static DIRECTION_WORDS = { both: "both", dependents: "used by", dependencies: "uses" }
   static MAX_ZOOM = 1.6
   static FIT_ZOOM = 0.02
 
@@ -167,7 +169,7 @@ export default class extends Controller {
     const elements = []
     for (const node of nodes) {
       const d = node.data
-      const meta = [d.type, d.hub ? "hub" : null, d.cycle ? "cycle" : null].filter(Boolean).join(", ")
+      const meta = [d.type_label || d.type, d.hub ? "widely used" : null, d.cycle ? "cycle" : null].filter(Boolean).join(" · ")
       const boundary = hidden.get(d.id)
       const more = boundary ? `  +${boundary.hidden_nodes} hidden` : ""
       const name = d.label.length > 44 ? `${d.label.slice(0, 43)}…` : d.label
@@ -471,8 +473,10 @@ export default class extends Controller {
 
   // One label for the edges between two units: the mechanism, with a count
   // when it repeats, or the first mechanisms and how many more.
+  // One label for the edges between two units, in plain words (PlainWords): the
+  // published mechanism's via_label, the raw via only when the label is absent.
   static pairLabel(group) {
-    const vias = [...new Set(group.map((data) => data.via))]
+    const vias = [...new Set(group.map((data) => data.via_label || data.via))]
     if (vias.length === 1) return group.length > 1 ? `${vias[0]} ×${group.length}` : vias[0]
     const two = `${vias[0]}, ${vias[1]}`
     if (vias.length === 2 && two.length <= 24) return two
@@ -759,7 +763,19 @@ tintWindow(from, to) {
       // avoids leaving dead empty space on one side while clipping the opposite column.
       return Math.min(Math.max(lowest, highest), Math.max(Math.min(lowest, highest), ideal))
     }
-    return { zoom, pan: { x: pan(width, focus.x, box.x1, box.x2), y: pan(height, focus.y, box.y1, box.y2) } }
+    return { zoom, pan: { x: this.oneSide(pan(width, focus.x, box.x1, box.x2), zoom, focus.x, box, width, pad), y: pan(height, focus.y, box.y1, box.y2) } }
+  }
+
+  // A neighbourhood wider than the canvas at the readable zoom cannot fit, and a centred view crops both
+  // sides. Show one whole side instead, the one nearer the centred view, while this unit stays in the
+  // middle half of the canvas; when neither side can, keep this unit centred.
+  static oneSide(x, zoom, focusX, box, width, pad) {
+    const lowest = pad - zoom * box.x1
+    const highest = width - pad - zoom * box.x2
+    if (lowest <= highest) return x
+    const middle = (p) => p + zoom * focusX >= width / 4 && p + zoom * focusX <= (3 * width) / 4
+    const sides = [lowest, highest].filter(middle).sort((p, q) => Math.abs(p - x) - Math.abs(q - x))
+    return sides.length ? sides[0] : x
   }
 
   // The extent of the units about to be drawn, from their positions and sizes.
@@ -987,7 +1003,7 @@ tintWindow(from, to) {
     const edges = this.payload.elements.edges.length
     const query = this.payload.query || {}
     const facts = [
-      query.summary || `${query.centre}, depth ${query.depth}, ${query.direction}`,
+      query.summary || `${query.centre}, depth ${query.depth}, ${this.constructor.DIRECTION_WORDS[query.direction] || query.direction}`,
       `${nodes} ${nodes === 1 ? "unit" : "units"}`,
       `${edges} ${edges === 1 ? "edge" : "edges"}`
     ]

@@ -17,8 +17,8 @@ RSpec.describe 'Impact tabs over a range report', type: :request do
 
   it 'opens on Overview with the seven tabs and their record counts' do
     get '/woods/impact', params: { from: 'gen:1' }
-    expect(tabs).to eq([['Overview', 'page'], ['Changed 2', nil], ['Risks 1', nil], ['Flows 0', nil], ['Tests 0', nil],
-                        ['Graph 4', nil], ['Unknown 2', nil]])
+    expect(tabs).to eq([['Overview', 'page'], ['Changed 2', nil], ['Warnings 1', nil], ['Flows 0', nil],
+                        ['Tests 0', nil], ['Graph 4', nil], ['Missing data 2', nil]])
     expect(doc.at_css('h1').text).to start_with('gen 1 → gen 1')
     summary = doc.css('table[aria-label="Report summary"] tbody tr').map do |tr|
       tr.css('td').first(3).map do |td|
@@ -26,7 +26,7 @@ RSpec.describe 'Impact tabs over a range report', type: :request do
       end
     end
     expect(summary).to include(['Changed units', '2', 'not recorded'],
-                               ['Tests', '0', 'not computed in this generation'])
+                               ['Tests', '0', 'not checked'])
     expect(response.body).not_to include('Markdown')
   end
 
@@ -92,12 +92,19 @@ RSpec.describe 'Impact tabs over a range report', type: :request do
     expect(hidden).to include('lens' => 'graph', 'from' => 'gen:1', 'to' => 'now', 'focus' => 'users/show.html.erb')
   end
 
-  it 'lists risks, unknowns and coverage from the report' do
+  it "lists warnings in plain words and keeps the record's provenance in a title" do
     get '/woods/impact', params: { from: 'gen:1', lens: 'risks' }
-    expect(doc.at_css('table[aria-label="Risks"]').text).to include('hub', 'User', 'hubs, graph_analysis.json')
+    risks = doc.at_css('table[aria-label="Risks"]')
+    expect([risks.text, risks.to_html]).to match([include('Widely used', 'User', 'Many units use User.'),
+                                                  include('title="hubs, graph_analysis.json"')])
+  end
+
+  it 'lists missing data and coverage in plain words with the raw reason in a title' do
     get '/woods/impact', params: { from: 'gen:1', lens: 'unknown' }
-    expect(doc.at_css('table[aria-label="Unknowns"]').text).to include('flow_index_unavailable', 'not_computed')
-    expect(doc.at_css('table[aria-label="Coverage"]').text).to include('bounded', 'partial')
+    unknowns = doc.at_css('table[aria-label="Unknowns"]')
+    expect([unknowns.text, unknowns.to_html]).to match([include('No flow data in this snapshot', 'Not checked'),
+                                                        include('title="flow_index_unavailable"')])
+    expect(doc.at_css('table[aria-label="Coverage"]').text).to include('limited by depth', 'partial')
   end
 
   it 'renders a saved report by its ID with the same tabs' do

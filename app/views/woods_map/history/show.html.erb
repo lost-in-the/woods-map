@@ -6,18 +6,18 @@
 <% author_link = ->(name) { who(name, href: woods_map.history_path(query.call(author: name))) } %>
 <% range_seg = tag.span(class: 'seg', role: 'group', 'aria-label': 'Range') do %><% WoodsMap::HistoryView::RANGES.each do |key, days| %><%= link_to(key, woods_map.history_path(query.call(range: key)), 'aria-current': (t.days == days ? 'true' : nil)) %><% end %><% end %>
 <%= render 'woods_map/shared/crumbs', crumbs: [['history', woods_map.history_path], [t.empty? ? 'pick units' : "#{t.lanes.size} units", nil]], trail: tag.span('', data: { trail_target: 'list' }) %>
-<%= render 'woods_map/shared/ident', title: 'History', subtitle: "commits across units, HEAD-reachable, gen #{@repository.generation_number}", controls: safe_join([(t.empty? ? nil : safe_join([tag.span('range', class: 'mut'), range_seg], ' ')), render('woods_map/shared/share')].compact, ' ') %>
+<%= render 'woods_map/shared/ident', title: 'History', subtitle: 'Recent commits and files that change together', controls: safe_join([(t.empty? ? nil : safe_join([tag.span('range', class: 'mut'), range_seg], ' ')), render('woods_map/shared/share')].compact, ' ') %>
 <div class="body" data-controller="trail" data-trail-url-value="<%= trail_url %>">
   <div class="main inset">
     <% if !t.table? %>
       <%= render 'woods_map/components/empty_state', title: "Generation #{@repository.generation_number} has no commit table", text: 'Woods writes git_commits.json when the extraction can read the application\'s git history. This index was extracted without it: a container with no .git, a shallow clone, or a Woods version before the table. Each unit\'s History tab still shows its five latest commits.' %>
     <% elsif t.empty? %>
       <% content_for :layout_mode, 'reading' %>
-      <%= render 'woods_map/components/empty_state', title: t.unknown.any? ? "No unit named #{t.unknown.join(', ')} in gen #{@repository.generation_number}" : 'Pick units to compare', text: tag.p('Pick units to see which of them change together.', class: 'lead'), how: tag.p('One lane per unit across the window, a dot per commit that touched its files, and the commits that touched two of them drawn as a pair: which units change together. The most-changed units of the window are listed; a unit page\'s History tab links here with what moves with it.') %>
+      <%= render 'woods_map/components/empty_state', title: t.unknown.any? ? "No unit named #{t.unknown.join(', ')} in gen #{@repository.generation_number}" : 'Pick units to compare', text: tag.p('Pick units to compare their commit history.', class: 'lead'), how: tag.p('Each unit gets one lane. A dot is a commit that touched its files. A line joins two lanes when one commit touched both units, so you see which units change together. The list shows the units that changed most. A unit page\'s History tab links here.') %>
       <form method="get" action="<%= woods_map.history_path %>" class="pick-units gap-top">
-        <fieldset><legend class="t3">most-changed units</legend>
+        <fieldset><legend class="t3">Units that changed most</legend>
           <div class="pick-grid">
-            <% t.suggestions.each_with_index do |s, i| %><label class="f"><input type="checkbox" name="units[]" value="<%= "#{s['type']}:#{s['identifier']}" %>"<%= ' checked'.html_safe if i < 3 %>> <span class="pick-name"><%= breakable(s['identifier']) %></span> <span class="mut"><%= s['type'].tr('_', ' ') %></span> <span class="cnt"><%= s['commits'] %></span></label><% end %>
+            <% t.suggestions.each_with_index do |s, i| %><label class="f"><input type="checkbox" name="units[]" value="<%= "#{s['type']}:#{s['identifier']}" %>"<%= ' checked'.html_safe if i < 3 %>> <span class="pick-name"><%= breakable(s['identifier']) %></span> <span class="mut"><%= type_label(s['type']) %></span> <span class="cnt"><%= s['commits'] %></span></label><% end %>
           </div>
         </fieldset>
         <button class="btn primary" type="submit">Show timeline</button>
@@ -79,6 +79,6 @@
                    rows: events.map { |e| { classes: (since_commit?(ledger.generation_for(e.sha)) ? 'chg' : nil), cells: [safe_join([date_abbr(e.date), (since_commit?(ledger.generation_for(e.sha)) ? safe_join([' ', chip(:modified, "carried after gen #{since_generation}"), tag.span(" arrived after gen #{since_generation}", class: 'sr-only')]) : nil)].compact), tag.span(short_sha(e.sha), title: e.sha, id: "c-#{e.sha[0, 12]}"), author_link.call(e.author), e.message, safe_join(e.lanes.map { |i| unit_link(t.lanes[i].identifier, t.lanes[i].type) }, ', ')], detail: render('woods_map/components/detail', rows: [(e.description.present? ? ['description', tag.span(e.description, class: 'desc')] : nil), ['all units', safe_join(e.units.first(20).map { |id, type| unit_link(id, type) }, ', ')]].compact) } } %>
       </section>
     <% end %>
-    <%= render 'woods_map/shared/status', items: ['history', 'HEAD-reachable', "#{t.days}d", "gen #{@repository.generation_number}", (t.table? ? 'commit table' : 'no commit table')], keys: [[%w[/], 'search']] %>
+    <% unless t.table? && t.empty? %><%= render 'woods_map/shared/status', items: ["Last #{t.days} days", "gen #{@repository.generation_number}", (t.table? ? 'commit table' : 'no commit table')], keys: [[%w[/], 'search']] %><% end %>
   </div>
 </div>

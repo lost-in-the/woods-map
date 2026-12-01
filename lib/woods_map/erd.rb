@@ -23,7 +23,7 @@ module WoodsMap
 
     GROUPINGS = %w[namespace database].freeze
     COLUMN_MODES = %w[keys all].freeze
-    NO_NAMESPACE = '(no namespace)'
+    NO_NAMESPACE = 'Ungrouped'
     CACHE_SIZE = 4
     @cache = {}
     @mutex = Mutex.new

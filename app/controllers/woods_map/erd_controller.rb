@@ -14,7 +14,7 @@ module WoodsMap
 
         @freshness = repository.freshness
         @files_sheet = true
-        @nav = primary_nav('ERD')
+        @nav = primary_nav(:schema)
         choose_views
         @erd = WoodsMap::Erd.for(repository)
         resolve_chunk
@@ -49,7 +49,7 @@ module WoodsMap
       erd = WoodsMap::Erd.for(repository)
       number = params.fetch(:chunk, 1).to_s
       chunk = erd.chunk(@by, number.match?(/\A[1-9][0-9]{0,5}\z/) ? number.to_i : 0)
-      return render_text(:not_found, "No chunk #{number} by #{@by}; there are #{erd.chunks(@by).size}.") unless chunk
+      return render_text(:not_found, "No group #{number} by #{@by}. There are #{erd.chunks(@by).size}.") unless chunk
 
       render_mermaid(erd.mermaid(chunk, columns: @columns), name: "erd #{chunk.number} #{chunk.label}")
     end

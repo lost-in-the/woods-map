@@ -5,8 +5,8 @@ COPY_KEY_PROMISES = {
   '/woods/units/model/User/schema' => ['copy Mermaid', '⎘ copy Mermaid'],
   '/woods/units/model/User/lifecycle' => ['copy Mermaid', '⎘ copy Mermaid'],
   '/woods/units/controller/UsersController/passage?action_name=edit' => ['copy Mermaid', '⎘ copy Mermaid'],
-  '/woods/impact?focus=User' => ['copy URL', '⎘ copy focus URL'],
-  '/woods/impact?focus=User&lens=risks' => ['copy URL', '⎘ copy focus URL']
+  '/woods/impact?focus=User' => ['copy URL', '⎘ Copy link'],
+  '/woods/impact?focus=User&lens=risks' => ['copy URL', '⎘ Copy link']
 }.freeze
 
 RSpec.describe 'The y copy key', type: :request do

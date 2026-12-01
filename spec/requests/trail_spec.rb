@@ -47,17 +47,17 @@ RSpec.describe 'Trail', type: :request do
 
   it 'flags the job without retry, the if without else and the unassigned template ivar' do
     require_woods(:mail_deliveries)
-    flags = rows(page_for(scenario), 'Flags')
-    expect(flags).to include(a_string_including('no retry_on or discard_on', 'NotifySubscribersJob',
-                                                'retry_on [], discard_on [] (runtime)'))
-    expect(flags).to include(a_string_including('if without else', 'post.published?'))
-    expect(flags).to include(a_string_including('template reads an unassigned ivar', '@preferences'))
+    flags = rows(page_for(scenario), 'Warnings')
+    expect(flags).to include(a_string_including('No retry policy', 'NotifySubscribersJob',
+                                                'job declarations (runtime)'))
+    expect(flags).to include(a_string_including('If without else', 'post.published?'))
+    expect(flags).to include(a_string_including('Unassigned @variable', '@preferences'))
   end
 
   it 'names the W-4 limit instead of flagging when a job has no resilience facts' do
     trail_index(trail_root.tap { |r| FileUtils.rm_rf(r.children) }, resilience: false)
     html = page_for(scenario)
-    expect(rows(html, 'Flags').join).not_to include('no retry_on')
+    expect(rows(html, 'Warnings').join).not_to include('No retry policy')
     expect(html.css('.trail-limits li').map(&:text).join).to include('need a newer Woods')
   end
 
@@ -67,7 +67,7 @@ RSpec.describe 'Trail', type: :request do
     steps = rows(html, 'Steps').join("\n")
     expect(steps).to include('Post@create', 'Post#notify_subscribers', 'NotifySubscribersJob#perform',
                              'MailingListMailer#new_post')
-    expect(rows(html, 'Flags').join("\n")).to include('before_save set_slug runs only if :title_changed?')
+    expect(rows(html, 'Warnings').join("\n")).to include('before_save set_slug runs only if :title_changed?')
     expect(html.css('.trail-limits li').map(&:text).join).to include('1 callbacks the model does not define')
   end
 

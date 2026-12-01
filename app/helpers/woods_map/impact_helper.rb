@@ -40,12 +40,22 @@ module WoodsMap
     def impact_identity(record, report, generation: record['generation'], since: nil)
       identifier = record['identifier'].to_s
       type = record['type'].to_s
+      name = breakable(WoodsMap::PlainWords.unit_name(identifier, type))
       if report.current?(record, generation: generation)
         params = since ? { since: "gen:#{since}" } : {}
-        return link_to(breakable(identifier), woods_map.unit_path(type: type, identifier: identifier, **params))
+        return link_to(name, woods_map.unit_path(type: type, identifier: identifier, **params))
       end
 
-      safe_join([breakable(identifier), (generation ? layer_chip("gen #{generation}") : nil)].compact, ' ')
+      safe_join([name, (generation ? layer_chip("gen #{generation}") : nil)].compact, ' ')
+    end
+
+    # Tab labels of both Impact pages in the product vocabulary; the URL keeps its lens.
+    IMPACT_LENS_LABELS = { 'risks' => 'Warnings', 'unknown' => 'Missing data' }.freeze
+
+    # @param lens [String] an Impact lens
+    # @return [String] its tab label
+    def impact_lens_label(lens)
+      IMPACT_LENS_LABELS.fetch(lens.to_s) { lens.to_s.capitalize }
     end
 
     # @param record [Hash] a record with endpoint and generation

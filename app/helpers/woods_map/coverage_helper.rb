@@ -2,19 +2,13 @@
 
 module WoodsMap
   # Plain words for the coverage values Woods' range report records (Pillar 5's jargon scrub):
-  # a reader sees "not computed in this generation", and the raw value stays in the title.
+  # a reader sees "not checked", and the raw value stays in the title. The words come from
+  # CopyHelper, the one vocabulary (docs/design/PRODUCT_LANGUAGE.md).
   module CoverageHelper
-    COVERAGE_LABELS = {
-      'not_computed' => 'not computed in this generation', 'retained_payloads' => 'full retained snapshots',
-      'snapshot_binding_unavailable' => 'snapshot unavailable', 'flow_index_unavailable' => 'flow index unavailable'
-    }.freeze
-
     # @param value [String, nil] a coverage value from the report
     # @return [String] the value in plain words ("not recorded" when absent)
     def self.words(value)
-      return 'not recorded' if value.blank?
-
-      COVERAGE_LABELS.fetch(value.to_s) { value.to_s.tr('_', ' ') }
+      CopyHelper.coverage_words(value)
     end
 
     # @param value [String, nil] a coverage value from the report

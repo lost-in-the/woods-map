@@ -2,8 +2,8 @@
 
 require_relative 'support/browser_page'
 
-# At container widths of 959px and below the 440px notes lane no longer takes
-# the room the wrapped source needs (Chromium, shipped sheets).
+# Below a 1100px container the 440px notes lane leaves, so the source keeps the
+# room it needs; Rails notes in the tab row holds the notes (Chromium, shipped sheets).
 RSpec.describe 'Code view space in Chromium', type: :request do
   include WoodsMap::BrowserPage
 
@@ -28,11 +28,11 @@ RSpec.describe 'Code view space in Chromium', type: :request do
   end
 
   [1440, 960, 640, 390].each do |width|
-    it "keeps the activity ink thin within its gutter at #{width}px" do
+    it "keeps the activity ink a thin 3px strip within its gutter at #{width}px" do
       report = run_page(response.body, width: width, runner: <<~JS)
         report({ ink: document.querySelector(".cv .heat i").getBoundingClientRect().width })
       JS
-      expect(report['ink']).to eq(4)
+      expect(report['ink']).to eq(3)
     end
   end
 
@@ -67,12 +67,19 @@ RSpec.describe 'Code view space in Chromium', type: :request do
     end
   end
 
-  it 'retains the tablet notes lane at the exact 640px container boundary' do
-    report = measure(640)
-    expect(report['container']).to eq(640)
-    expect(report['lane']).to eq(240)
-    expect(report['heat']).to eq(8)
-    expect(report['source']).to eq(report['region'] - 8 - 44 - 240)
+  # Below 1100 the notes lane leaves (Rails notes in the tab row holds the notes), from the 640px boundary up.
+  [640, 1099].each do |width|
+    it "drops the notes lane and keeps the wide gutters on a tablet at #{width}px" do
+      report = measure(width)
+      expect(report['container']).to eq(width)
+      expect(report['lane']).to eq(0)
+      expect(report['heat']).to eq(8)
+      expect(report['source']).to eq(report['region'] - 8 - 44)
+    end
+  end
+
+  it 'keeps the notes lane beside the source from 1100px' do
+    expect(measure(1100)['lane']).to be_positive
   end
 
   it 'keeps the narrow gutters when an unannotated unit drops the lane at 390' do

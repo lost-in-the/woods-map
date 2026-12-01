@@ -6,7 +6,7 @@ module WoodsMap
   # helpers, so the strict CSP and Rails/OutputSafety both hold).
   module ShellHelper
     # Rail groups, in reading order, by primary-nav label.
-    NAV_GROUPS = [['Explore', %w[Home Units]], ['Understand', %w[Landscape Graph ERD]],
+    NAV_GROUPS = [['Explore', %w[Home Units]], ['Understand', %w[Landscape Graph Schema]],
                   ['Change', %w[Impact History Trail]]].freeze
 
     # The four destinations the phone bottom nav shows; the rest sit in More.
@@ -21,7 +21,7 @@ module WoodsMap
                   [:path, { d: 'm2 11.2 6 3 6-3' }]],
       graph: [[:circle, { cx: 4, cy: 4.5, r: 1.8 }], [:circle, { cx: 12, cy: 5.5, r: 1.8 }],
               [:circle, { cx: 7.5, cy: 12, r: 1.8 }], [:path, { d: 'M5.7 4.9 10.2 5.3M5 6l1.6 4.3M11 7.1 8.7 10.5' }]],
-      erd: [[:rect, { x: 2.5, y: 3, width: 11, height: 10, rx: 1.5 }], [:path, { d: 'M2.5 6.5h11M6.5 6.5V13' }]],
+      schema: [[:rect, { x: 2.5, y: 3, width: 11, height: 10, rx: 1.5 }], [:path, { d: 'M2.5 6.5h11M6.5 6.5V13' }]],
       impact: [[:circle, { cx: 8, cy: 8, r: 5.5 }], [:circle, { cx: 8, cy: 8, r: 2 }]],
       history: [[:circle, { cx: 8, cy: 8, r: 5.5 }], [:path, { d: 'M8 5v3.2l2.2 1.4' }]],
       trail: [[:circle, { cx: 3.5, cy: 12, r: 1.5 }], [:circle, { cx: 12.5, cy: 4, r: 1.5 }],

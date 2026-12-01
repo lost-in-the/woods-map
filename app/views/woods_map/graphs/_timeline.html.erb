@@ -3,7 +3,7 @@
     without one, the list below names them. Locals: timeline (GraphTimeline). %>
 <% t = timeline %>
 <section class="sec gtimeline" aria-labelledby="graph-timeline-title">
-  <header><h2 class="t2" id="graph-timeline-title">Timeline <%= count_tag(t.table? ? "#{t.total} #{'commit'.pluralize(t.total)}, #{t.touched_units} of the units drawn" : 'no commit table') %><%= info_tip('Commits from this generation\'s commit table that touched the file or source paths of a unit drawn here, HEAD-reachable, newest first. Move the window to tint the units its commits touched.') %></h2></header>
+  <header><h2 class="t2" id="graph-timeline-title">Timeline <%= count_tag(t.table? ? "#{t.total} #{'commit'.pluralize(t.total)}, #{t.touched_units} of the units drawn" : 'no commit table') %><%= info_tip('Commits from this generation\'s commit table that touched the file or source paths of a unit drawn here, on this branch, newest first. Move the window to tint the units its commits touched.') %></h2></header>
   <% if t.table? && t.author %>
     <p class="cap" role="status">Only commits by <%= who(t.author) %>, as git recorded the name<%= ': none touched a unit drawn here' if t.commits.empty? %>. <%= link_to('all authors', current_page_url(author: nil)) %></p>
   <% elsif t.table? && (authors = t.authors).size > 1 %>

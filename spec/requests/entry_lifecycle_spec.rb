@@ -33,7 +33,7 @@ RSpec.describe 'Entry lifecycle', type: :request do
     html = page_for('/woods/units/job/NotifySubscribersJob/lifecycle')
     expect(html.css('a.btn').pluck('href'))
       .to include('/woods/trail?entry=NotifySubscribersJob%23perform&pin%5B%5D=job%3ANotifySubscribersJob')
-    expect(operations(html, 'NotifySubscribersJob#perform').first).to include('neither retried nor discarded')
+    expect(operations(html, 'NotifySubscribersJob#perform').first).to include('An exception in perform stops the job')
   end
 
   it 'picks a mailer action and a controller action, the first by default' do

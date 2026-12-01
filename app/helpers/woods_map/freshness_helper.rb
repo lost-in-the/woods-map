@@ -70,10 +70,10 @@ module WoodsMap
     # @return [Array(String, String)] the glyph class and the words for the bar
     def freshness_words(state, freshness = nil)
       case state
-      when 'current' then ['fresh', 'index current']
-      when 'drifted' then ['hot', 'index drifted']
-      when 'stale' then ['mod', 'index stale']
-      else ['dim', no_drift_seen?(freshness) ? 'no drift seen' : 'freshness unknown']
+      when 'current' then ['fresh', CopyHelper.freshness_state('current')]
+      when 'drifted' then ['hot', CopyHelper.freshness_state('drifted')]
+      when 'stale' then ['mod', CopyHelper.freshness_state('stale')]
+      else ['dim', no_drift_seen?(freshness) ? 'no drift seen' : CopyHelper.freshness_state('unknown')]
       end
     end
 

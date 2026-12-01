@@ -1,9 +1,10 @@
 <% content_for :title, "#{@page.identifier} · Code · Woods Map" %>
 <% content_for :banner, render('woods_map/shared/freshness', freshness: @freshness) %>
-<% lens_controls = safe_join([tag.span('lens', class: 'lbl lens-lbl'), tag.span(safe_join([
-     link_to(safe_join([tag.span('as ', class: 'lens-more'), 'written']), woods_map.unit_path(type: @page.type, identifier: @page.identifier, lens: 'written'), 'aria-current': (@code.lens == 'written' ? 'true' : nil)),
-     link_to(safe_join(['effective', tag.span(' class', class: 'lens-more')]), woods_map.unit_path(type: @page.type, identifier: @page.identifier, lens: 'effective'), 'aria-current': (@code.lens == 'effective' ? 'true' : nil))
-   ]), class: 'seg', role: 'group', 'aria-label': 'lens')]) %>
+<%# The code view mode (Part 3D): "File only" or "With concerns"; on a phone "File" and "+Concerns". The URL keeps ?lens=. %>
+<% lens_controls = safe_join([tag.span('View', class: 'lbl lens-lbl'), tag.span(safe_join([
+     link_to(safe_join([tag.span('File only', class: 'lens-long'), tag.span('File', class: 'lens-short')]), woods_map.unit_path(type: @page.type, identifier: @page.identifier, lens: 'written'), 'aria-current': (@code.lens == 'written' ? 'true' : nil)),
+     link_to(safe_join([tag.span('With concerns', class: 'lens-long'), tag.span('+Concerns', class: 'lens-short')]), woods_map.unit_path(type: @page.type, identifier: @page.identifier, lens: 'effective'), 'aria-current': (@code.lens == 'effective' ? 'true' : nil))
+   ]), class: 'seg', role: 'group', 'aria-label': 'Code view')]) %>
 <% groups = @outline.groups.map { |g| { label: g.label, count: g.count, items: g.items.map { |i| { key: i.key, text: i.text, own: i.own, href: i.href } } } } %>
 <% groups = [{ label: 'nothing to outline', count: '', items: [{ key: '·', text: 'the index records no members for this unit' }] }] if groups.empty? %>
 <%# Outline and the line notes are closed disclosures in the tab row, so the source starts high on the page.
@@ -13,7 +14,13 @@
 <% dock = safe_join([lens_controls,
      tag.details(safe_join([tag.summary('Outline ▾', class: 'btn'), tag.div(render('woods_map/components/rail', heading: 'Outline, as Rails runs it', groups: groups), class: 'pop-panel')]), class: 'ws-pop outline-pop'),
      (noted.any? ? tag.details(safe_join([tag.summary("Rails notes (#{noted.size})", class: 'btn'), tag.div(tag.ol(safe_join(noted.map { |row| tag.li(safe_join([link_to("L#{row.number}", "#L#{row.number}", class: 'ln-link'), ' ', tag.span(marginalia_note_html(row.note))])) }), class: 'notes-list'), class: 'pop-panel', role: 'group', 'aria-label': 'Rails notes by line')]), class: 'ws-pop mobile-notes') : nil)].compact) %>
-<%= render 'woods_map/units/frame', page: @page, tab: 'code', controls: dock, definition: @code.definition_line, editor: true %>
+<%# The code header band leaves at every width (source first, one toolbar row), so its counts, where the source
+    came from, Settings and path:line move into Details. %>
+<% provenance = @code.lens == 'effective' ? 'Concern bodies come from the index. Line numbers are the file\'s own.' : 'From the working tree at extraction, not always a commit.' %>
+<% details_tools = safe_join([tag.p(safe_join(["#{@code.line_count} lines", (" · #{@page.loc} loc" if @page.loc), '. ', provenance].compact), class: 'pop-note'),
+     tag.button('Settings', class: 'btn', type: 'button', 'aria-haspopup': 'dialog', data: { action: 'settings#open', needs_js: true }),
+     (@page.path ? tag.button('⎘ path:line', class: 'btn', type: 'button', data: { controller: 'copy', copy_text_value: "#{@page.path}:#{@code.definition_line || 1}", action: 'copy#copy', needs_js: true }) : nil)].compact, ' ') %>
+<%= render 'woods_map/units/frame', page: @page, tab: 'code', controls: dock, definition: @code.definition_line, editor: true, details_tools: details_tools %>
 <div class="body" data-controller="trail peek card disambiguation" data-trail-url-value="<%= trail_url %>" data-trail-title-value="<%= @page.identifier %>">
   <div class="main">
     <% if @state_machine %>
@@ -47,6 +54,6 @@
     <%= render 'woods_map/units/callers', callers: @callers, page: @page %>
     <% @cards.each do |card| %><template data-card-target="card" data-href="<%= woods_map.unit_path(type: card.type, identifier: card.identifier) %>"><%= render 'woods_map/units/card', card: card %></template><% end %>
     <%= render 'woods_map/units/settings', page: @page, lens: @code.lens %>
-    <%= render 'woods_map/shared/status', items: ['links: published reference spans; dashed static, dotted ambiguous', "heat strip: #{@page.unit.dig('metadata', 'git', 'change_frequency') || 'unknown'} churn, per unit until Woods records per-line history", "gen #{@repository.generation_number}"], keys: [[%w[?], 'keyboard help'], [%w[p], 'peek'], [%w[/], 'search']] %>
+    <%= render 'woods_map/shared/status', items: ['links: published reference spans, dashed static, dotted ambiguous', "heat strip: #{@page.unit.dig('metadata', 'git', 'change_frequency') || 'not recorded'} churn for the whole file", "gen #{@repository.generation_number}"], keys: [[%w[?], 'keyboard help'], [%w[p], 'peek'], [%w[/], 'search']] %>
   </div>
 </div>

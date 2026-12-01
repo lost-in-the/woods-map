@@ -19,7 +19,7 @@
     <% groups << { label: 'moves with, co-change', count: h.co_changes.size, items: h.co_changes.map { |c| { key: c.commits, text: c.identifier, href: woods_map.unit_history_path(type: c.type, identifier: c.identifier), own: c.type.tr('_', ' ') } } } %>
   <% end %>
   <% groups << { label: 'limits', count: h.limits.size, items: h.limits.map { |l| { key: '·', text: l } } } %>
-  <%= render 'woods_map/components/rail', heading: "History, HEAD-reachable, #{h.days}d", groups: groups %>
+  <%= render 'woods_map/components/rail', heading: "History on this branch, #{h.days}d", groups: groups %>
   <div class="main">
     <% if @diff %>
       <section class="sec" aria-labelledby="diff-title" id="diff">
@@ -65,7 +65,7 @@
                    elsif h.all? || shown.size == h.total then "#{h.total} in #{h.days}d"
                    else "latest #{shown.size} of #{h.total}"
                    end %>
-      <header><h2 class="t2" id="commits-title">Commits <%= count_tag(heading) %><%= info_tip(h.table? ? 'Every HEAD-reachable commit in the window that touched this unit\'s file or a file it inlines, from the generation\'s commit table. Open a row for its description, files, hunks and the units that changed with it. Facets moved is Woods\' record of this unit between the generation that first carried the commit and the retained generation before it (Woods::Impact::UnitDiff); a commit between extractions is attributed to the next generation.' : 'The last commits the extractor recorded for this unit (metadata.git); this generation has no commit table.') %></h2>
+      <header><h2 class="t2" id="commits-title">Commits <%= count_tag(heading) %><%= info_tip(h.table? ? 'Every commit on this branch in the window that touched this unit\'s file or a file it inlines, from the generation\'s commit table. Open a row for its description, files, hunks and the units that changed with it. Facets moved is Woods\' record of this unit between the generation that first carried the commit and the retained generation before it (Woods::Impact::UnitDiff); a commit between extractions is attributed to the next generation.' : 'The last commits the extractor recorded for this unit (metadata.git); this generation has no commit table.') %></h2>
         <span class="goto tools"><% if h.span && h.table? %><%= link_to('whole window', history_tab_url(@page, span: nil, anchor: 'commits'), class: 'tool') %><% elsif h.gen && h.table? %><%= link_to('all generations', history_tab_url(@page, gen: nil, anchor: 'commits'), class: 'tool') %><% elsif h.week %><%= link_to('all weeks', history_tab_url(@page, week: nil, anchor: 'commits'), class: 'tool') %><% elsif h.table? && !h.all? && shown.size < h.total %><%= link_to("all #{h.total}", history_tab_url(@page, all: '1', anchor: 'commits'), class: 'tool') %><% end %><% if h.table? && (zoom = h.zoom_range) %> <%= link_to("zoom to the last #{zoom}", history_tab_url(@page, range: zoom, week: nil, gen: nil, span: nil, anchor: 'commits'), class: 'tool') %><% end %><% if h.table? && shown.any? %> <button class="tool" type="button" data-action="rows#expandAll" data-needs-js>expand all</button><% end %><% if h.table? && !h.author %> <%= link_to('timeline with what moves with it', woods_map.history_path(units: (["#{@page.type}:#{@page.identifier}"] + h.co_changes.first(3).map { |c| "#{c.type}:#{c.identifier}" }), range: h.range), class: 'tool') %><% end %></span></header>
       <% neighbourhood = ["#{@page.type}:#{@page.identifier}"] + h.co_changes.first(3).map { |c| "#{c.type}:#{c.identifier}" } %>
       <% if h.author %>
@@ -84,13 +84,13 @@
           <% { cells: cells, classes: (since_commit?(c.generation) ? 'chg' : nil), detail: (h.table? ? commit_detail(c, own: own, paths: h.paths) : nil) } %>
         <% end %>
         <%= render 'woods_map/components/table', label: 'Commits', min_width: (moved ? '920px' : '760px'), columns: columns, rows: rows, grouped: h.table?,
-                   caption: safe_join(["HEAD-reachable, last change ", date_abbr(h.last_modified), (since_generation ? "; #{shown.count { |c| since_commit?(c.generation) }} shown arrived after gen #{since_generation}, marked M" : nil)].compact) %>
+                   caption: safe_join(["On this branch, last change ", date_abbr(h.last_modified), (since_generation ? "; #{shown.count { |c| since_commit?(c.generation) }} shown arrived after gen #{since_generation}, marked M" : nil)].compact) %>
       <% elsif h.author %>
         <%= render 'woods_map/components/empty_state', title: "No commits by #{h.author} touched #{h.paths_label} in #{h.days} days", text: 'The author filter matches the name exactly as git recorded it. Show all authors, or try the longer range.' %>
       <% elsif h.any? %>
         <%= render 'woods_map/components/empty_state', title: 'No commits in this bar', text: 'Pick another bar of the strip, or list every week.' %>
       <% elsif h.table? %>
-        <%= render 'woods_map/components/empty_state', title: "No commits touched #{h.paths_label} in #{h.days} days", text: 'The commit table lists every HEAD-reachable commit in its window that touched an indexed file; none touched this unit\'s files. Try the longer range.' %>
+        <%= render 'woods_map/components/empty_state', title: "No commits touched #{h.paths_label} in #{h.days} days", text: 'The commit table lists every commit on this branch in its window that touched an indexed file; none touched this unit\'s files. Try the longer range.' %>
       <% else %>
         <%= render 'woods_map/components/empty_state', title: 'No git facts for this unit', text: 'The extraction ran without git history for this file (a container without .git, or a file outside the repository).' %>
       <% end %>
@@ -108,6 +108,6 @@
         </form>
       </section>
     <% end %>
-    <%= render 'woods_map/shared/status', items: ['history', 'HEAD-reachable', "#{h.days}d", "gen #{@repository.generation_number}", (h.table? ? 'commit table' : 'metadata.git, 5 per unit')], keys: [[%w[/], 'search'], [%w[e], 'expand all']] %>
+    <%= render 'woods_map/shared/status', items: ['history', 'this branch', "#{h.days}d", "gen #{@repository.generation_number}", (h.table? ? 'commit table' : 'metadata.git, 5 per unit')], keys: [[%w[/], 'search'], [%w[e], 'expand all']] %>
   </div>
 </div>

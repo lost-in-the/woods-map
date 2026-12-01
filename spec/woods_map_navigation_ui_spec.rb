@@ -10,7 +10,7 @@ require_relative 'support/browser_page'
 RSpec.describe 'Navigation in Chromium', type: :request do
   include WoodsMap::BrowserPage
 
-  let(:destinations) { %w[Home Units Landscape Graph ERD Impact History Trail] }
+  let(:destinations) { %w[Home Units Landscape Graph Schema Impact History Trail] }
 
   before do
     skip 'Set WOODS_MAP_BROWSER to run the Chromium DOM/CSS regression' unless ENV['WOODS_MAP_BROWSER']
@@ -57,14 +57,14 @@ RSpec.describe 'Navigation in Chromium', type: :request do
     expect(result.dig('search', 'width')).to be > 300
     expect(result).to include('clipped' => 0, 'toggle' => [44, 44], 'aa' => [44, 44], 'closeInView' => true,
                               'filterInView' => true, 'focus' => true, 'sheetNav' => 0)
-    expect(result['nav']).to match_array(%w[Home Units Landscape Graph ERD Impact History Trail])
+    expect(result['nav']).to match_array(%w[Home Units Landscape Graph Schema Impact History Trail])
   end
 
   it 'keeps every destination in the activity rail at 900, and only files and sections in the sheet' do
     html = page_html('/woods/units/model/User')
     runner = tablet_runner
     result = run_page(html, runner: runner, width: 900, fetches: { '/woods/tree' => tree_fragment })
-    expect(result).to eq('rail' => %w[Home Units Landscape Graph ERD Impact History Trail], 'current' => ['Units'],
+    expect(result).to eq('rail' => %w[Home Units Landscape Graph Schema Impact History Trail], 'current' => ['Units'],
                          'bottom' => 0, 'sheet' => 0)
   end
 

@@ -70,7 +70,7 @@ RSpec.describe WoodsMap::Erd do
       chunks = erd.chunks('namespace')
       expect(chunks.map(&:label).first(2)).to eq(['Accounts 1 of 2', 'Accounts 2 of 2'])
       expect(chunks.last(2).map(&:database)).to eq(%w[analytics analytics])
-      expect(chunks.find { |c| c.group == '(no namespace)' }.tables).to eq(%w[legacy_imports schema_audits])
+      expect(chunks.find { |c| c.group == 'Ungrouped' }.tables).to eq(%w[legacy_imports schema_audits])
       expect(erd.inner_relations(chunks.first).size).to eq(39)
     end
 

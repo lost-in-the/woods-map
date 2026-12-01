@@ -17,8 +17,9 @@ RSpec.describe 'C4 dynamic views', type: :request do
     it 'offers the C4 dynamic view on Lifecycle, drawn from the containers, with its .mmd text' do
       get '/woods/units/model/User/lifecycle?event=create&view=dynamic'
       document = html_response_document
-      expect(document.css('[aria-label=view] a').map(&:text)).to eq(['sequence', 'flowchart', 'lanes', 'C4 dynamic'])
-      expect(document.at_css('[aria-label=view] a[aria-current=true]').text).to eq('C4 dynamic')
+      expect(document.css('[aria-label=view] a').map(&:text)).to eq(['sequence', 'flowchart', 'lanes',
+                                                                     'Container flow'])
+      expect(document.at_css('[aria-label=view] a[aria-current=true]').text).to eq('Container flow')
       expect(document.at_css('[data-controller~=diagram] pre').text).to include('subgraph db_primary')
       get '/woods/units/model/User/lifecycle.mmd?event=create&view=dynamic'
       expect(response.body).to start_with('flowchart LR').and include('w[("users · INSERT")]')
@@ -111,7 +112,7 @@ RSpec.describe 'C4 dynamic views', type: :request do
     get '/woods/units/model/User/lifecycle?view=dynamic'
     document = html_response_document
     expect(document.css('[aria-label=view] a').map(&:text)).to eq(%w[sequence flowchart lanes])
-    expect(response.body).to include('no C4-dynamic view: it needs container attribution')
+    expect(response.body).to include('no Container flow view: it needs container attribution')
     get '/woods/units/controller/UsersController/passage?action_name=create'
     expect(response.body).not_to include('Across containers')
     get '/woods/units/controller/UsersController/passage.mmd?action_name=create&view=dynamic'

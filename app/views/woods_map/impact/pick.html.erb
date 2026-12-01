@@ -1,23 +1,44 @@
 <% content_for :title, 'Impact · Woods Map' %>
 <% content_for :layout_mode, 'reading' %>
 <% content_for :banner, render('woods_map/shared/freshness', freshness: @freshness) %>
-<%= render 'woods_map/impact/frame', title: 'Impact', subtitle: "pre-change mode, gen #{@repository.generation_number}", crumb: 'blast radius' %>
+<% gens = @repository.generations.sort %>
+<%= render 'woods_map/impact/frame', title: 'Impact', subtitle: 'Check what a change affects', crumb: 'Before you change' %>
 <div class="body chooser-body" data-controller="trail" data-trail-url-value="<%= trail_url %>">
   <div class="main">
-    <%= render 'woods_map/components/empty_state', title: @radius.unknown.any? ? "No unit named #{@radius.unknown.join(', ')} in gen #{@repository.generation_number}" : 'Pick a focus', text: tag.p('Name the units a planned change touches to see what depends on them.', class: 'lead'), how: tag.p(safe_join(['The blast radius of a planned change: name one or more units and the page lists what depends on them within a depth, the risks the graph can prove, the tests to run first and what the index could not resolve. A range (', link_to('compare retained generations', woods_map.impact_path(mode: 'range')), ') reads retained evidence from Woods.'])) %>
-    <form method="get" action="<%= woods_map.impact_path %>" class="impact-range-form gap-top">
-      <label class="lbl" for="focus">focus</label>
+    <%# Two modes, both visible (Part 3B): compare two saved snapshots, or check a change before you make it. %>
+    <% if gens.size >= 2 %>
+      <%# One card: the latest pair is picked, and any two saved snapshots are one change away. %>
+      <form method="get" action="<%= woods_map.impact_path %>" class="snapshot-card" aria-labelledby="snap-title">
+        <span class="start-icon"><%= woods_map_shell_icon(:impact) %></span>
+        <span class="start-title" id="snap-title">Compare snapshots</span>
+        <span class="start-text">Review the changes and warnings between two snapshots.</span>
+        <div class="snap-fields">
+          <% [['from', 'Before', gens[-2]], ['to', 'After', gens[-1]]].each do |name, label, picked| %>
+            <label class="snap-field"><span><%= label %></span>
+              <select class="snap-select" name="<%= name %>"><% gens.each do |n| %><option value="gen:<%= n %>"<%= ' selected'.html_safe if n == picked %>>Snapshot <%= n %><%= ' (latest)' if n == gens.last %></option><% end %></select>
+            </label>
+          <% end %>
+          <button class="btn primary" type="submit">Compare</button>
+        </div>
+      </form>
+    <% end %>
+    <%= render 'woods_map/components/empty_state', title: @radius.unknown.any? ? "No unit named #{@radius.unknown.join(', ')} in gen #{@repository.generation_number}" : 'Before you change',
+          text: tag.p('Pick a unit to see what depends on it.', class: 'lead'),
+          how: safe_join([tag.p('Name one or more units. Woods lists the units that depend on them within a depth, the warnings that the graph can prove, the tests to run first and the missing data.'),
+                          tag.p(safe_join(['To review changes that already happened, ', link_to('compare two snapshots', woods_map.impact_path(mode: 'range')), '.']))]) %>
+    <form method="get" action="<%= woods_map.impact_path %>" class="impact-range-form chooser-form">
+      <label class="lbl" for="focus">units</label>
       <div class="input-group focus-group">
-        <input class="filter focus-input" id="focus" type="text" name="focus" value="<%= @radius.unknown.join(',') %>" placeholder="User, PostsController, users/show.html.erb" aria-label="Focus units, comma separated">
+        <input class="filter focus-input" id="focus" type="text" name="focus" value="<%= @radius.unknown.join(',') %>" placeholder="User, PostsController, users/show.html.erb" aria-label="Units, comma separated">
         <select id="depth" name="depth" class="filter auto" aria-label="Depth"><% (1..WoodsMap::BlastRadius::MAX_DEPTH).each do |d| %><option value="<%= d %>"<%= ' selected'.html_safe if d == 2 %>>depth <%= d %></option><% end %></select>
-        <button class="btn primary" type="submit">Blast radius</button>
+        <button class="btn primary" type="submit">Show impact</button>
       </div>
     </form>
     <% if hubs.any? %>
-      <section class="sec">
-        <header><h2 class="t2">Start from a hub <%= count_tag(hubs.size) %><%= info_tip('The units with the most dependents in this generation. Select one to inspect what a planned change reaches.') %></h2></header>
-        <%= render 'woods_map/components/table', label: 'Impact hubs', min_width: '560px', columns: [{ label: 'unit', width: '48%', cell_class: 'id' }, { label: 'type', width: '20%' }, { label: 'dependents', width: '16%', cell_class: 'num' }, { label: 'open' }],
-              rows: hubs.map { |hub| { cells: [link_to(hub[:identifier], woods_map.impact_path(focus: hub[:identifier], depth: 2)), hub[:type].tr('_', ' '), hub[:dependents].to_s, link_to('code', woods_map.unit_path(type: hub[:type], identifier: hub[:identifier]))] } } %>
+      <section class="sec" aria-labelledby="impact-hubs">
+        <header><h2 class="t2" id="impact-hubs">Start from a hub <%= count_tag(hubs.size) %><%= info_tip('The units that the most units use in this snapshot. Select one to see what a change to it reaches.') %></h2></header>
+        <%= render 'woods_map/components/table', label: 'Impact hubs', min_width: '560px', columns: [{ label: 'unit', width: '48%', cell_class: 'id' }, { label: 'type', width: '20%' }, { label: 'used by', width: '16%', cell_class: 'num' }, { label: 'open' }],
+              rows: hubs.map { |hub| { cells: [link_to(hub[:identifier], woods_map.impact_path(focus: hub[:identifier], depth: 2)), type_label(hub[:type]), hub[:dependents].to_s, link_to('code', woods_map.unit_path(type: hub[:type], identifier: hub[:identifier]))] } } %>
       </section>
     <% end %>
   </div>
