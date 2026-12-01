@@ -101,11 +101,20 @@ module WoodsMap
 
     def table_item(entry)
       name = entry['kind'] == 'singleton' ? "self.#{entry['name']}" : entry['name']
-      calls = Array(@callers[entry['name']]).size if entry['owner'] == @unit['identifier']
-      own = [(entry['visibility'] if entry['visibility'] && entry['visibility'] != 'public'),
-             (entry['kind'] if entry['kind'] == 'module_function'),
-             ("#{calls} #{calls == 1 ? 'caller' : 'callers'}" if calls&.positive?)].compact.join(', ').presence
-      Item.new(key: '·', text: name, own: own, href: link(:method, entry))
+      Item.new(key: '·', text: name, own: table_item_detail(entry), href: link(:method, entry))
+    end
+
+    def table_item_detail(entry)
+      candidate = entry['candidate']
+      calls = Array(@callers[entry['name']]).size if !candidate && entry['owner'] == @unit['identifier']
+      [non_public_visibility(entry),
+       ('module_function' if entry['kind'] == 'module_function'),
+       ("candidate (#{candidate})" if candidate),
+       ("#{calls} #{calls == 1 ? 'caller' : 'callers'}" if calls&.positive?)].compact.join(', ').presence
+    end
+
+    def non_public_visibility(entry)
+      entry['visibility'] if entry['visibility'] && entry['visibility'] != 'public'
     end
 
     def scopes_group

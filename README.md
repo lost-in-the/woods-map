@@ -6,9 +6,7 @@ read each unit as Rails runs it, follow references and data passages, see
 lifecycles, relationship graphs, schema and history, and share change-impact
 reports with links that open on the interesting part.
 
-Status: M1 Reading (search, unit pages, the two-lens code view, Schema,
-Lifecycle, Graph and History tabs), M2 Passage and the pre-change mode of M4b Impact. See [`docs/design/`](docs/design/) for the
-design study, decision log, boards and milestone plan.
+Status: M1 Reading, M2 Passage, M3 Diagrams (Lifecycle, Schema, ERD, Landscape), M4 History, M4b Impact, M5 Graph, M6 Trail and M8 Staging are implemented; M7 Guide is implemented behind `guide_enabled = true` (off by default). See [`docs/design/plan.md`](docs/design/plan.md) for the milestone plan, decision log, boards and design study (active work is tracked in Linear and GitHub issues).
 
 ```ruby
 # Gemfile

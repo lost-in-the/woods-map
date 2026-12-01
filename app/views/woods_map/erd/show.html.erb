@@ -1,6 +1,6 @@
 <% content_for :title, "ERD#{" · #{@chunk.label}" if @chunk} · Woods Map" %>
 <% content_for :banner, render('woods_map/shared/freshness', freshness: @freshness) %>
-<% here = ->(chunk: @chunk&.number, by: @by, columns: @columns) { woods_map.erd_path(chunk: chunk, by: (by == WoodsMap::Erd::GROUPINGS.first ? nil : by), columns: (columns == 'keys' ? nil : columns), since: current_since&.selector) } %>
+<% here = ->(chunk: @chunk&.number, by: @by, columns: @columns, focus: nil) { woods_map.erd_path(chunk: chunk, by: (by == WoodsMap::Erd::GROUPINGS.first ? nil : by), columns: (columns == 'keys' ? nil : columns), focus: focus, since: current_since&.selector) } %>
 <% counts = @erd.findings.counts %>
 <% chunks = @erd.chunks(@by) %>
 <%= render 'woods_map/shared/crumbs', crumbs: @chunk ? [['erd', woods_map.erd_path], [@chunk.database, nil], [@chunk.label, nil]] : [['erd', nil]] %>
@@ -14,6 +14,11 @@
      (tag.button('Copy Mermaid for this chunk', class: 'btn primary', type: 'button', data: { controller: 'copy', copy_text_value: mermaid, action: 'copy#copy' }) if mermaid)
    ].compact, ' ') %>
 <%= render 'woods_map/shared/ident', title: 'Schema', subtitle: "#{counts[:tables]} #{'table'.pluralize(counts[:tables])}, #{@erd.databases.size} #{'database'.pluralize(@erd.databases.size)}, #{chunks.size} #{'chunk'.pluralize(chunks.size)}, #{counts[:foreign_keys]} foreign #{'key'.pluralize(counts[:foreign_keys])}", controls: controls %>
+<% if @focus_missing %>
+  <div class="frame-facts">
+    <%= render 'woods_map/components/banner', severity: :mod, lead: "Table #{@focus_missing} is not in gen #{@repository.generation_number}.", text: 'Showing the first chunk instead.', tools: link_to('clear', woods_map.erd_path(by: (@by == WoodsMap::Erd::GROUPINGS.first ? nil : @by), columns: (@columns == 'keys' ? nil : @columns))) %>
+  </div>
+<% end %>
 <% if current_since %>
   <div class="frame-facts">
     <% if current_since.available? %>
@@ -54,20 +59,30 @@
     <section class="sec" aria-labelledby="erd-tables">
       <header><h2 class="t2" id="erd-tables">Tables in this chunk <%= count_tag(tables.size) %></h2></header>
       <%= render 'woods_map/components/table', label: 'Tables in this chunk', min_width: '1200px', columns: [{ label: 'table', width: '240px', cell_class: 'id', scroll: true }, { label: 'model', width: '220px', scroll: true }, { label: 'columns', width: (column_marks.any? ? '200px' : '90px') }, { label: 'foreign keys', width: '250px', scroll: true }, { label: 'indexes', width: '140px', cell_class: 'nw' }, { label: 'finding', width: '260px' }],
-            rows: tables.map { |t| unique = t.indexes.count { |i| i['unique'] }; findings = @erd.findings.for_table(t); change = current_since&.change(t.identifier, 'database_table'); { classes: (change ? 'chg' : nil), cells: [safe_join([(change ? safe_join([chip(:modified), tag.span(" #{change['status']} since gen #{current_since.from_generation}: ", class: 'sr-only')]) : nil), unit_link(t.identifier, 'database_table', label: t.name, since: (change ? current_since.selector : nil))].compact, ' '), t.model ? unit_link(t.model, 'model') : tag.span('none, unmodelled', class: 'dim'), (column_marks[t.name] ? safe_join([t.columns.size, tag.span(" columns moved since gen #{since_from}:", class: 'sr-only'), tag.br, tag.span(column_marks[t.name].summary, class: 'mut')]) : t.columns.size), t.foreign_keys.any? ? safe_join(t.foreign_keys.map { |fk| "#{fk['column']} → #{fk['to_table']}" }, tag.br) : empty_value(applicable: false), "#{t.indexes.size}#{", #{unique} unique" if unique.positive?}", findings.any? ? safe_join(findings.map { |f| safe_join([chip(:note), ' ', f]) }, tag.br) : empty_value(applicable: false)] } } %>
+            rows: tables.map { |t| unique = t.indexes.count { |i| i['unique'] }; findings = @erd.findings.for_table(t); change = current_since&.change(t.identifier, 'database_table'); focused = @focus_table&.name == t.name; { id: "table-#{t.name.parameterize}", current: focused, classes: [('chg' if change), ('focus' if focused)].compact.join(' ').presence, cells: [safe_join([(change ? safe_join([chip(:modified), tag.span(" #{change['status']} since gen #{current_since.from_generation}: ", class: 'sr-only')]) : nil), unit_link(t.identifier, 'database_table', label: t.name, since: (change ? current_since.selector : nil))].compact, ' '), t.model ? unit_link(t.model, 'model') : tag.span('none, unmodelled', class: 'dim'), (column_marks[t.name] ? safe_join([t.columns.size, tag.span(" columns moved since gen #{since_from}:", class: 'sr-only'), tag.br, tag.span(column_marks[t.name].summary, class: 'mut')]) : t.columns.size), t.foreign_keys.any? ? safe_join(t.foreign_keys.map { |fk| "#{fk['column']} → #{fk['to_table']}" }, tag.br) : empty_value(applicable: false), "#{t.indexes.size}#{", #{unique} unique" if unique.positive?}", findings.any? ? safe_join(findings.map { |f| safe_join([chip(:note), ' ', f]) }, tag.br) : empty_value(applicable: false)] } } %>
     </section>
     <% if crossing.any? %>
       <section class="sec" aria-labelledby="erd-crossing">
         <header><h2 class="t2" id="erd-crossing">Relations to other chunks <%= count_tag(crossing.size) %><%= info_tip('Listed, not drawn: drawing the other end would put tables from another chunk in this one and break the budget.') %></h2></header>
         <%= render 'woods_map/components/table', label: 'Relations to other chunks', min_width: '700px', columns: [{ label: 'from', width: '260px', cell_class: 'nw id' }, { label: 'to', width: '200px' }, { label: 'foreign key', width: '120px' }, { label: 'other chunk' }],
-              rows: crossing.map { |r, other| { cells: ["#{r.from}.#{r.column}", r.to, r.enforced ? 'enforced' : tag.span('none', class: 'dim'), other ? link_to("#{other.number} · #{other.label}", here.call(chunk: other.number)) : tag.span('not in the index', class: 'dim')] } } %>
+              rows: crossing.map { |r, other| { cells: ["#{r.from}.#{r.column}", r.to, r.enforced ? 'enforced' : tag.span('none', class: 'dim'), other ? link_to("#{other.number} · #{other.label}", here.call(chunk: other.number, focus: r.to)) : tag.span('not in the index', class: 'dim')] } } %>
       </section>
     <% end %>
     <section class="sec" aria-labelledby="erd-findings">
       <header><h2 class="t2" id="erd-findings">Schema findings <%= count_tag("whole database, #{@erd.findings.size}") %><%= info_tip('Set differences of published facts: the tables\' foreign keys, the models\' associations and their databases. Nothing here ran against the database.') %></h2></header>
       <% if @erd.findings.any? %>
         <%= render 'woods_map/components/table', label: 'Schema findings', min_width: '860px', columns: [{ label: 'severity', width: '110px' }, { label: 'finding', width: '300px', cell_class: 'id' }, { label: 'where' }, { label: 'evidence', width: '220px' }],
-              rows: @erd.findings.map { |f| { cells: [chip(f.severity), f.rule, safe_join(f.where, tag.br), layer_chip(f.evidence)] } } %>
+              rows: @findings_page.items.map { |f|
+                shown = f.where.first(8)
+                overflow = f.where.drop(8)
+                where_cell = if overflow.empty?
+                               safe_join(shown, tag.br)
+                             else
+                               safe_join([safe_join(shown, tag.br), tag.br, tag.details(class: 'tile-more') { safe_join([tag.summary("+#{overflow.size} more", class: 'tile-more-toggle'), tag.span(safe_join(overflow, tag.br), class: 'tile-more-list')]) }])
+                             end
+                { cells: [chip(f.severity), f.rule, where_cell, layer_chip(f.evidence)] }
+              } %>
+        <%= render 'woods_map/components/pager', list: @findings_page, noun: 'schema findings', anchor: 'erd-findings' %>
       <% else %>
         <p class="cap">No findings: every association has a foreign key, every foreign key an association, and every table a model.</p>
       <% end %>

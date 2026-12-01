@@ -57,12 +57,15 @@ module WoodsMap
     end
 
     def concern_method_href(entry)
+      return if entry['candidate']
+
       concern = @repository.unit(entry['owner'].to_s, type: 'concern')
       return unless concern
 
-      own = Array(concern.dig('metadata', 'methods')).find do |candidate|
-        candidate.is_a?(Hash) && candidate.values_at('name', 'kind') == entry.values_at('name', 'kind') &&
-          candidate['owner'] == concern['identifier'] && candidate['line'].is_a?(Integer)
+      own = Array(concern.dig('metadata', 'methods')).find do |method|
+        method.is_a?(Hash) && !method['candidate'] &&
+          method.values_at('name', 'kind') == entry.values_at('name', 'kind') &&
+          method['owner'] == concern['identifier'] && method['line'].is_a?(Integer)
       end
       line = own && WoodsMap::References.file_line(concern, own['line'])
       woods_map.unit_path(type: 'concern', identifier: concern['identifier'], anchor: "L#{line}") if line

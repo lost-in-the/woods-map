@@ -43,10 +43,11 @@ RSpec.describe 'What the Schema tab says the evidence means', type: :request do
       expect(header).not_to include('1 hop')
     end
 
-    it 'links to the whole-database ERD for the table foreign keys' do
+    it 'links to the whole-database ERD focused on this table for the table foreign keys' do
       get '/woods/units/model/User/schema'
-      link = er_section.css('a').find { |a| a['href'].to_s.end_with?('/woods/erd') }
+      link = er_section.css('a').find { |a| a['href'].to_s.include?('/woods/erd') }
       expect(link&.text).to include('ERD')
+      expect(link['href']).to include('focus=users')
     end
 
     it 'counts the incoming FK table drawn beside the table unit' do

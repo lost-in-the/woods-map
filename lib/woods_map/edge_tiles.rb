@@ -40,10 +40,8 @@ module WoodsMap
       return nil if groups.empty?
 
       links = groups.transform_values { |list| list.map { |d| [d['target'], d['type']] }.uniq }
-      rows = in_reading_order(capped(ranked(links, DEPENDENCY_RANK), DEPENDS_ON_ROWS)).map do |label, list|
-        [label, { links: list }]
-      end
-      { eyebrow: "Depends on #{@dependencies.pluck('target').uniq.size}", rows: rows }
+      kept = in_reading_order(capped(ranked(links, DEPENDENCY_RANK), DEPENDS_ON_ROWS))
+      { eyebrow: depends_on_label(kept), rows: kept.map { |label, list| [label, { links: list }] } }
     end
 
     DEPENDENCY_RANK = UnitPage::DEPENDENCY_GROUPS.values.uniq.freeze
@@ -94,6 +92,12 @@ module WoodsMap
       count = groups.except('doc').values.flatten.pluck('source').uniq.size
       docs = groups.fetch('doc', []).pluck('source').uniq.size
       ["Used by #{count}", ("#{docs} documentation" if docs.positive?)].compact.join(', ')
+    end
+
+    def depends_on_label(kept)
+      distinct = @dependencies.pluck('target').uniq.size
+      repeated = kept.sum { |_, list| list.size } > distinct
+      repeated ? "Depends on #{distinct}, some in more than one row" : "Depends on #{distinct}"
     end
   end
 end

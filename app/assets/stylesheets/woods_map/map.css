@@ -351,13 +351,26 @@ html.js .wm .guide .guide-nojs{display:none}
 .wm .tl-svg .tl-dot.pair{fill:var(--select)}
 .wm .tl-svg a:hover .tl-dot,.wm .tl-svg a:focus .tl-dot{fill:var(--hot)}
 .wm .tl-svg a:focus-visible{outline:2px solid var(--select)}
-.wm .pick-units fieldset{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(28ch,1fr));gap:var(--s2) var(--s5)}
-.wm .pick-units .f{display:flex;gap:var(--s2);align-items:center;font-family:var(--ff-data);font-size:var(--fs-12)}
-/* A long path or namespace wraps inside its label; the type and count keep their own cells. */
-.wm .pick-units fieldset{grid-template-columns:repeat(auto-fill,minmax(min(100%,28ch),1fr))}
-.wm .pick-units .f{min-width:0}
-.wm .pick-units .f .pick-name{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.wm .pick-units fieldset{border:0;margin:0;padding:0;min-width:0;max-width:100%}
+.wm .pick-units .pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,34ch),1fr));gap:var(--s2) var(--s5);margin-top:var(--s3);min-width:0}
+.wm .pick-units .f{display:flex;gap:var(--s2);align-items:baseline;font-family:var(--ff-data);font-size:var(--fs-12);min-width:0}
+/* A long path or namespace wraps cleanly at :: or / before falling back; the type and count keep their own cells. */
+.wm .pick-units .f input[type=checkbox]{flex:none;align-self:center}
+.wm .pick-units .f .pick-name{flex:1 1 auto;min-width:0;overflow-wrap:break-word}
 .wm .pick-units .f .mut,.wm .pick-units .f .cnt{flex:none;white-space:nowrap}
+/* Units page rail type links (woods-map#181): one row per type, count right-aligned. */
+.wm .rail > a.f{display:flex;gap:var(--s3);align-items:center;padding:var(--s2) var(--s5);color:var(--text);text-decoration:none;line-height:1.45}
+.wm .rail > a.f .cnt{margin-left:auto;color:var(--dim);font-variant-numeric:tabular-nums}
+.wm .rail > a.f:hover{background:var(--hover);outline:1px solid var(--rule2);outline-offset:-1px}
+.wm .rail > a.f:hover .cnt,.wm .rail > a.f[aria-current="page"] .cnt{color:var(--mut)}
+.wm .rail > a.f[aria-current="page"]{box-shadow:inset 3px 0 0 var(--select);background:var(--select-tint);color:var(--bright)}
+/* Inline "+N more" disclosures in edge tiles and bounded lists (woods-map#180, #182). */
+.wm .tile-more{display:inline}
+.wm .tile-more > summary.tile-more-toggle{display:inline;list-style:none;cursor:pointer;color:var(--link);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--link) 55%,transparent);text-underline-offset:3px}
+.wm .tile-more > summary.tile-more-toggle::-webkit-details-marker{display:none}
+.wm .tile-more > summary.tile-more-toggle:hover{text-decoration-color:var(--link)}
+.wm .tile-more[open] > summary.tile-more-toggle{color:var(--mut)}
+.wm .tile-more .tile-more-list{display:block;margin-top:var(--s1)}
 .wm .det .more-files > summary{cursor:pointer;color:var(--link);font-size:var(--fs-12)}
 /* The detail toggle keeps its 14px glyph and answers a click anywhere in a 24px square; the coarse-pointer size is already 44px. */
 .wm .tgl::after{content:"";position:absolute;inset:-5px}

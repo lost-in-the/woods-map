@@ -125,6 +125,13 @@ module WoodsMap
       chunks(by).find { |c| c.number == number }
     end
 
+    # @param by [String]
+    # @param table_name [String]
+    # @return [Chunk, nil] the chunk containing +table_name+, or nil
+    def chunk_for_table(by, table_name)
+      chunks(by).find { |c| c.tables.include?(table_name) }
+    end
+
     # @return [Array<Relation>] foreign keys and belongs_to associations, one per table, column and target
     def relations
       @relations ||= begin

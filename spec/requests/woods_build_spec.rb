@@ -53,8 +53,20 @@ RSpec.describe 'Index build compatibility', type: :request do
     expect(response.body).not_to include('Index written by')
   end
 
-  it 'escapes writer markup in the banner and panel' do
+  it 'escapes writer markup on the status page' do
     writer(version: '<script>writer</script>')
+    get '/woods'
+    expect(response.body).to include('&lt;script&gt;writer&lt;/script&gt;')
+    expect(response.body).not_to include('<script>writer</script>')
+  end
+
+  it 'escapes writer markup in the banner and refusal panel' do
+    comparison = Woods::BuildComparison.new(
+      state: 'version_mismatch', message: 'Index written by <script>writer</script>, this reader is 2.2.0.alpha.',
+      writer_version: '<script>writer</script>', reader_version: '2.2.0.alpha'
+    )
+    allow(Woods::BuildIdentity).to receive(:compare).and_return(comparison)
+
     get '/woods/units'
     expect(response.body).to include('&lt;script&gt;writer&lt;/script&gt;')
     allow(index).to receive(:unit).and_raise(IOError)

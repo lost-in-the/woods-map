@@ -1,0 +1,4 @@
+- Method line links, concern method links and caller marginalia skip conditional and block `candidate` entries in `metadata.methods` so definite definitions win; the Code outline labels candidate entries explicitly (`woods-map#196`).
+- Style the Units page left-rail type links on their own rows with right-aligned counts (`woods-map#181`).
+- Turn edge-tile `+N more` overflow into an inline disclosure with links to every remaining unit, and clarify the `Depends on` eyebrow when a target appears in more than one named relationship row (`woods-map#180`).
+- Fix four testbed page defects (`woods-map#182`): keep the History unit picker grid inside its container without mid-word breaks; order Landscape Domains mindmap members by unit type and weight ahead of routes; paginate whole-database ERD schema findings and support `?focus=<table>` (linked from model Schema pages); group Impact range risks by kind ahead of cycles and fold repeated cycle rows per unit.

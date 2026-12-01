@@ -752,8 +752,9 @@ tintWindow(from, to) {
       const ideal = size / 2 - zoom * at
       const lowest = pad - zoom * low
       const highest = size - pad - zoom * high
-      // The extent fits the room exactly when the plain zoom decides: the two bounds then differ by rounding only.
-      if (lowest > highest + 1) return ideal
+      // When the extent fits, [lowest, highest] keeps both sides inside padding.
+      // When wider than the viewport (lowest > highest), clamping to [highest, lowest]
+      // avoids leaving dead empty space on one side while clipping the opposite column.
       return Math.min(Math.max(lowest, highest), Math.max(Math.min(lowest, highest), ideal))
     }
     return { zoom, pan: { x: pan(width, focus.x, box.x1, box.x2), y: pan(height, focus.y, box.y1, box.y2) } }

@@ -169,12 +169,20 @@ module WoodsMap
     end
 
     # @param links [Array<Array(String, String)>] identifier, type pairs
-    # @return [ActiveSupport::SafeBuffer] the first three as links, the rest as a count
+    # @return [ActiveSupport::SafeBuffer] the first three as links, with overflow in an inline disclosure
     def tile_links(links)
       shown = links.first(3).map { |identifier, type| unit_link(identifier, type, label: breakable(identifier)) }
-      rest = links.size - shown.size
-      shown << tag.span("+#{rest} more", class: 'dim') if rest.positive?
-      safe_join(shown, ', ')
+      overflow = links.drop(3)
+      return safe_join(shown, ', ') if overflow.empty?
+
+      more_links = overflow.map { |identifier, type| unit_link(identifier, type, label: breakable(identifier)) }
+      disclosure = tag.details(class: 'tile-more') do
+        safe_join([
+                    tag.summary("+#{overflow.size} more", class: 'tile-more-toggle'),
+                    tag.span(safe_join(more_links, ', '), class: 'tile-more-list')
+                  ])
+      end
+      safe_join([safe_join(shown, ', '), disclosure], ' ')
     end
 
     private

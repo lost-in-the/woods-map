@@ -101,10 +101,11 @@ module WoodsMap
       end
     end
 
-    # file line => method name, for the unit's own definitions (W-2)
+    # file line => method name, for the unit's own definite definitions (W-2)
     def definition_lines
       Array(@unit.dig('metadata', 'methods')).each_with_object({}) do |entry, lines|
-        next unless entry.is_a?(Hash) && entry['owner'] == @unit['identifier'] && entry['line'].is_a?(Integer)
+        next unless entry.is_a?(Hash) && !entry['candidate'] &&
+                    entry['owner'] == @unit['identifier'] && entry['line'].is_a?(Integer)
 
         line = References.file_line(@unit, entry['line'])
         lines[line] ||= entry['name'] if line

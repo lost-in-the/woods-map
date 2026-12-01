@@ -2,9 +2,12 @@
 
 module WoodsMap
   # The whole database by chunk (B6-ERD): one chunk drawn at a time, under
-  # the ER table budget (R-4), with the database's findings. The route takes
-  # a chunk number; `by` and `columns` are closed choices.
+  # the ER table budget (R-4), with paginated database findings. The route
+  # takes a chunk number or `?focus=<table>`; `by` and `columns` are closed
+  # choices.
   class ErdController < ApplicationController
+    FINDINGS_PER_PAGE = 50
+
     def show
       with_repository do |repository|
         next render_chunk_mermaid(repository) if mermaid_request?
@@ -14,7 +17,8 @@ module WoodsMap
         @nav = primary_nav('ERD')
         choose_views
         @erd = WoodsMap::Erd.for(repository)
-        @chunk = @erd.chunk(@by, params.fetch(:chunk, 1).to_i)
+        resolve_chunk
+        @findings_page = WoodsMap::ListPage.new(@erd.findings.to_a, params[:page], per: FINDINGS_PER_PAGE)
         next render(:show) if @chunk || @erd.tables.empty?
 
         render :missing, status: :not_found
@@ -22,6 +26,21 @@ module WoodsMap
     end
 
     private
+
+    def resolve_chunk
+      focus_name = params[:focus].to_s.strip
+      if focus_name.present?
+        @focus_table = @erd.table_named(focus_name)
+        @focus_missing = focus_name unless @focus_table
+      end
+      @chunk = if params[:chunk].present?
+                 @erd.chunk(@by, params[:chunk].to_i)
+               elsif @focus_table
+                 @erd.chunk_for_table(@by, @focus_table.name)
+               else
+                 @erd.chunk(@by, 1)
+               end
+    end
 
     # One chunk's erDiagram text (D-25): `/woods/erd.mmd?chunk=N`, with the same closed choices.
     def render_chunk_mermaid(repository)

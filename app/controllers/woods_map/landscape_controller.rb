@@ -91,7 +91,8 @@ module WoodsMap
       clusters = repository.graph_analysis['domain_clusters']
       return [nil, 'This generation publishes no domain clusters (woods#799).'] if clusters.blank?
 
-      [WoodsMap::DomainMindmap.new(clusters, system_name: landscape_for(repository).system_name).mermaid]
+      [WoodsMap::DomainMindmap.new(clusters, system_name: landscape_for(repository).system_name,
+                                             weights: repository.graph_analysis['pagerank']).mermaid]
     end
 
     def hotspots_text(hotspots, name)
