@@ -12,7 +12,8 @@ module WoodsMap
     # @param erd [Erd]
     def initialize(erd)
       @erd = erd
-      @list = unenforced + orphan_keys + cross_database_findings + unmodelled + unresolved + polymorphic_findings
+      @list = unenforced + orphan_keys + unindexed_foreign_keys + cross_database_findings + unmodelled +
+              unresolved + polymorphic_findings
     end
 
     # @yieldparam finding [Finding]
@@ -75,6 +76,27 @@ module WoodsMap
         Finding.new(severity: :blocking, rule: 'foreign key without an association',
                     where: ["#{r.from}.#{r.column} → #{r.to}", "no belongs_to on #{@erd.table_named(r.from).model}"],
                     evidence: 'foreign key with no association')
+      end
+    end
+
+    def unindexed_foreign_keys
+      @erd.tables.flat_map do |table|
+        indexed = indexed_leading_columns(table)
+        table.foreign_keys.filter_map do |fk|
+          col = (fk['column'] || fk['from_column']).to_s
+          next if col.empty? || col == table.primary_key.to_s || indexed.include?(col)
+
+          Finding.new(severity: :note, rule: 'foreign key column has no index',
+                      where: ["#{table.name}.#{col} → #{fk['to_table']}", "no index starting with #{col}"],
+                      evidence: 'foreign key without leading index')
+        end
+      end
+    end
+
+    def indexed_leading_columns(table)
+      table.indexes.filter_map do |idx|
+        cols = idx.is_a?(Hash) ? Array(idx['columns'] || idx[:columns]) : []
+        cols.first&.to_s
       end
     end
 

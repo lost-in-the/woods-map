@@ -13,9 +13,14 @@ module WoodsMap
     Flag = Struct.new(:identity, :severity, :rule, :text, :evidence, :detail, :file, :line, :candidates,
                       keyword_init: true)
 
+    # Minimum direct dependents before raising a "Widely used" reach notice (avoids flagging
+    # 2-caller units in small or sparse apps as hubs).
+    MIN_HUB_DEPENDENTS = 5
+
     RULES = {
       retry: 'no retry_on or discard_on',
       rescue: 'no rescue_from',
+      tx_enqueue: 'enqueues inside transaction',
       conditional_callback: 'conditional callback',
       no_else: 'if without else',
       dynamic: 'dynamic dispatch',
@@ -94,6 +99,7 @@ module WoodsMap
       unit = @repository.unit(identity.first, type: identity.last)
       flags = []
       flags.concat(job_flags(identity, unit)) if identity.last == 'job' && unit
+      flags.concat(transaction_enqueue_flags(identity, unit)) if identity.last == 'model' && unit
       flags.concat(cross_db_flags(identity))
       flags.concat(hub_flags(identity))
       flags
@@ -109,26 +115,16 @@ module WoodsMap
       source = meta['resilience_source']
       flags = []
       if Array(meta['retry_on']).empty? && Array(meta['discard_on']).empty?
-        flags << flag(identity, :retry, 'An exception in perform stops the job. The job declares no retry_on or ' \
-                                        'discard_on.', "job declarations (#{source})",
-                      detail: 'retry_on [], discard_on []')
+        flags << flag(identity, :retry,
+                      'An exception in perform stops the job. Declares no ActiveJob retry_on or ' \
+                      'discard_on (check your queue backend defaults).',
+                      "job declarations (#{source})", detail: 'retry_on [], discard_on []')
       end
       if Array(meta['rescue_from']).empty?
         flags << flag(identity, :rescue, 'The job declares no rescue_from handler.', "job declarations (#{source})",
                       detail: 'rescue_from []')
       end
       flags
-    end
-
-    def callback_flags(step)
-      step.operations.filter_map do |op|
-        conditions = (op[:conditions] || {}).transform_keys(&:to_s).slice('if', 'unless')
-        next if conditions.empty? || op[:unexpanded]
-
-        text = conditions.map { |key, values| "#{key} #{Array(values).join(', ')}" }.join('; ')
-        flag([step.unit, 'model'], :conditional_callback, "#{op[:callback]} #{op[:method]} runs only #{text}",
-             'conditions on the published callback')
-      end
     end
 
     def template_flags(step)
@@ -163,7 +159,10 @@ module WoodsMap
       return [] unless hub
 
       count = hub['dependent_count'].to_i
-      [flag(identity, :hub, "Used by #{count} #{'unit'.pluralize(count)}. A change here reaches all of them.",
+      return [] if count < MIN_HUB_DEPENDENTS
+
+      [flag(identity, :hub,
+            "Used directly by #{count} #{'unit'.pluralize(count)}. Check callers before changing its public interface.",
             'dependency graph analysis')]
     end
 
@@ -172,7 +171,8 @@ module WoodsMap
     end
 
     def flag(identity, rule, text, evidence, operation = nil, detail: nil) # rubocop:disable Metrics/ParameterLists
-      Flag.new(identity: identity, severity: rule == :retry ? :warn : :note, rule: RULES.fetch(rule), text: text,
+      severity = %i[retry tx_enqueue].include?(rule) ? :warn : :note
+      Flag.new(identity: identity, severity: severity, rule: RULES.fetch(rule), text: text,
                evidence: evidence, detail: detail,
                file: operation&.dig(:file), line: operation&.dig(:line))
     end

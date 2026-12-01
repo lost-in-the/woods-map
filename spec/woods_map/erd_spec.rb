@@ -91,6 +91,7 @@ RSpec.describe WoodsMap::Erd do
       rules = erd.findings.group_by(&:rule).transform_values(&:size)
       expect(rules).to eq('association without a foreign key, not polymorphic' => 96,
                           'foreign key without an association' => 1,
+                          'foreign key column has no index' => 203,
                           'cross-database association, no FK, no join' => 1,
                           'unmodelled table' => 2,
                           'polymorphic columns without FK, by design' => 1)
@@ -123,6 +124,27 @@ RSpec.describe WoodsMap::Erd do
       expect(erd.unresolved_unmodelled).to eq(%w[ghost])
       expect(erd.findings.counts[:unmodelled]).to eq(2)
       expect(erd.findings.map(&:rule)).to include('analysis names a table the index does not publish')
+    end
+  end
+
+  describe 'unindexed foreign key columns' do
+    let(:tables) do
+      [{ 'identifier' => 'table:orders', 'type' => 'database_table',
+         'metadata' => {
+           'table_name' => 'orders', 'database' => 'primary', 'model' => 'Order', 'primary_key' => 'id',
+           'columns' => [], 'indexes' => [{ 'name' => 'idx_orders_user', 'columns' => ['user_id'] }],
+           'foreign_keys' => [
+             { 'column' => 'user_id', 'to_table' => 'users' },
+             { 'column' => 'coupon_id', 'to_table' => 'coupons' }
+           ]
+         } }]
+    end
+
+    it 'flags foreign key columns without a leading index and skips indexed ones' do
+      erd = described_class.new(tables: tables, models: [])
+      unindexed = erd.findings.select { |f| f.rule == 'foreign key column has no index' }
+
+      expect(unindexed.map(&:where)).to eq([['orders.coupon_id → coupons', 'no index starting with coupon_id']])
     end
   end
 end

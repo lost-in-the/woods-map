@@ -28,7 +28,7 @@
       <% else %><span class="dim">○</span><span class="chip-text">no index</span><% end %>
     </summary>
     <div class="bar-pop">
-      <% if differs %><p class="pop-warn"><b>Index build differs.</b> <%= @build_comparison.message %></p><% end %>
+      <% if differs %><p class="pop-warn"><b>Index build differs.</b> <%= @build_comparison.message %> Run <code>bin/rails woods:extract</code> to refresh with this Woods build.</p><% end %>
       <% if generation %>
         <p><a class="why" href="<%= woods_map.root_path %>#freshness"<%= " title=\"#{ERB::Util.html_escape(fresh_detail)}\"".html_safe if fresh_detail %>><span class="<%= fresh_class %>"><%= woods_map_status_icon(freshness_icon_kind(fresh_class), size: 13) %></span><span class="w"> <%= fresh_words %></span><span class="sr-only"><%= ", #{fresh_detail}" if fresh_detail %></span></a></p>
         <dl class="pop-facts"><dt>generation</dt><dd><%= generation['generation'] %></dd><dt>HEAD</dt><dd><%= short_sha(generation['git_sha']) %></dd><dt>branch</dt><dd><%= generation['git_branch'].presence || 'branch not recorded' %></dd></dl>

@@ -34,16 +34,20 @@
         { label: 'sections', count: (board.pins.any? ? 8 : 5), items: ([['warnings', 'trail-flags'], ['lanes', 'trail-lanes']] + (board.pins.any? ? [['reading walkthrough', 'trail-walkthrough']] : []) + [['steps', 'trail-steps'], ['pinboard', 'trail-pins']] + (board.pins.any? ? [['graph of pinned', 'trail-graph'], ['Schema of pinned', 'trail-erd']] : []) + [['changed together', 'trail-cochange']]).map { |text, id| { text: text, href: "##{id}" } } }
       ] %>
   <div class="main">
-    <section class="sec" aria-labelledby="trail-flags">
-      <header><h2 class="t2" id="trail-flags">Warnings <%= count_tag(flags.size) %><%= info_tip('Derived from published facts only: job resilience, callback conditions, flow conditionals and dynamic dispatch, cross-database edges, hubs, and template @variables against the mailer action (advisory). Each names its evidence.') %></h2></header>
-      <% if flags.any? %>
-        <%= render 'woods_map/components/table', label: 'Warnings', min_width: '860px', columns: [{ label: 'warning', width: '240px' }, { label: 'unit', width: '220px', cell_class: 'id' }, { label: 'what', width: '34%' }, { label: 'evidence' }],
-              rows: flags.map { |f| { cells: [trail_flag_chip(f), unit_link(*f.identity, label: breakable(f.identity.first)), safe_join([trail_flag_text(f), (f.file ? safe_join([' at ', code_line_link(f.file, f.line)]) : nil)].compact), tag.span(f.evidence, class: 'lyr', title: f.detail)] } } %>
-      <% else %>
-        <p class="cap">Woods found no warning in the published facts for these units.</p>
-      <% end %>
-      <% if @flags.limits.any? %><ul class="cap trail-limits"><% @flags.limits.each do |limit| %><li><%= limit %></li><% end %></ul><% end %>
-    </section>
+    <% severe_warnings = flags.any? { |f| f.severity == :warn } %>
+    <% warnings_section = capture do %>
+      <section class="sec" aria-labelledby="trail-flags">
+        <header><h2 class="t2" id="trail-flags">Warnings <%= count_tag(flags.size) %><%= info_tip('Derived from published facts only: job resilience, transaction enqueues, callback conditions, flow conditionals and dynamic dispatch, cross-database edges, widely used units, and template @variables against the mailer action (advisory). Each names its evidence.') %></h2></header>
+        <% if flags.any? %>
+          <%= render 'woods_map/components/table', label: 'Warnings', min_width: '860px', columns: [{ label: 'warning', width: '240px' }, { label: 'unit', width: '220px', cell_class: 'id' }, { label: 'what', width: '34%' }, { label: 'evidence' }],
+                rows: flags.map { |f| { cells: [trail_flag_chip(f), unit_link(*f.identity, label: breakable(f.identity.first)), safe_join([trail_flag_text(f), (f.file ? safe_join([' at ', code_line_link(f.file, f.line)]) : nil)].compact), tag.span(f.evidence, class: 'lyr', title: f.detail)] } } %>
+        <% else %>
+          <p class="cap">Woods found no warning in the published facts for these units.</p>
+        <% end %>
+        <% if @flags.limits.any? %><ul class="cap trail-limits"><% @flags.limits.each do |limit| %><li><%= limit %></li><% end %></ul><% end %>
+      </section>
+    <% end %>
+    <%= warnings_section if severe_warnings || lc.nil? %>
     <% if lc %>
       <section class="sec" aria-labelledby="trail-lanes">
         <header><h2 class="t2" id="trail-lanes">Lanes <%= count_tag("#{lc.lanes.size} lanes, #{processes} #{'process'.pluralize(processes)}") %><%= info_tip('The flow regrouped by unit type. A dashed rule is an async hop: the work after it runs in another process. Hops past the budget are listed under the steps, never dropped.') %></h2></header>
@@ -58,7 +62,7 @@
         </details>
       </section>
       <section class="sec" data-controller="rows" aria-labelledby="trail-steps">
-        <header><h2 class="t2" id="trail-steps">Steps <%= count_tag(lc.steps.size) %><%= info_tip('Each step in this flow with its recorded operations and line numbers. Dynamic and receiverless calls stay labelled as unresolved.') %><span class="goto tools"><button class="tool" type="button" data-action="rows#expandAll" data-needs-js>expand all</button></span></h2></header>
+        <header><h2 class="t2" id="trail-steps">Steps <%= count_tag(lc.steps.size) %><%= info_tip('Each step in this flow with its recorded operations and line numbers. Dynamic and receiverless calls stay labelled as unresolved.') %></h2><span class="goto tools"><button class="tool" type="button" data-action="rows#expandAll" data-needs-js>expand all</button></span></header>
         <%= render 'woods_map/components/table', label: 'Steps', min_width: '860px', columns: [{ label: '#', width: '48px' }, { label: 'step', width: '34%', cell_class: 'id' }, { label: 'pin', width: '76px' }, { label: 'lane', width: '90px' }, { label: 'process', width: '80px' }, { label: 'operations', width: '100px' }, { label: 'flags' }],
               rows: lc.steps.map { |s|
                 step_flags = @flags.for_step(s)
@@ -70,11 +74,12 @@
         <% if lc.beyond.any? || lc.limits.any? %>
           <ul class="cap trail-limits">
             <% if lc.beyond.any? %><li><%= lc.beyond.size %> <%= 'step'.pluralize(lc.beyond.size) %> beyond the hop budget of <%= board.hops %>: <%= safe_join(lc.beyond.map(&:first).uniq.first(5).map { |entry| trail_entry_link(entry) }, ', ') %>. <%= link_to('raise the budget', here.call(hops: [board.hops + 1, WoodsMap::TrailBoard::HOPS.max].min)) if board.hops < WoodsMap::TrailBoard::HOPS.max %></li><% end %>
-            <% lc.limits.each do |limit, count| %><li><%= count %> <%= limit %></li><% end %>
+            <% lc.limits.each do |limit, count| %><li><%= count %> <%= limit.to_s.sub(/\s*\([^)]*\)\z/, '').sub(/\Amodel events\b/, 'model event'.pluralize(count)) %></li><% end %>
           </ul>
         <% end %>
         <div class="gap-top3"><%= link_to("Pin all #{lc.identities.size} #{'unit'.pluralize(lc.identities.size)} from this trail", trail_board_path(board.to_query(pins: (board.pins + lc.identities.map { |i, t| WoodsMap::TrailBoard::Pin.new(identifier: i, type: t) }).uniq(&:to_param).first(WoodsMap::TrailBoard::MAX_PINS))), class: 'btn') %></div>
       </section>
+      <%= warnings_section unless severe_warnings %>
     <% end %>
     <%= render 'woods_map/trails/walkthrough', walkthrough: @walkthrough, gen: gen %>
     <section class="sec" aria-labelledby="trail-pins">

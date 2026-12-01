@@ -78,13 +78,14 @@ module WoodsMap
     end
 
     def callback_note(type, filter)
-      event = Lifecycle::EVENTS.find { |e| Lifecycle::ORDER[e].include?(type) && chain_position(e, filter) }
-      return Note.new(text: "#{type} #{filter}", layer: 'resolved chain', area: :callbacks) unless event
+      events = Lifecycle::EVENTS.select { |e| Lifecycle::ORDER[e].include?(type) && chain_position(e, filter) }
+      return Note.new(text: "#{type} #{filter}", layer: 'resolved chain', area: :callbacks) if events.empty?
 
-      position, step = chain_position(event, filter)
-      total = @lifecycle.steps(event).size
+      primary = events.first
+      position, step = chain_position(primary, filter)
+      total = @lifecycle.steps(primary).size
       effects = step.effects.any? ? ", #{step.effects.join(', ')}" : ''
-      Note.new(text: "chain #{position} of #{total} on #{event}#{effects}", layer: 'resolved chain',
+      Note.new(text: "chain #{position} of #{total} on #{events.join(' & ')}#{effects}", layer: 'resolved chain',
                link: step.side_effects&.dig('jobs_enqueued')&.first, area: :callbacks)
     end
 

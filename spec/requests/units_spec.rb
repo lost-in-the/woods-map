@@ -16,7 +16,7 @@ RSpec.describe 'Unit pages', type: :request do
     it 'renders the file as written with marginalia from the index' do
       expect(response.body).to include('<div class="ln">1</div>')
       expect(response.body).to include('<span class="k">class</span> <span class="const">User</span>')
-      expect(response.body).to include('chain 1 of 2 on create, writes email')
+      expect(response.body).to include('chain 1 of 2 on create &amp; update, writes email')
     end
 
     it 'keeps legacy source highlighted without guessing links from the private cache' do

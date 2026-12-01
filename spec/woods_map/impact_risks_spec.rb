@@ -14,20 +14,20 @@ RSpec.describe WoodsMap::ImpactRisks do
      risk('cycle', 'User', 'cycles', 'cycle' => %w[User Order])]
   end
 
-  it 'groups high-signal kinds ahead of cycles and reports raw totals' do
+  it 'groups high-signal kinds ahead of cycles and hubs and reports raw totals' do
     view = described_class.new(risks)
 
     expect(view.total).to eq(5)
-    expect(view.counts_by_kind).to eq('hub' => 1, 'callback' => 1, 'cycle' => 3)
+    expect(view.counts_by_kind).to eq('callback' => 1, 'cycle' => 3, 'hub' => 1)
   end
 
   it 'folds repeated cycle records to one row per unit while keeping all evidence' do
     rows = described_class.new(risks).rows
 
     expect(rows.map { |r| [r.kind, r.unit['identifier'], r.count] })
-      .to eq([['hub', 'User', 1], ['callback', 'Invoice', 1], ['cycle', 'Order', 2], ['cycle', 'User', 1]])
-    expect(rows[2].evidences.size).to eq(2)
-    expect(rows[2].summary).to include('2 cycles')
+      .to eq([['callback', 'Invoice', 1], ['cycle', 'Order', 2], ['cycle', 'User', 1], ['hub', 'User', 1]])
+    expect(rows[1].evidences.size).to eq(2)
+    expect(rows[1].summary).to include('2 cycles')
   end
 
   describe '#triage, the overview queue' do

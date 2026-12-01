@@ -76,7 +76,7 @@ RSpec.describe 'Impact Flows and retention pins', type: :request do
     it 'names the base generation\'s retention in the rail' do
       allow(WoodsMap::Retention).to receive(:read).and_return(WoodsMap::Retention.new(:available, [1]))
       get '/woods/impact', params: { from: 'gen:1' }
-      expect(doc.css('.rail li').map { |li| li.text.squish }).to include('·base gen 1 pinned kept past retention')
+      expect(doc.css('.rail li').map { |li| li.text.squish }).to include('base gen 1 pinned kept past retention')
     end
   end
 

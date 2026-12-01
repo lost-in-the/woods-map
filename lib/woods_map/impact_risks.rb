@@ -9,7 +9,7 @@ module WoodsMap
     # One rendered row of the Risks table (a single risk, or folded cycle rows for one unit).
     Row = Struct.new(:kind, :unit, :endpoint, :generation, :count, :summary, :evidences, :units, keyword_init: true)
 
-    KIND_PRIORITY = %w[hub callback migration schema security].freeze
+    KIND_PRIORITY = %w[callback_side_effect_change callback schema migration security].freeze
 
     # Severity for the Impact overview queue ("Needs review first"): changes in behaviour and
     # schema first, then structure (cycles, bridges), then kinds not listed, and reach notices
@@ -105,7 +105,9 @@ module WoodsMap
 
     def ordered_kinds(kinds)
       kinds.sort_by do |kind|
-        if kind == 'cycle'
+        if kind == 'hub'
+          [3, 0, kind]
+        elsif kind == 'cycle'
           [2, 0, kind]
         elsif (idx = KIND_PRIORITY.index(kind))
           [0, idx, kind]
