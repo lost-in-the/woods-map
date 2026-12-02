@@ -5,13 +5,17 @@
   <div class="main landscape">
     <% if h.analysed? %>
       <% longest = h.cycles.max_by { |cycle| cycle.uniq.size } %>
-      <%= render 'woods_map/components/facts', tiles: [
-            { eyebrow: safe_join(['hubs ', tag.b(h.hubs.size)]), rows: [['rule', 'most dependents'], ['source', 'graph_analysis']] },
-            { eyebrow: safe_join(['bridges ', tag.b(h.bridges.size)]), rows: [['meaning', 'single points of coupling']] },
+      <% top_hubs = h.hubs.first(2) %>
+      <% top_bridges = h.bridges.first(2) %>
+      <% top_uncovered = h.uncovered_hubs.first(2) %>
+      <% max_deps = top_hubs.first&.dig('dependent_count') %>
+      <%= render 'woods_map/components/facts', css: 'cols-3', tiles: [
+            { eyebrow: safe_join(['hubs ', tag.b(h.hubs.size)]), rows: [['top', top_hubs.any? ? safe_join(top_hubs.map { |hub| unit_link(hub['identifier'], hub['type']) }, ', ') : empty_value], ['reach', max_deps ? "up to #{max_deps} dependents" : empty_value]] },
+            { eyebrow: safe_join(['bridges ', tag.b(h.bridges.size)]), rows: [['unit', top_bridges.any? ? safe_join(top_bridges.map { |b| unit_link(b['identifier'], b['type']) }, ', ') : empty_value], ['role', 'single point of coupling']] },
             { eyebrow: safe_join(['cycles ', tag.b(h.cycles.size)]), rows: [['longest', longest ? "#{longest.uniq.size} units" : empty_value], ['example', longest ? safe_join(longest.uniq.first(3).map { |id| unit_link(id) }, ' ↔ ') : empty_value]] },
-            { eyebrow: safe_join(['undeclared edges ', tag.b(h.undeclared_edges.size)]), rows: [['edge', h.undeclared_edges.first ? "#{h.undeclared_edges.first['from_package']} → #{h.undeclared_edges.first['to_package']}" : empty_value], ['finding', h.undeclared_edges.any? ? chip(:blocking, 'blocking') : empty_value]] },
-            { eyebrow: safe_join(['orphans ', tag.b(h.orphans.size)]), rows: [['no dependents', h.orphans.size.to_s], ['dead ends', "#{h.dead_ends.size}, no dependencies"]] },
-            { eyebrow: safe_join(['uncovered hubs ', tag.b(h.uncovered_hubs.size)]), rows: [['unit', h.uncovered_hubs.first ? unit_link(h.uncovered_hubs.first['identifier'], h.uncovered_hubs.first['type']) : empty_value], ['finding', 'no mapped test']] }
+            { eyebrow: safe_join(['undeclared edges ', tag.b(h.undeclared_edges.size)]), rows: [['edge', h.undeclared_edges.first ? "#{h.undeclared_edges.first['from_package']} → #{h.undeclared_edges.first['to_package']}" : empty_value], ['status', h.undeclared_edges.any? ? chip(:blocking, 'blocking') : empty_value]] },
+            { eyebrow: safe_join(['orphans ', tag.b(h.orphans.size)]), rows: [['example', h.orphans.first ? unit_link(h.orphans.first) : empty_value], ['dead ends', "#{h.dead_ends.size} with no dependencies"]] },
+            { eyebrow: safe_join(['uncovered hubs ', tag.b(h.uncovered_hubs.size)]), rows: [['unit', top_uncovered.any? ? safe_join(top_uncovered.map { |hub| unit_link(hub['identifier'], hub['type']) }, ', ') : empty_value], ['status', 'no mapped test']] }
           ] %>
       <% risks = h.risks %>
       <% if risks.any? %>
@@ -21,13 +25,15 @@
         <header><h2 class="t2">Hotspots <%= count_tag('churn × dependents') %><%= info_tip('Commits per unit come from Woods\' git enrichment of this generation; dependents from the graph. The most changed and most depended upon come first: review those first.') %></h2></header>
         <% if h.churn? %>
           <% churn = h.churn %>
-          <%= render 'woods_map/components/diagram', title: 'Churn × dependents', facts: ["#{churn.size} units, numbered as the table ranks them", 'x = commits, y = dependents, log scale', 'review the top right first'],
-                name: 'landscape hotspots quadrant', mermaid_url: woods_map.landscape_diagram_mmd_path(diagram: 'quadrant'), mermaid: h.quadrant_mermaid,
-                label: "Quadrant of #{churn.size} units by commits and dependents; the table below ranks the same units",
-                legend: [[tag.span('·', class: 'ar'), 'unit, by its rank in the table; 3/7 share a position'], ['', 'x = commits against the most changed'], ['', 'y = dependents, log scale']],
-                provenance: ['commit_count on graph nodes', 'graph', "gen #{@repository.generation_number}"] %>
-          <%= render 'woods_map/components/table', label: 'Hotspots', min_width: '560px', columns: [{ label: '#', width: '48px' }, { label: 'unit', width: '40%' }, { label: 'commits', width: '16%' }, { label: 'dependents', width: '16%' }, { label: 'change frequency' }],
-                rows: churn.each_with_index.map { |row, index| { cells: [(index + 1).to_s, unit_link(row[:identifier], row[:type]), row[:commits].to_s, row[:dependents].to_s, row[:change_frequency] || empty_value(applicable: false)] } } %>
+          <div class="hotspots-split">
+            <%= render 'woods_map/components/diagram', title: 'Churn × dependents', facts: ["#{churn.size} units", 'top right = review first'],
+                  name: 'landscape hotspots quadrant', mermaid_url: woods_map.landscape_diagram_mmd_path(diagram: 'quadrant'), mermaid: h.quadrant_mermaid,
+                  label: "Quadrant of #{churn.size} units by commits and dependents; the ranked table beside it names each numbered point",
+                  legend: [[tag.span('·', class: 'ar'), 'rank number in the table; 7/8 share a position'], ['', 'x = commits against the most changed'], ['', 'y = dependents, log scale']],
+                  provenance: ['commit_count on graph nodes', 'graph', "gen #{@repository.generation_number}"] %>
+            <%= render 'woods_map/components/table', label: 'Hotspots', min_width: '480px', columns: [{ label: '#', width: '56px' }, { label: 'unit', width: '44%' }, { label: 'commits', width: '16%' }, { label: 'dependents', width: '18%' }, { label: 'frequency' }],
+                  rows: churn.each_with_index.map { |row, index| { cells: [tag.b((index + 1).to_s), unit_link(row[:identifier], row[:type]), row[:commits].to_s, row[:dependents].to_s, row[:change_frequency] || empty_value(applicable: false)] } } %>
+          </div>
         <% else %>
           <%= render 'woods_map/components/empty_state', title: 'No commit history in this generation', text: 'Woods records commits per unit when it extracts inside a git checkout. This generation carries none, so churn cannot be weighed against dependents; the structure below still reads.' %>
         <% end %>

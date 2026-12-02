@@ -1,14 +1,33 @@
-<%# One C4 element (B8-Landscape): stereotype, name, technology, what it holds,
-    the relationships leaving it. Locals: box (Landscape::Container), landscape. %>
+<%# One Landscape element (B8-Landscape): role, name, technology, clickable
+    units/callers, and outgoing relationships. Locals: box (Landscape::Container), landscape. %>
 <%# The C4 stereotype stays in the title; the label is the plain Rails word (Rule 8). %>
 <% stereotype = box.kind == 'external' ? 'external' : (box.store? ? 'container, db' : 'container') %>
 <% plain = box.kind == 'external' ? 'external system' : (box.store? ? 'data store' : 'process') %>
-<div class="c4box <%= box.kind %>">
+<% service_callers = box.id.start_with?('svc_') ? Array(landscape.external_services.callers[box.name]) : [] %>
+<div class="c4box <%= box.kind %>" id="ext-<%= box.id %>">
   <span class="st" title="C4 «<%= stereotype %>»"><%= plain %></span>
-  <b><%= box.name %></b>
+  <b>
+    <% if box.id == 'mail' %>
+      <%= link_to box.name, woods_map.units_path(type: 'mailer') %>
+    <% elsif box.id == 'storage' %>
+      <%= link_to box.name, woods_map.search_path(q: 'has_one_attached') %>
+    <% elsif box.id.start_with?('ext_') %>
+      <%= link_to box.name, woods_map.unit_path(type: 'external_consumer', identifier: box.name) %>
+    <% elsif service_callers.any? %>
+      <%= link_to box.name, woods_map.search_path(q: box.name) %>
+    <% else %>
+      <%= box.name %>
+    <% end %>
+  </b>
   <% if box.technology %><span class="tech"><%= box.technology %></span><% end %>
   <% if box.counts.any? %>
     <span class="cnts"><%= safe_join(box.counts.map { |type, n| link_to("#{n} #{type_label(type, count: n)}", "#{woods_map.units_path}#type-#{type}") }, ', ') %></span>
+  <% elsif box.id == 'mail' && box.description %>
+    <span class="cnts"><%= link_to box.description, woods_map.units_path(type: 'mailer') %></span>
+  <% elsif box.id == 'storage' && box.description %>
+    <span class="cnts"><%= box.description %> · <%= link_to 'search attachments', woods_map.search_path(q: 'attached') %></span>
+  <% elsif service_callers.any? %>
+    <span class="cnts">called by <%= safe_join(service_callers.first(4).map { |id| unit_link(id) }, ', ') %><%= " +#{service_callers.size - 4}" if service_callers.size > 4 %></span>
   <% elsif box.description %>
     <span class="tech"><%= box.description %></span>
   <% end %>

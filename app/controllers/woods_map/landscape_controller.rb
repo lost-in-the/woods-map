@@ -7,14 +7,17 @@ module WoodsMap
   # container diagram is also served as Mermaid, Structurizr DSL and LikeC4
   # text, for agents and architecture tools (D-25).
   class LandscapeController < ApplicationController
-    TABS = %w[context containers components hotspots domains status].freeze
+    TABS = %w[components hotspots domains containers context status].freeze
+    APP_TYPE_ORDER = %w[model controller service job mailer concern component view_component view_template
+                        helper action_cable_channel graphql_type].freeze
+    private_constant :APP_TYPE_ORDER
 
     prepend_before_action :text_response, only: %i[export diagram]
 
     def show
       with_repository do |repository|
         load_frame(repository)
-        @tab = TABS.include?(params[:tab]) ? params[:tab] : 'containers'
+        @tab = TABS.include?(params[:tab]) ? params[:tab] : 'components'
         render @tab
       end
     end
@@ -131,6 +134,14 @@ module WoodsMap
       @components = WoodsMap::Components.new(repository, group: params[:group])
       @status = WoodsMap::LandscapeStatus.new(repository, landscape: @landscape, hotspots: @hotspots,
                                                           components: @components)
+      @app_type_counts = application_type_counts(repository)
+    end
+
+    def application_type_counts(repository)
+      counts = repository.unit_listing.transform_values(&:size).reject do |type, n|
+        n.zero? || WoodsMap::Components::EXCLUDED.include?(type)
+      end
+      counts.sort_by { |type, n| [APP_TYPE_ORDER.index(type) || APP_TYPE_ORDER.size, -n, type] }
     end
 
     def landscape_for(repository)

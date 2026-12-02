@@ -643,8 +643,8 @@ html.no-js .wm .amb-pop[hidden]{display:block}
   --page:#1B1A20; --bg:#1B1A20; --sheet:#1B1A20; --panel:#222128; --ground2:#222128; --hover:#2A2831;
   --bright:#F7F5FA; --text:#ECE9F2; --mut:#AAA5B5; --dim:#9C97A8;
   --rule:#37343F; --rule2:#45414E; --control:#7F7A8B;
-  --select:#CFC8DC; --select-tint:#302D38;
-  --link:#ECE9F2;
+  --select:#B993F2; --select-tint:rgba(185,147,242,.12);
+  --link:#84B8DC;
   --mod:#EBCA47; --mod-tint:#33301F; --mod-soft:#33301F;
   --hot:#F59A52;
   --risk:#FF6B61; --risk-soft:#3A2629;
@@ -685,7 +685,7 @@ html.no-js .wm .amb-pop[hidden]{display:block}
   --bright:#FFFFFF; --text:#F4F1FA; --mut:#D3CCE2; --dim:#C3BBD4;
   --rule:#4A4459; --rule2:#8C82A6; --control:#A59CBD;
   --select:#D2BBFF; --select-tint:rgba(210,187,255,.14);
-  --link:#FFFFFF;
+  --link:#9ED4FF;
   --mod:#F2D768; --mod-tint:rgba(242,215,104,.12); --mod-soft:#2A2610;
   --hot:#FFB070;
   --risk:#FF9A92; --risk-soft:#33141C;
@@ -703,8 +703,8 @@ html.no-js .wm .amb-pop[hidden]{display:block}
   --page:#F7F6F9; --bg:#F7F6F9; --sheet:#F7F6F9; --panel:#FDFCFE; --ground2:#FDFCFE; --hover:#ECE9F2;
   --bright:#16131C; --text:#221F29; --mut:#5E5968; --dim:#686372;
   --rule:#DEDBE4; --rule2:#C9C5D1; --control:#7D7887;
-  --select:#4C4560; --select-tint:#EBE8F0;
-  --link:#221F29;
+  --select:#6D3FA3; --select-tint:rgba(109,63,163,.09);
+  --link:#255B8A;
   --mod:#7A6400; --mod-tint:rgba(122,100,0,.10); --mod-soft:#F2EEDB;
   --hot:#A3480F;
   --risk:#B82E00; --risk-soft:#F6E4E2;
@@ -718,7 +718,8 @@ html.no-js .wm .amb-pop[hidden]{display:block}
   color-scheme:light;
 }
 .wm[data-cvd=on]{
-  --select:#CFC8DC; --select-tint:#302D38;
+  --select:#B993F2; --select-tint:rgba(185,147,242,.12);
+  --link:#8CC5ED;
   --mod:#62A2F7; --mod-tint:rgba(98,162,247,.12);
   --hot:#F0C442;
   --risk:#EE7A63;
@@ -1909,3 +1910,69 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .wm .psg-mismatch{display:block;margin-top:4px}
   .wm .psg-mismatch-sep{display:none}
 }
+
+/* ── Link affordance, Landscape hierarchy, flush Hotspots grid, side-by-side quadrant, and balanced Context ── */
+.wm .c4box a,.wm .tbl tbody td a:not(.btn),.wm .goto a,.wm .limits a,.wm .named-findings a,.wm .hub-list a{color:var(--link);text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,var(--link) 48%,transparent);text-underline-offset:3px}
+.wm .c4box a:hover,.wm .c4box a:focus-visible,.wm .tbl tbody td a:not(.btn):hover,.wm .tbl tbody td a:not(.btn):focus-visible,.wm .goto a:hover,.wm .limits a:hover,.wm .named-findings a:hover,.wm .hub-list a:hover{text-decoration-thickness:2px;text-decoration-color:var(--link)}
+
+/* Landscape quick-browse bar for Rails unit types (Models, Controllers, Services, Jobs, etc.) */
+.wm .landscape-types{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);padding:var(--s3) var(--s4);margin:var(--s4) var(--s5) 0;border:1px solid var(--rule);border-radius:var(--r-ctl);background:var(--panel)}
+.wm .landscape-types-label{font-family:var(--ff-ui);font-size:var(--fs-11);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-right:var(--s1)}
+.wm .type-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--rule2);border-radius:var(--r-ctl);background:var(--bg);color:var(--text);font-family:var(--ff-ui);font-size:var(--fs-12);text-decoration:none;transition:border-color 120ms var(--ease-expo),background-color 120ms var(--ease-expo),color 120ms var(--ease-expo)}
+.wm .type-pill:hover,.wm .type-pill:focus-visible{border-color:var(--link);background:color-mix(in srgb,var(--link) 10%,var(--bg));color:var(--bright);text-decoration:none}
+.wm .type-pill .cnt{font-family:var(--ff-data);font-size:var(--fs-11);color:var(--link);font-weight:600}
+.wm .type-pill.all-units{margin-left:auto;border-color:color-mix(in srgb,var(--link) 45%,var(--rule2));color:var(--link)}
+
+/* Calm visual depth on Landscape boxes (reserving red/amber strictly for risk/warnings) */
+.wm .landscape .sec > p.cap{margin-bottom:var(--s3)}
+@container wm (min-width:1040px){
+  .wm .c4boxes.components{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container wm (max-width:959px){
+  .wm .landscape-types{margin-inline:var(--s4)}
+}
+.wm .c4boxes.components .c4box{background:var(--panel);border-color:var(--rule2);box-shadow:inset 3px 0 0 color-mix(in srgb,var(--link) 60%,transparent);transition:border-color 120ms var(--ease-expo),background-color 120ms var(--ease-expo)}
+.wm .c4boxes.components .c4box:hover{border-color:color-mix(in srgb,var(--link) 55%,var(--rule2))}
+.wm .c4box-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s2)}
+.wm .c4box-head b a{font-family:var(--ff-ui);font-size:var(--fs-13);font-weight:700;color:var(--link)}
+.wm .c4box-action{flex:none;font-family:var(--ff-ui);font-size:var(--fs-11);white-space:nowrap}
+.wm .c4box.jobs{box-shadow:inset 3px 0 0 color-mix(in srgb,var(--link) 60%,transparent)}
+.wm .c4box.database,.wm .c4box.cache{box-shadow:inset 3px 0 0 color-mix(in srgb,var(--fresh) 55%,transparent)}
+.wm .c4box.external{background:var(--panel);border-style:dashed;border-color:var(--rule2)}
+.wm .c4box .cnts{color:var(--text)}
+.wm .c4box .c4-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--s1)}
+.wm .c4grid.no-people{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.wm .c4-actors-note{margin-top:var(--s3)}
+
+/* Flush 3x2 summary grid on Hotspots (no trailing half-empty row) */
+.wm .facts.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.wm .facts.cols-3 > div{border-bottom:1px solid var(--rule)}
+.wm .facts.cols-3 > div:nth-child(3n){border-right:0}
+.wm .facts.cols-3 > div:nth-last-child(-n+3){border-bottom:0}
+@container wm (max-width:959px){
+  .wm .facts.cols-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wm .facts.cols-3 > div:nth-child(3n){border-right:1px solid var(--rule)}
+  .wm .facts.cols-3 > div:nth-child(2n){border-right:0}
+  .wm .facts.cols-3 > div:nth-last-child(-n+3){border-bottom:1px solid var(--rule)}
+  .wm .facts.cols-3 > div:nth-last-child(-n+2){border-bottom:0}
+}
+@container wm (max-width:639px){
+  .wm .facts.cols-3{grid-template-columns:1fr}
+  .wm .facts.cols-3 > div{border-right:0;border-bottom:1px solid var(--rule)}
+  .wm .facts.cols-3 > div:last-child{border-bottom:0}
+}
+
+/* Side-by-side Churn x Dependents quadrant + numbered ranked unit table on desktop */
+.wm .hotspots-split{display:grid;grid-template-columns:minmax(360px,520px) minmax(0,1fr);gap:var(--s4);align-items:start}
+.wm .hotspots-split .dia{margin:0}
+.wm .hotspots-split .tbl{margin:0}
+.wm .hotspots-split .dia svg{max-width:100%;height:auto}
+@container wm (max-width:1039px){
+  .wm .hotspots-split{grid-template-columns:minmax(0,1fr)}
+}
+@container wm (max-width:959px){
+  .wm .c4grid.no-people{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Secondary infrastructure tab separator in Landscape */
+.wm .tabs .tab-sep{display:inline-block;width:1px;height:18px;margin:0 var(--s1);align-self:center;background:var(--rule2);flex:none}

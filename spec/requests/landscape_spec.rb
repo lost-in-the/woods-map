@@ -7,24 +7,35 @@ RSpec.describe 'Landscape', type: :request do
       WoodsMap.configuration.system_name = 'Blog'
     end
 
-    it 'draws the containers, the diagram and the relationships' do
+    it 'defaults /woods/landscape to Components with clickable unit-type filters and component hub links' do
       get '/woods/landscape'
       document = html_response_document
       expect(response).to have_http_status(:ok)
-      expect(document.css('.c4box b').map(&:text)).to include('Web process', 'Job runner', 'Primary database',
-                                                              'Mail delivery')
+      expect(document.at_css('nav[aria-label="Landscape tabs"] [aria-current=page]').text.squish)
+        .to start_with('Components')
+      expect(document.css('.landscape-types a.type-pill').pluck('href')).to include('/woods/units?type=model')
+      expect(document.css('.c4boxes.components .c4box b a')).not_to be_empty
+    end
+
+    it 'draws the containers, the diagram and the relationships on the Containers tab' do
+      get '/woods/landscape/containers'
+      document = html_response_document
+      expect(response).to have_http_status(:ok)
+      expect(document.css('.c4box b').map { |b| b.text.strip }).to include(
+        'Web process', 'Job runner', 'Primary database', 'Mail delivery'
+      )
       expect(document.at_css('[data-controller~=diagram] pre').text).to start_with('flowchart LR')
       expect(document.at_css('table[aria-label=Relationships]')).not_to be_nil
     end
 
     it 'links each export to its plain-text URL' do
-      get '/woods/landscape'
+      get '/woods/landscape/containers'
       hrefs = html_response_document.css('a[data-export]').pluck('href')
       expect(hrefs).to eq(%w[/woods/landscape.mmd /woods/landscape.dsl /woods/landscape.c4])
     end
 
     it 'gives the container diagram one Mermaid copy, one .mmd link and one PR comment, the panel\'s own' do
-      get '/woods/landscape'
+      get '/woods/landscape/containers'
       tools = html_response_document.at_css('.dia .dh .tools')
       expect(tools.css('[data-controller="copy"]:not([data-pr-comment])').size).to eq(1)
       expect(tools.css('[data-pr-comment]').size).to eq(1)
@@ -71,10 +82,11 @@ RSpec.describe 'Landscape', type: :request do
 
   context 'without container attribution' do
     it 'says what the containers need and still serves the hotspots' do
-      get '/woods/landscape'
+      get '/woods/landscape/containers'
       expect(html_response_document.at_css('.banner').text).to include('No container attribution')
       get '/woods/landscape/hotspots'
       expect(response).to have_http_status(:ok)
+      expect(html_response_document.at_css('.facts.cols-3')).not_to be_nil
       expect(html_response_document.at_css('table[aria-label="Structural risk"]')).not_to be_nil
     end
 

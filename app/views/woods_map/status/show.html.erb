@@ -19,7 +19,7 @@
     <h2 class="sr-only" id="home-starts">Start here</h2>
     <ul class="start-grid">
       <li><a class="start-card" href="<%= review_href %>"><span class="start-icon"><%= woods_map_shell_icon(:impact) %></span><span class="start-title">Review changes</span><span class="start-text"><%= gens.size >= 2 ? "What changed since gen #{gens.sort[-2]}, and what it reaches." : 'What a planned change would reach.' %></span></a></li>
-      <li><a class="start-card" href="<%= woods_map.landscape_path %>"><span class="start-icon"><%= woods_map_shell_icon(:landscape) %></span><span class="start-title">Explore architecture</span><span class="start-text">Processes, databases, external services, and hotspots.</span></a></li>
+      <li><a class="start-card" href="<%= woods_map.landscape_path %>"><span class="start-icon"><%= woods_map_shell_icon(:landscape) %></span><span class="start-title">Explore architecture</span><span class="start-text">Models, controllers, namespaces, hotspots, and system boundaries.</span></a></li>
       <li><a class="start-card" href="<%= woods_map.trail_path %>"><span class="start-icon"><%= woods_map_shell_icon(:trail) %></span><span class="start-title">Trace a request</span><span class="start-text">Follow one entry point through filters, jobs and mail.</span></a></li>
     </ul>
   </section>

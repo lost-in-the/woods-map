@@ -24,7 +24,7 @@ RSpec.describe 'Landscape components, charts and sharing', type: :request do
       expect(rows).to include(a_collection_including('.', 'packs/posts', 'undeclared'))
       expect([document.at_css('[data-controller~=diagram] pre').text,
               document.at_css('nav[aria-label="Landscape tabs"] [aria-current=page]').text.squish])
-        .to match([start_with('flowchart LR'), eq('Components L3')])
+        .to match([start_with('flowchart LR'), eq('Components 2')])
     end
 
     it 'draws where the code is by package, with its .mmd text' do
@@ -89,9 +89,10 @@ RSpec.describe 'Landscape components, charts and sharing', type: :request do
     it 'draws the context with the people the host names and the external systems the index records' do
       WoodsMap.configuration.landscape_actors = [{ name: 'Author', description: 'writes posts', uses: 'writes posts' }]
       document = page('/woods/landscape/context')
-      expect(document.css('.c4col[aria-label=People] .c4box b').map(&:text)).to eq(['Author'])
-      expect(document.css('.c4col[aria-label="External systems"] .c4box b').map(&:text)).to include('Mail delivery')
-      expect(document.at_css('nav[aria-label="Landscape tabs"] [aria-current=page]').text.squish).to eq('Context L1')
+      expect(document.css('.c4col[aria-label=People] .c4box b').map { |b| b.text.strip }).to eq(['Author'])
+      expect(document.css('.c4col[aria-label="External systems"] .c4box b a').pluck('href'))
+        .to include('/woods/units?type=mailer')
+      expect(document.at_css('nav[aria-label="Landscape tabs"] [aria-current=page]').text.squish).to eq('Context 2')
       expect(document.at_css('ul.limits').text).to include('Which services the code calls over the network')
     ensure
       WoodsMap.configuration.landscape_actors = []
