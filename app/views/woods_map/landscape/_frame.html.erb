@@ -4,7 +4,12 @@
 <% l = @landscape %>
 <% content_for :banner, render('woods_map/shared/freshness', freshness: @freshness) %>
 <%= render 'woods_map/shared/crumbs', crumbs: [['landscape', woods_map.landscape_path], [crumb, nil]], mobile_title: 'Landscape', trail: tag.span('', data: { trail_target: 'list' }) %>
-<% subtitle = [l.rails, "#{l.unit_count} #{'unit'.pluralize(l.unit_count)}", "#{l.processes.size} #{'process'.pluralize(l.processes.size)}", "#{l.stores.size} #{'store'.pluralize(l.stores.size)}", "#{l.externals.size} external #{'system'.pluralize(l.externals.size)}"].compact.join(', ') %>
+<% unit_summary = if @total_units && @components.unit_count.positive? && @components.unit_count < @total_units
+                    "#{number_with_delimiter(@total_units)} indexed units (#{number_with_delimiter(@components.unit_count)} app code)"
+                  else
+                    "#{number_with_delimiter(@total_units || l.unit_count)} #{'unit'.pluralize(@total_units || l.unit_count)}"
+                  end %>
+<% subtitle = [l.rails, unit_summary, "#{l.processes.size} #{'process'.pluralize(l.processes.size)}", "#{l.stores.size} #{'store'.pluralize(l.stores.size)}", "#{l.externals.size} external #{'system'.pluralize(l.externals.size)}"].compact.join(', ') %>
 <% group = if @tab == 'components'
              safe_join([tag.span('group', class: 'mut'),
                         tag.span(safe_join(WoodsMap::Components::GROUPS.map { |key, label| link_to(label, woods_map.landscape_path(tab: 'components', group: key), 'aria-current': (@components.group == key ? 'true' : nil)) }), class: 'seg', role: 'group', 'aria-label': 'Group components by')], ' ')
@@ -26,5 +31,5 @@
       { separator: true },
       { label: 'Runtime', count: l.containers.size, href: woods_map.landscape_path(tab: 'containers'), current: @tab == 'containers' },
       { label: 'Integrations', count: l.externals.size, href: woods_map.landscape_path(tab: 'context'), current: @tab == 'context' },
-      { label: 'Coverage', count: "#{@status.available}/#{@status.items.size}", href: woods_map.landscape_path(tab: 'status'), current: @tab == 'status' }
+      { label: 'Index data', count: "#{@status.available}/#{@status.items.size}", href: woods_map.landscape_path(tab: 'status'), current: @tab == 'status' }
     ] %>

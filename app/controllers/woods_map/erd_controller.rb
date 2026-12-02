@@ -39,8 +39,12 @@ module WoodsMap
                elsif @focus_table
                  @erd.chunk_for_table(@by, @focus_table.name)
                else
-                 @erd.chunk(@by, 1)
+                 default_chunk
                end
+    end
+
+    def default_chunk
+      @erd.chunks(@by).max_by { |c| [c.tables.size, c.label == 'Ungrouped' ? 1 : 0, -c.number] }
     end
 
     # One chunk's erDiagram text (D-25): `/woods/erd.mmd?chunk=N`, with the same closed choices.

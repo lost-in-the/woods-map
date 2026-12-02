@@ -65,12 +65,12 @@ URL paths stay stable (`/landscape/components`, `/landscape/containers`, `/lands
 
 | Tab | URL path | What it shows | Never say |
 |---|---|---|---|
-| **Structure** | `/woods/landscape/components` | Application code grouped by package, namespace, or domain cluster | Components (as a C4 tab title) |
+| **Structure** | `/woods/landscape/components` | Application code grouped by package, namespace (with views grouped under Views), or domain cluster | Components (as a C4 tab title) |
 | **Hotspots** | `/woods/landscape/hotspots` | High-churn key units, layer coupling, and structural risks | — |
-| **Domains** | `/woods/landscape/domains` | Inferred relationship clusters seeded from namespaces | — |
+| **Domains** | `/woods/landscape/domains` | Inferred relationship clusters seeded from namespaces (mindmap + table) | — |
 | **Runtime** | `/woods/landscape/containers` | Web and job processes, databases, and caches | Containers (clashes with Docker) |
 | **Integrations** | `/woods/landscape/context` | External services, mail delivery, object storage, and declared consumers | Context (C4 jargon) |
-| **Coverage** | `/woods/landscape/status` | Which index facts this snapshot publishes | Status (clashes with Home) |
+| **Index data** | `/woods/landscape/status` | Which index facts this snapshot publishes | Status (clashes with Home), Coverage (clashes with test coverage) |
 
 ### Why Snapshot instead of Index v1 or Generation
 

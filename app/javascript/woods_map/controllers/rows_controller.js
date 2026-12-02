@@ -20,7 +20,10 @@ export default class extends Controller {
   }
 
   toggle(event) {
-    const button = event.currentTarget
+    const button = event.currentTarget.matches(".tgl")
+      ? event.currentTarget
+      : event.currentTarget.closest("tr")?.querySelector(".tgl")
+    if (!button) return
     this.set(button, button.getAttribute("aria-expanded") !== "true")
   }
 

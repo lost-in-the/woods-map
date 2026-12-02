@@ -34,7 +34,7 @@ RSpec.describe 'Indexed navigation', type: :request do
     document = html_response_document
     expect(response).to have_http_status(:ok)
     expect(document.css('table a').pluck('href'))
-      .to eq(%w[/woods/units/factory/Report /woods/units/model/Report /woods/units/new_type/Floating])
+      .to eq(%w[/woods/units/model/Report /woods/units/new_type/Floating /woods/units/factory/Report])
     expect(response.body).to include('3 units', 'id="type-new_type"', 'No indexed file')
   end
 

@@ -22,7 +22,7 @@ function cssomSvg(svg) {
 // Pele is loaded on the first panel that needs it, so pages without a
 // diagram never fetch it. Colours and fonts come from the --pele-* tokens.
 export default class extends Controller {
-  static targets = ["source", "canvas", "toggle", "fit", "scroller", "message"]
+  static targets = ["source", "canvas", "toggle", "fitGroup", "fitBtn", "fullBtn", "scroller", "message"]
   static values = { label: String }
 
   async connect() {
@@ -71,14 +71,18 @@ export default class extends Controller {
     this.show(this.sourceTarget.hidden === false)
   }
 
-  toggleFit() {
-    this.applyFit(!this.element.classList.contains("is-fit"))
+  fitWidth() {
+    this.applyFit(true)
+  }
+
+  fullSize() {
+    this.applyFit(false)
   }
 
   // Ensure the SVG scales cleanly when fitted, and default to Fit when a
   // diagram overflows moderately (up to 2.4x container width — e.g. Hotspots
   // charts on 390px phones and medium diagrams on desktop) while offering a
-  // one-tap Fit/Full size switch on any overflowing diagram.
+  // two-state [Fit width | Full size] segmented toggle on any overflowing diagram.
   configureFit() {
     const svg = this.canvasTarget.querySelector("svg")
     if (!svg) return
@@ -92,17 +96,15 @@ export default class extends Controller {
     const padX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0)
     const containerWidth = Math.max(160, (this.scrollerTarget.clientWidth || 360) - padX)
     const overflows = widthAttr > containerWidth + 8
-    if (this.hasFitTarget) this.fitTarget.hidden = !overflows
+    if (this.hasFitGroupTarget) this.fitGroupTarget.hidden = !overflows
     if (!overflows) return
     this.applyFit(widthAttr <= containerWidth * 2.4)
   }
 
   applyFit(fitted) {
     this.element.classList.toggle("is-fit", fitted)
-    if (this.hasFitTarget) {
-      this.fitTarget.setAttribute("aria-pressed", String(fitted))
-      this.fitTarget.textContent = fitted ? "Full size" : "Fit width"
-    }
+    if (this.hasFitBtnTarget) this.fitBtnTarget.setAttribute("aria-pressed", String(fitted))
+    if (this.hasFullBtnTarget) this.fullBtnTarget.setAttribute("aria-pressed", String(!fitted))
     this.scrollerTarget.dispatchEvent(new Event("scroll"))
   }
 

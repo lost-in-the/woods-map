@@ -1951,9 +1951,24 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .wm .unit-facts-strip{margin-inline:var(--s4)}
 }
 
+/* Diagram size segmented toggle ([ Fit width | Full size ]) — explicit active state, never inverted */
+.wm .dia .dh .tools .dia-fit-seg{display:inline-flex;align-items:center;border:1px solid var(--rule2);border-radius:var(--r-ctl);overflow:hidden;background:var(--bg)}
+.wm .dia .dh .tools .dia-fit-seg[hidden]{display:none}
+.wm .dia .dh .tools .dia-fit-seg button{border:0;border-radius:0;background:transparent;color:var(--mut);padding:3px 8px;font-family:var(--ff-ui);font-size:var(--fs-11);line-height:1.3;cursor:pointer;white-space:nowrap}
+.wm .dia .dh .tools .dia-fit-seg button + button{border-left:1px solid var(--rule)}
+.wm .dia .dh .tools .dia-fit-seg button:hover{color:var(--bright)}
+.wm .dia .dh .tools .dia-fit-seg button[aria-pressed="true"]{background:var(--select-tint);color:var(--bright);font-weight:600}
+
 /* Inline expandable details on the unified Landscape Structure table */
+.wm .struct-header-tools{display:inline-flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
+.wm .struct-group-btn{display:inline-flex;align-items:center;gap:4px;padding:0;border:0;background:none;color:var(--bright);font:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-decoration-color:var(--rule2);text-underline-offset:3px}
+.wm .struct-group-btn:hover,.wm .struct-group-btn:focus-visible{color:var(--select);text-decoration-color:var(--select)}
 .wm .struct-detail{margin:0}
 .wm .struct-detail dd{min-width:0;overflow-wrap:anywhere}
+.wm .struct-units{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.wm .struct-units li a{display:inline-block;padding:2px 8px;border:1px solid var(--rule);border-radius:var(--r-ctl);background:var(--bg);font-family:var(--ff-data);font-size:var(--fs-11);text-decoration:none}
+.wm .struct-units li a:hover,.wm .struct-units li a:focus-visible{border-color:var(--select);background:var(--select-tint);color:var(--bright)}
+.wm .struct-more{margin:var(--s2) 0 0;font-size:var(--fs-12);color:var(--mut)}
 .wm .struct-rels{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
 .wm .struct-rels li{line-height:1.45}
 

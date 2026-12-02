@@ -81,12 +81,16 @@ module WoodsMap
     private
 
     def node_line(component)
-      label = "#{component.name} · #{component.members.size} #{'unit'.pluralize(component.members.size)}"
+      n = component.members.size
+      label = "#{component.name} · #{n}\u00A0#{'unit'.pluralize(n)}"
       %(  #{component.id}["#{escape(label)}"])
     end
 
     def arrow_line(by_name, relationship)
-      %(  #{by_name[relationship.from].id} -->|"#{escape(arrow_label(relationship))}"| #{by_name[relationship.to].id})
+      connector = relationship.edges >= 10 ? '==>' : '-->'
+      from_id = by_name[relationship.from].id
+      to_id = by_name[relationship.to].id
+      %(  #{from_id} #{connector}|"#{escape(arrow_label(relationship))}"| #{to_id})
     end
 
     def select_components

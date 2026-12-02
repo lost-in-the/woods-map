@@ -29,8 +29,11 @@
   <nav class="rail" aria-label="Unit types">
     <h2 class="t3 on">Types</h2>
     <%= link_to(woods_map.units_path, class: 'f', 'aria-current': (@units_index.type ? nil : 'page')) do %>All types<span class="cnt"><%= total %></span><% end %>
-    <% @units_index.type_counts.each do |type, count| %>
-      <%= link_to(woods_map.units_path(type: type), class: 'f', 'aria-current': (@units_index.type == type ? 'page' : nil)) do %><%= type_label(type, count: count).upcase_first %><span class="cnt"><%= count %></span><% end %>
+    <% @units_index.type_sections.each do |heading, entries| %>
+      <div class="grp"><%= heading %> <span class="cnt"><%= entries.sum(&:last) %></span></div>
+      <% entries.each do |type, count| %>
+        <%= link_to(woods_map.units_path(type: type), class: 'f', 'aria-current': (@units_index.type == type ? 'page' : nil)) do %><%= type_label(type, count: count).upcase_first %><span class="cnt"><%= count %></span><% end %>
+      <% end %>
     <% end %>
   </nav>
   <div class="main">

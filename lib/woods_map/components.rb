@@ -14,8 +14,8 @@ module WoodsMap
 
     # Units that are not application code, or are bookkeeping about it.
     EXCLUDED = %w[route route_file migration config_file configuration doc i18n test_mapping database_table
-                  database_view js_module package engine middleware rails_source rake_task factory test_support
-                  scheduled_job].freeze
+                  database_view js_module package engine middleware rails_source gem_source rake_task factory
+                  test_support scheduled_job caching].freeze
 
     # Edges that are tests, documentation or schema bookkeeping, not coupling.
     NOT_COUPLING = Hotspots::NOT_COUPLING + %w[package_dependency]
@@ -24,7 +24,7 @@ module WoodsMap
     BUDGET = 40
 
     # Name of the group of units no package, namespace or cluster claims.
-    UNGROUPED = { 'package' => '(no package)', 'namespace' => '(top level)', 'cluster' => '(no cluster)' }.freeze
+    UNGROUPED = { 'package' => '(no package)', 'namespace' => 'Ungrouped', 'cluster' => '(no cluster)' }.freeze
 
     # One component: its name, members as [identifier, type], and the hub.
     Component = Struct.new(:name, :members, :types, :hub, :declared, keyword_init: true) do
@@ -129,11 +129,14 @@ module WoodsMap
       @graph.dig('nodes', identifier, 'package')
     end
 
-    def group_of(identifier)
+    def group_of(identifier, type = nil)
       case @group
       when 'package' then package_of(identifier)
       when 'cluster' then cluster_index[identifier]
-      else @graph.dig('nodes', identifier, 'namespace').to_s.split('::').first.presence
+      else
+        return 'Views' if type == 'view_template'
+
+        @graph.dig('nodes', identifier, 'namespace').to_s.split('::').first.presence
       end
     end
 
@@ -145,7 +148,7 @@ module WoodsMap
 
     def assignment
       @assignment ||= members.to_h do |identifier, type|
-        [[identifier, type], group_of(identifier) || UNGROUPED[@group]]
+        [[identifier, type], group_of(identifier, type) || UNGROUPED[@group]]
       end
     end
 
@@ -157,9 +160,9 @@ module WoodsMap
 
     def component_for(name, units)
       ranks = Hash(@graph['pagerank'])
-      hub = units.max_by { |identifier, _| [ranks[identifier].to_f, identifier] }
+      ranked = units.sort_by { |identifier, _| [-ranks[identifier].to_f, identifier] }
       types = units.map(&:last).tally.sort_by { |type, n| [-n, type] }.to_h
-      Component.new(name: name, members: units.sort, types: types, hub: hub, declared: declared_dependencies(name))
+      Component.new(name: name, members: ranked, types: types, hub: ranked.first, declared: declared_dependencies(name))
     end
 
     # Packages a package declares in its package.yml, as package_dependency edges.

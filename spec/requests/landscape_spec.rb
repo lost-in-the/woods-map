@@ -7,14 +7,15 @@ RSpec.describe 'Landscape', type: :request do
       WoodsMap.configuration.system_name = 'Blog'
     end
 
-    it 'defaults /woods/landscape to Structure with clickable unit-type grid and direct group links' do
+    it 'defaults /woods/landscape to Structure with the diagram above the fold and expandable group rows' do
       get '/woods/landscape'
       document = html_response_document
       expect(response).to have_http_status(:ok)
       expect(document.at_css('nav[aria-label="Landscape tabs"] [aria-current=page]').text.squish)
         .to start_with('Structure')
-      expect(document.css('.browse-grid a.type-pill').pluck('href')).to include('/woods/units?type=model')
-      expect(document.css('table[aria-label="Code structure groups"] tbody tr:not(.sub) td b a')).not_to be_empty
+      expect(document.at_css('.dia[data-controller~=diagram]')).not_to be_nil
+      expect(document.css('table[aria-label="Code structure groups"] tbody tr:not(.sub) button.struct-group-btn'))
+        .not_to be_empty
     end
 
     it 'draws the containers, the diagram and the relationships on the Containers tab' do

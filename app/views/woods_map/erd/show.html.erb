@@ -46,6 +46,13 @@
 <% inner = @erd.inner_relations(@chunk) %>
 <% crossing = @erd.crossing_relations(@chunk, @by) %>
 <% tables = @chunk.tables.map { |name| @erd.table_named(name) } %>
+<% if chunks.size > 1 %>
+  <nav class="type-pills hscroll" aria-label="Schema groups">
+    <% chunks.each do |c| %>
+      <%= link_to(here.call(chunk: c.number, focus: nil), class: 'pill', 'aria-current': (c == @chunk ? 'page' : nil)) do %><%= c.label %> <span class="cnt"><%= c.tables.size %></span><% end %>
+    <% end %>
+  </nav>
+<% end %>
 <div class="body" data-controller="trail" data-trail-url-value="<%= trail_url %>" data-trail-title-value="Schema <%= @chunk.label %>">
   <%= render 'woods_map/components/rail', heading: "Groups by #{@by}", groups: @erd.databases.map { |db|
         members = chunks.select { |c| c.database == db }
