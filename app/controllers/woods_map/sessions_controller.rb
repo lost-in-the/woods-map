@@ -16,7 +16,8 @@ module WoodsMap
     def create
       if token_matches?(params[:token].to_s)
         store_session_cookie
-        redirect_to woods_map.root_path
+        target = safe_return_to(session.delete(:woods_map_return_to))
+        redirect_to target || woods_map.root_path
       else
         flash.now[:alert] = REJECTED
         render :new, status: :unauthorized

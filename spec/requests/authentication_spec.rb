@@ -100,6 +100,26 @@ RSpec.describe 'Authentication', type: :request do
       expect(response).to have_http_status(:forbidden)
       expect(response.body).to include('another origin')
     end
+
+    it 'sets a SameSite=Lax persistent cookie and returns to the originally requested path' do
+      get '/woods/impact?unit=Post', env: remote
+      expect(response).to redirect_to('/woods/session/new')
+
+      post '/woods/session', params: { token: 'secret-token' }, env: remote
+      expect(response).to redirect_to('/woods/impact?unit=Post')
+
+      set_cookie = Array(response.headers['Set-Cookie']).join("\n")
+      expect(set_cookie).to match(/samesite=lax/i)
+      expect(set_cookie).to match(/expires=/i)
+    end
+
+    it 'omits cookie expiry when session_ttl is nil' do
+      WoodsMap.configuration.session_ttl = nil
+      post '/woods/session', params: { token: 'secret-token' }, env: remote
+
+      session_cookie = Array(response.headers['Set-Cookie']).find { |c| c.include?(WoodsMap.configuration.cookie_name) }
+      expect(session_cookie).not_to match(/expires=/i)
+    end
   end
 
   it 'lets the host authorize hook refuse before any token check' do
@@ -107,6 +127,87 @@ RSpec.describe 'Authentication', type: :request do
     get '/woods'
     expect(response).to have_http_status(:forbidden)
     expect(response.body).to include('config.authorize')
+  end
+
+  describe 'standalone host authorization' do
+    it 'admits a non-loopback request when config.authorize returns truthy and no token is configured' do
+      WoodsMap.configuration.authorize = ->(req) { req.headers['X-Admin'] == '1' }
+      get '/woods', headers: { 'X-Admin' => '1' }, env: remote
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'still enforces config.token when both authorize and token are configured' do
+      WoodsMap.configuration.authorize = ->(_req) { true }
+      WoodsMap.configuration.token = 'secret-token'
+      get '/woods', env: remote
+      expect(response).to redirect_to('/woods/session/new')
+    end
+  end
+
+  describe 'HTTP Basic authentication' do
+    before { WoodsMap.configuration.basic_auth = 'dev:secret-pass' }
+
+    def basic_header(user, pass)
+      ActionController::HttpAuthentication::Basic.encode_credentials(user, pass)
+    end
+
+    it 'challenges unauthenticated requests with WWW-Authenticate: Basic' do
+      get '/woods', env: remote
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.headers['WWW-Authenticate']).to eq('Basic realm="Woods Map"')
+    end
+
+    it 'admits requests with matching HTTP Basic credentials' do
+      get '/woods', headers: { 'Authorization' => basic_header('dev', 'secret-pass') }, env: remote
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'rejects wrong HTTP Basic credentials' do
+      get '/woods', headers: { 'Authorization' => basic_header('dev', 'wrong') }, env: remote
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'does not bypass require_token when no token is configured' do
+      WoodsMap.configuration.require_token = true
+      get '/woods', headers: { 'Authorization' => basic_header('dev', 'secret-pass') }, env: remote
+      expect(response).to have_http_status(:forbidden)
+    end
+  end
+
+  describe 'private-network CIDR access' do
+    let(:tailscale_client) { { 'REMOTE_ADDR' => '100.86.194.200' } }
+
+    before do
+      WoodsMap.configuration.allowed_cidrs = ['100.64.0.0/10']
+      WoodsMap.configuration.allowed_origins = ['http://omarchy.tail.ts.net:4680']
+    end
+
+    it 'admits a client in allowed_cidrs when the Host header is allowed' do
+      host! 'omarchy.tail.ts.net:4680'
+      get '/woods', env: tailscale_client
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'refuses a client in allowed_cidrs when the Host header is untrusted' do
+      host! 'rebound.example'
+      get '/woods', env: tailscale_client
+      expect(response).to have_http_status(:forbidden)
+      expect(response.body).to include('DNS-rebinding')
+    end
+
+    it 'refuses a client outside allowed_cidrs' do
+      host! 'omarchy.tail.ts.net:4680'
+      get '/woods', env: remote
+      expect(response).to have_http_status(:forbidden)
+      expect(response.body).to include('WOODS_MAP_ALLOWED_CIDRS')
+    end
+
+    it 'ignores malformed CIDR entries without raising' do
+      WoodsMap.configuration.allowed_cidrs = ['not-a-cidr', '100.64.0.0/10']
+      host! 'omarchy.tail.ts.net:4680'
+      get '/woods', env: tailscale_client
+      expect(response).to have_http_status(:ok)
+    end
   end
 
   describe 'the token-less loopback mode and DNS rebinding' do

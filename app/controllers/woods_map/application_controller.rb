@@ -210,9 +210,9 @@ module WoodsMap
     def authenticate!
       return if authenticated?
 
-      if woods_map_config.token?
+      if woods_map_config.token? || (woods_map_config.basic_auth? && !woods_map_config.require_token)
         respond_to_unauthenticated
-      elsif loopback_request? && !woods_map_config.require_token
+      elsif (loopback_request? || allowed_cidr_request?) && !credentials_required?
         refuse(:rebinding)
       else
         refuse(:token)
@@ -220,12 +220,13 @@ module WoodsMap
     end
 
     def respond_to_unauthenticated
-      if request.format.html? && !mermaid_request?
+      if woods_map_config.basic_auth? && !woods_map_config.token?
+        challenge_http_auth('Basic', 'Send HTTP Basic credentials.')
+      elsif request.format.html? && !mermaid_request?
+        session[:woods_map_return_to] = safe_return_to(url_without_token) if request.get?
         redirect_to woods_map.new_session_path
       else
-        response.headers['WWW-Authenticate'] = 'Bearer realm="Woods Map"'
-        next_step = 'Send the token as an Authorization: Bearer header.'
-        mermaid_request? ? render_text(:unauthorized, next_step) : head(:unauthorized)
+        challenge_http_auth('Bearer', 'Send the token as an Authorization: Bearer header.')
       end
     end
 

@@ -59,10 +59,10 @@ never live data, and is disabled by default.
 
 | Threat | Control | Where |
 |---|---|---|
-| A non-loopback client reads the map with no credential | Without `WOODS_MAP_TOKEN` (or `config.token`), any request whose remote IP is not loopback gets the plain 403 panel, before the repository opens. Nothing from the index is in the response. `config.require_token = true` refuses loopback too. | `WoodsMap::Authentication`, the refusal panel |
-| The token is guessed or replayed | The token is compared in constant time. The browser exchanges it once (`?token=` or the form) for a signed, `HttpOnly`, `SameSite=Strict` cookie holding its digest; the URL is redirected without it. `Secure` is set on HTTPS requests. | `SessionsController`, `store_session_cookie` |
-| A page abuses a signed-in browser through a cross-site write (CSRF) | Rails forgery protection on every non-GET request. The origin guard refuses a write whose `Origin` is foreign or `null`; without `Origin`, a foreign `Referer`; without either, a `Sec-Fetch-Site` other than `same-origin` or `none`. `SameSite=Strict` keeps the cookie off cross-site requests. | `ApplicationController#check_origin!` |
-| DNS rebinding: a page resolves its own name to 127.0.0.1 and reads the token-less loopback mode through the developer's browser | The token-less mode also requires the raw `Host` header to name loopback (`localhost`, `127.0.0.1`, `::1`), judged by `Woods::MCP::OriginPolicy` as `woods-mcp-http` does. `X-Forwarded-Host` is not consulted. Other names must be listed in `config.allowed_origins`. Token holders are unaffected: a rebound page has neither the token nor the cookie. | `loopback_host?` |
+| A non-loopback client reads the map with no credential | Without `config.authorize`, `WOODS_MAP_BASIC_AUTH`, `WOODS_MAP_ALLOWED_CIDRS`, or `WOODS_MAP_TOKEN`, any request whose remote IP is not loopback gets the plain 403 panel before the repository opens. Nothing from the index is in the response. `config.require_token = true` refuses every request without a valid token, loopback included. | `WoodsMap::Authentication`, the refusal panel |
+| Credentials are guessed or replayed | Tokens and HTTP Basic credentials are compared in constant time (SHA-256 digests). In token mode, the browser exchanges the token once (`?token=` or the form) for a signed, `HttpOnly`, `SameSite=Lax` persistent cookie (`config.session_ttl`, default 14 days) holding its digest; the URL is redirected without it. `Secure` is set on HTTPS requests. | `SessionsController`, `store_session_cookie` |
+| A page abuses a signed-in browser through a cross-site write (CSRF) | Rails forgery protection on every non-GET request. The origin guard refuses a write whose `Origin` is foreign or `null`; without `Origin`, a foreign `Referer`; without either, a `Sec-Fetch-Site` other than `same-origin` or `none`. `SameSite=Lax` keeps the cookie off cross-site subrequests and POSTs while preserving inbound links. | `ApplicationController#check_origin!` |
+| DNS rebinding: a page resolves its own name to 127.0.0.1 (or a private-CIDR host) and reads the credential-less mode through the browser | Credential-less loopback and `allowed_cidrs` modes require the raw `Host` header to name loopback (`localhost`, `127.0.0.1`, `::1`) or an entry in `config.allowed_origins` (`WOODS_MAP_ALLOWED_ORIGINS`), judged by `Woods::MCP::OriginPolicy` as `woods-mcp-http` does. `X-Forwarded-Host` is not consulted. Credential holders are unaffected: a rebound page has neither the token nor the cookie. | `OriginProtection#loopback_host?` |
 | Script injection through index content (XSS) | Views escape every index value. Code is highlighted into escaped spans, and links come only from published, verified reference spans. The Content-Security-Policy is a second line: `script-src` admits only the engine's digested assets route and a per-response nonce, so an injected `<script>` or event handler does not run. Pele renders diagram text with links and images off; its labels are escaped. | Views, `Highlighter`, `ContentSecurityPolicy` |
 | Style injection, data exfiltration through CSS or images | `style-src` admits only the assets route, with no `'unsafe-inline'`. Views carry no `style` attributes; Pele's SVG styles are applied through the CSSOM. `img-src 'self' data:` and `connect-src 'self'` stop a request to another origin. `base-uri 'none'` and `object-src 'none'` close the remaining injection sinks. | `ContentSecurityPolicy` |
 | Clickjacking | `frame-ancestors 'none'`. | `ContentSecurityPolicy` |
@@ -74,17 +74,22 @@ never live data, and is disabled by default.
 
 ## Residual risks and limits
 
-- **One shared secret.** The token is a single shared credential with no
-  identity, scopes or audit trail. Rotation means changing the environment
-  variable and restarting. Existing cookies stop working because they hold
-  the old digest. Use `config.authorize` for per-user decisions and the
-  host's logs for audit.
-- **`config.authorize` does not replace the token.** The hook runs first and
-  can refuse. A non-loopback request still needs the token, or the cookie it
-  was exchanged for. With single sign-on in front, the proxy can add the
-  bearer header itself, so users never handle the token (see DEPLOYMENT.md).
-- **Plain HTTP exposes the token.** Terminate TLS in front of any
-  non-loopback mount.
+- **One shared secret (token or Basic auth).** `WOODS_MAP_TOKEN` and
+  `WOODS_MAP_BASIC_AUTH` are shared credentials with no per-user identity,
+  scopes or audit trail. Rotation means changing the environment variable and
+  restarting. Use `config.authorize` for per-user decisions and the host's logs
+  for audit.
+- **Standalone `config.authorize` trusts the hook completely.** When neither
+  `token`, `basic_auth`, nor `require_token` is configured, a truthy return
+  from `config.authorize` admits non-loopback requests directly. If the hook
+  reads a proxy header (such as `X-Auth-Request-Email`), make sure clients
+  cannot bypass the proxy — or also configure `WOODS_MAP_TOKEN` for
+  defense-in-depth on the proxy hop (see DEPLOYMENT.md).
+- **`allowed_cidrs` trusts network identity.** Use it only for authenticated
+  private networks (such as Tailscale or WireGuard) or isolated container
+  bridges, and always pair it with `allowed_origins`.
+- **Plain HTTP exposes credentials.** Terminate TLS in front of any
+  non-loopback mount (or use an encrypted private network such as Tailscale).
 - **A reverse proxy can make every request look loopback.** If a proxy on
   the same machine forwards without `X-Forwarded-For`, Rails sees
   `127.0.0.1` for everyone. The loopback `Host` check still refuses the
@@ -105,7 +110,7 @@ never live data, and is disabled by default.
 ## Checklist for the host's threat model
 
 - [ ] The index directory is readable only by the application user.
-- [ ] Any non-loopback mount has `WOODS_MAP_TOKEN` set from a secret store, served over TLS.
+- [ ] Any non-loopback mount has a configured remote access policy (`config.authorize`, `WOODS_MAP_BASIC_AUTH`, `WOODS_MAP_ALLOWED_CIDRS`, or `WOODS_MAP_TOKEN`), served over TLS or an encrypted private network.
 - [ ] `config.authorize` restricts the mount to the people who may read the source.
 - [ ] A reverse proxy preserves `Host`, sets `X-Forwarded-For` and `X-Forwarded-Proto`, and is the only way to reach the app.
 - [ ] `config.allowed_origins` lists only origins you serve the map from.
