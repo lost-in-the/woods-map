@@ -37,7 +37,7 @@
         <%= render 'woods_map/components/diagram', title: 'Component diagram', facts: ["#{c.components.size} components by #{by}", "#{c.relationships.size} relationships"],
               name: "landscape components by #{c.group}", mermaid_url: woods_map.landscape_diagram_mmd_path(diagram: 'components', group: c.group),
               mermaid: c.mermaid, refusal: c.refusal, label: "Components of #{@landscape.system_name} by #{by}: #{c.components.size} components and the published edges between them; the relationships table below has every arrow",
-              legend: [[tag.span('[ ]', class: 'ar'), 'component, with its units'], [tag.span('→', class: 'ar'), 'published edges between members']],
+              legend: [[legend_mark(:container), 'component with its units'], [legend_mark(:arrow), 'published edges between members']],
               provenance: [(c.group == 'package' ? 'graph node package (Woods #280)' : (c.group == 'cluster' ? 'graph_analysis domain_clusters' : 'graph node namespace')), "gen #{@repository.generation_number}"] %>
       </section>
       <section class="sec">

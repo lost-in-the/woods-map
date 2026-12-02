@@ -55,7 +55,7 @@
               name: "trail #{lc.entry}", mermaid_url: mmd.call, mermaid: lc.mermaid, key: 'y',
               label: "Lanes of #{lc.entry}: #{lc.steps.size} steps in #{lc.lanes.size} lanes, dashed edges across async hops; the table below has the same steps",
               refusal: (lc.refusal && "#{lc.refusal}; the table below lists every step."),
-              legend: [['──', 'call, same process'], ['┄┄', 'async hop, another process']], provenance: ['FlowAssembler', "gen #{gen}"] %>
+              legend: [[legend_mark(:solid), 'call (same process)'], [legend_mark(:dashed), 'async hop (new process)']], provenance: ['FlowAssembler', "gen #{gen}"] %>
         <details class="lanes-table-fold">
           <summary>Table view of lanes (<%= lc.steps.size %> <%= 'step'.pluralize(lc.steps.size) %>)</summary>
           <%= render 'woods_map/trails/lanes', lifecycle: lc, board: board, flags: @flags %>
@@ -122,7 +122,7 @@
         <% if erd %>
           <%= render 'woods_map/components/diagram', title: 'Schema of pinned', facts: ["#{@pinned.tables.size} tables", 'keys only'], name: 'trail pinned erd', mermaid_url: mmd.call(view: 'erd'), mermaid: erd,
                 label: "Entity relationship diagram of the pinned units' tables: #{@pinned.tables.map(&:name).join(', ')}", refusal: (@pinned.erd_refusal && "#{@pinned.erd_refusal}; open the ERD page for every chunk."),
-                legend: [['──', 'association with a foreign key'], ['┄┄', 'association with no foreign key']], provenance: ['foreign keys and associations', "gen #{gen}"] %>
+                legend: [[legend_mark(:solid), 'FK-backed association'], [legend_mark(:dashed), 'association without FK']], provenance: ['foreign keys and associations', "gen #{gen}"] %>
         <% else %>
           <p class="cap">No pinned model or table maps a published table. Pin a model, or open the <%= link_to('Schema page', woods_map.erd_path) %>.</p>
         <% end %>

@@ -91,12 +91,13 @@
         </div>
         <p class="gstatus" id="graph-status" role="status" data-graph-target="status">Drag to pan, drag a unit to move it, click a unit to open. Keyboard: Tab to canvas, arrow keys move, Enter opens graph, o opens code, + / − zoom, 0 fits.<% if pick %> Space or Shift+click adds a unit to the guide's context.<% end %></p>
         <% legend = n.type_counts.keys.map { |t| [tag.i(class: 'sw gsw', data: { gtype: t }), t.to_s.tr('_', ' ')] } +
-                    [[tag.span('──', class: 'ar'), 'association'], [tag.span('┄┄', class: 'ar'), 'other mechanisms'],
+                    [[legend_mark(:solid), 'association'], [legend_mark(:dashed), 'other mechanisms'],
                      [tag.i(class: 'sw self'), 'this unit']] %>
-        <% legend << [tag.i(class: 'sw gflow'), 'a step of the flow, the edge that reached it'] if flow&.found? %>
-        <% legend << [tag.i(class: 'sw gtl'), 'changed in the timeline window'] if timeline&.commits&.any? %>
+        <% legend << [tag.i(class: 'sw gflow'), 'step of the flow'] if flow&.found? %>
+        <% legend << [tag.i(class: 'sw gtl'), 'changed in timeline window'] if timeline&.commits&.any? %>
         <% if blast %><% legend += blast_legend.map { |text, distance| [tag.i(class: 'sw gblast', data: { distance: distance }), text] } %><% end %>
-        <%= render 'woods_map/components/legend', entries: legend + [['', 'widely used: many units use it. cycle: part of a dependency cycle']],
+        <%= render 'woods_map/components/legend', entries: legend,
+                                                     note: 'widely used: many units depend on it · cycle: part of a dependency cycle',
                                                      provenance: ['typed edges', 'weight = pagerank', "gen #{@repository.generation_number}"] %>
       </div>
       <p class="cap refusal" role="status" data-graph-target="message" hidden></p>
@@ -105,7 +106,7 @@
             name: "#{identifier} neighbourhood depth #{n.depth}", mermaid_url: local_assigns[:mermaid_url],
             mermaid: n.mermaid, label: "Connections of #{identifier} at depth #{n.depth}: #{n.edges.size} edges, each labelled with its mechanism; the list below has the same edges",
             refusal: (n.refusal && "#{n.refusal}. The list below has every edge."),
-            legend: [[tag.i(class: 'sw self'), 'this unit'], [tag.span('→', class: 'ar'), 'edge, labelled with its mechanism']], provenance: ['typed edges', "gen #{@repository.generation_number}"] %>
+            legend: [[tag.i(class: 'sw self'), 'this unit'], [legend_mark(:arrow), 'edge labelled with mechanism']], provenance: ['typed edges', "gen #{@repository.generation_number}"] %>
       </div>
     </section>
     <% if flow %><%= render 'woods_map/graphs/flow', flow: flow, n: n %><% end %>

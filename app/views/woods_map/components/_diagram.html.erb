@@ -34,5 +34,5 @@
   <% else %>
     <div class="dw hscroll" data-controller="cliff"><%= body %></div>
   <% end %>
-  <% if local_assigns[:legend] %><%= render 'woods_map/components/legend', entries: legend, provenance: local_assigns[:provenance] %><% end %>
+  <% if local_assigns[:legend] %><%= render 'woods_map/components/legend', entries: legend, note: local_assigns[:legend_note], provenance: local_assigns[:provenance] %><% end %>
 </div>

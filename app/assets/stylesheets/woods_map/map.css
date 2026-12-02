@@ -1744,3 +1744,31 @@ html.no-js .wm .amb-pop[hidden]{display:block}
   .wm .dia .dh .tools .dia-export-menu{left:0;right:auto}
   .wm .dia > .dh,.wm .dia > :last-child{border-radius:0}
 }
+
+/* ── Mobile Safari polish & Legend Standard (docs/design/LEGEND_STANDARD.md) ── */
+
+/* Prevent iOS Safari from auto-inflating code blocks inside horizontally scrollable containers. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+
+/* Unified 2-band diagram legend: uniform 22px SVG/swatch mark column + separate note/provenance footer. */
+.wm .legend,.wm .dia .legend{flex-direction:column;align-items:stretch;gap:var(--s2)}
+.wm .legend .lg-items{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--s5);row-gap:var(--s2)}
+.wm .legend .lg-item{display:inline-flex;align-items:center;gap:var(--s2);line-height:1.35}
+.wm .legend .lg-mark{display:inline-flex;align-items:center;justify-content:center;width:22px;min-height:14px;flex:none;color:var(--mut);user-select:none;-webkit-user-select:none}
+.wm .legend .lg-mark .ar{width:auto}
+.wm .legend .lg-svg{display:block;width:22px;height:12px}
+.wm .legend .lg-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s4);padding-top:var(--s2);border-top:1px solid color-mix(in srgb,var(--rule) 65%,transparent);color:var(--dim);font-size:var(--fs-11);line-height:1.4}
+.wm .legend .lg-meta:first-child{padding-top:0;border-top:0}
+.wm .legend .lg-meta .lg-note{color:var(--mut)}
+.wm .legend .lg-meta .prov{margin-left:auto;display:inline-flex;flex-wrap:wrap;gap:var(--s3);color:var(--dim)}
+
+/* Mobile (< 640px): crisp 12px default code, sticky tabs above dock, fixed-sheet popovers clearing the bottom nav. */
+@container wm (max-width:639px){
+  .wm:not([data-code-size]) .cv{font-size:var(--fs-12);line-height:1.5}
+  .wm .ws-tabs .page-tabs{z-index:5;background:var(--canvas)}
+  .wm .ws-dock{position:relative;z-index:2;padding-bottom:var(--s2)}
+  .wm .ws-dock:has(.ws-pop[open]){z-index:8}
+  .wm .ws-pop[open] > summary::before{content:"";position:fixed;inset:0;z-index:7;background:rgb(0 0 0 / .5);cursor:default}
+  .wm .ws-pop > .pop-panel{position:fixed;top:calc(var(--bar-h,48px) + var(--s3));right:var(--s3);bottom:calc(64px + env(safe-area-inset-bottom));left:var(--s3);z-index:8;width:auto;max-height:none;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:var(--s4)}
+  .wm .bar .bar-pop,.wm .share > .share-panel{max-height:calc(100dvh - var(--bar-h,48px) - 80px - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
+}

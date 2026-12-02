@@ -41,7 +41,7 @@
       <%= render 'woods_map/components/diagram', title: 'System context diagram', facts: ["#{ctx.people.size} people", "#{ctx.externals.size} external systems", "#{ctx.links.size} relationships"],
             name: 'landscape context', mermaid_url: woods_map.landscape_diagram_mmd_path(diagram: 'context'), mermaid: ctx.mermaid,
             label: "C4 system context of #{l.system_name}: #{ctx.people.size} people and #{ctx.externals.size} external systems; the relationships table below has every arrow",
-            legend: [[tag.span('( )', class: 'ar'), 'person'], [tag.span('[ ]', class: 'ar'), 'the system'], [tag.span('[[ ]]', class: 'ar'), 'external system']],
+            legend: [[legend_mark(:datastore), 'person'], [legend_mark(:container), 'the system'], [legend_mark(:external), 'external system']],
             provenance: ['config.landscape_actors', 'BehavioralProfile', 'external_consumer units', "gen #{@repository.generation_number}"] %>
     </section>
     <section class="sec">

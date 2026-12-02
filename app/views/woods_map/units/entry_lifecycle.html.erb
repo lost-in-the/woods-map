@@ -33,20 +33,23 @@
       <% steps = el.steps %>
       <% panel = {
            'sequence' => { title: 'Sequence', label: "Sequence of #{el.entry}: each step called by the one that reached it, async hops as open arrows, numbered as the steps below",
-                           legend: [[tag.span('→', class: 'ar'), 'call, same process'], [tag.span('⇒', class: 'ar'), 'async hop: a new process'], ['', 'numbers match the steps below']] },
+                           legend: [[legend_mark(:arrow), 'call (same process)'], [legend_mark(:dashed_arrow), 'async hop (new process)']],
+                           note: 'Step numbers match the table below' },
            'flowchart' => { title: 'Flowchart', label: "Flowchart of #{el.entry}: each step from the step that reached it, dashed across async hops, numbered as the steps below",
-                            legend: [['──', 'call, same process'], ['┄┄', 'async hop, another process'], ['', 'numbers match the steps below']] },
+                            legend: [[legend_mark(:solid), 'call (same process)'], [legend_mark(:dashed), 'async hop (new process)']],
+                            note: 'Step numbers match the table below' },
            'lanes' => { title: 'Lanes', label: "Lanes of #{el.entry}: the steps grouped by unit type, dashed across async hops, numbered as the steps below",
-                        legend: [['', 'one lane per unit type'], ['┄┄', 'async hop, another process'], ['', 'numbers match the steps below']] }
+                        legend: [[legend_mark(:solid), 'call (same process)'], [legend_mark(:dashed), 'async hop (new process)']],
+                        note: 'One lane per unit type · numbers match steps below' }
          }.fetch(@view) %>
       <section class="sec">
-        <%= render 'woods_map/components/diagram', title: panel[:title], facts: [el.entry, "#{steps.size} steps", "flow #{el.source}"], name: "#{@page.identifier} lifecycle #{el.action} #{@view}",
+        <%= render 'woods_map/components/diagram', title: panel[:title], facts: [el.entry, pluralize(steps.size, 'step'), "flow #{el.source}"], name: "#{@page.identifier} lifecycle #{el.action} #{@view}",
               mermaid_url: woods_map.unit_lifecycle_mmd_path(type: @page.type, identifier: @page.identifier, action_name: (el.actions.one? ? nil : el.action), view: (@view == WoodsMap::EntryLifecycle::VIEWS.first ? nil : @view)),
               mermaid: el.diagram(@view), key: 'y', label: panel[:label], refusal: (el.refusal(@view) && "#{el.refusal(@view)}; the steps below list every one."),
-              legend: panel[:legend], provenance: [el.source == 'precomputed' ? 'precomputed flow' : 'assembled flow', "gen #{gen}"] %>
+              legend: panel[:legend], legend_note: panel[:note], provenance: [el.source == 'precomputed' ? 'precomputed flow' : 'assembled flow', "gen #{gen}"] %>
       </section>
       <section class="sec" aria-labelledby="entry-steps">
-        <header><h2 class="t2" id="entry-steps">Steps of <%= el.entry %> <%= count_tag("#{steps.size} steps, in flow order") %><%= info_tip('Each step in this action flow with the operations and line numbers Woods found statically. A dashed rule marks an async hop into another process. Open Trail to follow across processes and pin units.') %></h2></header>
+        <header><h2 class="t2" id="entry-steps">Steps of <%= el.entry %> <%= count_tag("#{pluralize(steps.size, 'step')}, in flow order") %><%= info_tip('Each step in this action flow with the operations and line numbers Woods found statically. A dashed rule marks an async hop into another process. Open Trail to follow across processes and pin units.') %></h2></header>
         <% if steps.any? %>
           <%= render 'woods_map/components/table', label: "Operations of #{el.entry}", min_width: '860px', columns: [{ label: '#', width: '48px' }, { label: 'step', width: '30%', cell_class: 'id inline-links' }, { label: 'operations, with lines', cell_class: 'inline-links' }, { label: 'flags', width: '26%' }],
                 rows: steps.map { |s|
