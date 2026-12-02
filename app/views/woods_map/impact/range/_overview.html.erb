@@ -30,7 +30,7 @@
         <% label = row.kind == 'hub' && row.count.to_i > 1 ? "#{risk_label(row.kind)} · #{row.count}" : risk_label(row.kind) %>
         <li class="alert-row">
           <div>
-            <p class="alert-row-title"><%= render 'woods_map/components/status_chip', kind: risk_chip(row.kind), label: label %> <span><%= unit['identifier'].present? ? impact_identity(unit, rr) : risk_label(row.kind) %></span></p>
+            <p class="alert-row-title"><span><%= unit['identifier'].present? ? impact_identity(unit, rr) : risk_label(row.kind) %></span> <%= render 'woods_map/components/status_chip', kind: risk_chip(row.kind), label: label %></p>
             <p class="alert-row-meta"><%= risk_reason(row, changed: changed_keys, affected: affected_keys) %></p>
           </div>
           <div class="alert-row-side">
