@@ -38,7 +38,7 @@
                 <b><%= primary ? link_to(component.name, woods_map.unit_path(type: primary.last, identifier: primary.first)) : component.name %></b>
                 <% if component.hub %><%= link_to('Graph →', woods_map.graph_path(centre: component.hub.first, type: component.hub.last, depth: 2), class: 'c4box-action') %><% end %>
               </div>
-              <span class="cnts"><%= safe_join(component.types.first(4).map { |type, n| link_to("#{n} #{type.tr('_', ' ').pluralize(n)}", woods_map.units_path(type: type)) }, ', ') %><%= ', …' if component.types.size > 4 %></span>
+              <span class="cnts"><%= component.types.first(4).map { |type, n| "#{n} #{type.tr('_', ' ').pluralize(n)}" }.join(', ') %><%= ', …' if component.types.size > 4 %></span>
               <% if component.hub %><span class="tech">hub <%= unit_link(*component.hub) %></span><% end %>
               <% sample_members = component.members.reject { |m| m == component.hub }.first(4) %>
               <% if sample_members.any? %><span class="tech">includes <%= safe_join(sample_members.map { |id, type| unit_link(id, type) }, ', ') %><%= " +#{component.members.size - sample_members.size - (component.hub ? 1 : 0)}" if component.members.size > sample_members.size + (component.hub ? 1 : 0) %></span><% end %>

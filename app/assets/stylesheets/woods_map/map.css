@@ -644,7 +644,7 @@ html.no-js .wm .amb-pop[hidden]{display:block}
   --bright:#F7F5FA; --text:#ECE9F2; --mut:#AAA5B5; --dim:#9C97A8;
   --rule:#37343F; --rule2:#45414E; --control:#7F7A8B;
   --select:#B993F2; --select-tint:rgba(185,147,242,.12);
-  --link:#84B8DC;
+  --link:#CEB2F2;
   --mod:#EBCA47; --mod-tint:#33301F; --mod-soft:#33301F;
   --hot:#F59A52;
   --risk:#FF6B61; --risk-soft:#3A2629;
@@ -685,7 +685,7 @@ html.no-js .wm .amb-pop[hidden]{display:block}
   --bright:#FFFFFF; --text:#F4F1FA; --mut:#D3CCE2; --dim:#C3BBD4;
   --rule:#4A4459; --rule2:#8C82A6; --control:#A59CBD;
   --select:#D2BBFF; --select-tint:rgba(210,187,255,.14);
-  --link:#9ED4FF;
+  --link:#DEC4FF;
   --mod:#F2D768; --mod-tint:rgba(242,215,104,.12); --mod-soft:#2A2610;
   --hot:#FFB070;
   --risk:#FF9A92; --risk-soft:#33141C;
@@ -704,7 +704,7 @@ html.no-js .wm .amb-pop[hidden]{display:block}
   --bright:#16131C; --text:#221F29; --mut:#5E5968; --dim:#686372;
   --rule:#DEDBE4; --rule2:#C9C5D1; --control:#7D7887;
   --select:#6D3FA3; --select-tint:rgba(109,63,163,.09);
-  --link:#255B8A;
+  --link:#6A3D9A;
   --mod:#7A6400; --mod-tint:rgba(122,100,0,.10); --mod-soft:#F2EEDB;
   --hot:#A3480F;
   --risk:#B82E00; --risk-soft:#F6E4E2;
@@ -719,7 +719,7 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 }
 .wm[data-cvd=on]{
   --select:#B993F2; --select-tint:rgba(185,147,242,.12);
-  --link:#8CC5ED;
+  --link:#CEB2F2;
   --mod:#62A2F7; --mod-tint:rgba(98,162,247,.12);
   --hot:#F0C442;
   --risk:#EE7A63;
@@ -1912,15 +1912,18 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 }
 
 /* ── Link affordance, Landscape hierarchy, flush Hotspots grid, side-by-side quadrant, and balanced Context ── */
-.wm .c4box a,.wm .tbl tbody td a:not(.btn),.wm .goto a,.wm .limits a,.wm .named-findings a,.wm .hub-list a{color:var(--link);text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,var(--link) 48%,transparent);text-underline-offset:3px}
+.wm .c4box a,.wm .tbl tbody td a:not(.btn),.wm .goto a,.wm .limits a,.wm .named-findings a,.wm .hub-list a{color:var(--link);text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,var(--link) 42%,transparent);text-underline-offset:3px}
 .wm .c4box a:hover,.wm .c4box a:focus-visible,.wm .tbl tbody td a:not(.btn):hover,.wm .tbl tbody td a:not(.btn):focus-visible,.wm .goto a:hover,.wm .limits a:hover,.wm .named-findings a:hover,.wm .hub-list a:hover{text-decoration-thickness:2px;text-decoration-color:var(--link)}
+.wm:not([data-underline=on]) .c4box b a,.wm:not([data-underline=on]) .c4box-action{text-decoration:none}
+.wm:not([data-underline=on]) .c4box b a:hover,.wm:not([data-underline=on]) .c4box b a:focus-visible,.wm:not([data-underline=on]) .c4box-action:hover,.wm:not([data-underline=on]) .c4box-action:focus-visible{text-decoration:underline;text-decoration-thickness:2px;text-decoration-color:var(--link)}
 
 /* Landscape quick-browse bar for Rails unit types (Models, Controllers, Services, Jobs, etc.) */
 .wm .landscape-types{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);padding:var(--s3) var(--s4);margin:var(--s4) var(--s5) 0;border:1px solid var(--rule);border-radius:var(--r-ctl);background:var(--panel)}
 .wm .landscape-types-label{font-family:var(--ff-ui);font-size:var(--fs-11);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-right:var(--s1)}
 .wm .type-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--rule2);border-radius:var(--r-ctl);background:var(--bg);color:var(--text);font-family:var(--ff-ui);font-size:var(--fs-12);text-decoration:none;transition:border-color 120ms var(--ease-expo),background-color 120ms var(--ease-expo),color 120ms var(--ease-expo)}
 .wm .type-pill:hover,.wm .type-pill:focus-visible{border-color:var(--link);background:color-mix(in srgb,var(--link) 10%,var(--bg));color:var(--bright);text-decoration:none}
-.wm .type-pill .cnt{font-family:var(--ff-data);font-size:var(--fs-11);color:var(--link);font-weight:600}
+.wm .type-pill .cnt{font-family:var(--ff-data);font-size:var(--fs-11);color:var(--mut);font-weight:600}
+.wm .type-pill:hover .cnt,.wm .type-pill:focus-visible .cnt{color:var(--link)}
 .wm .type-pill.all-units{margin-left:auto;border-color:color-mix(in srgb,var(--link) 45%,var(--rule2));color:var(--link)}
 
 /* Calm visual depth on Landscape boxes (reserving red/amber strictly for risk/warnings) */
