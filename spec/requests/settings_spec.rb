@@ -41,6 +41,6 @@ RSpec.describe 'Reading settings', type: :request do
   it 'leaves the other tabs without an editor slot' do
     get '/woods/units/model/User/schema'
     expect(doc.at_css('[data-settings-target="editor"], #wm-settings')).to be_nil
-    expect(doc.at_css('.ident a.btn.primary').text).to eq('Code at L1')
+    expect(doc.at_css('.ident a.btn:not(.primary)').text).to eq('Code at L1')
   end
 end

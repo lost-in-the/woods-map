@@ -16,7 +16,8 @@
         </ul>
       <% else %>
         <% keyed = group[:items].any? { |item| item[:key].present? && item[:key].to_s != '·' } %>
-        <ol<%= ' class="rail-plain"'.html_safe unless keyed %>>
+        <% list_classes = [('rail-plain' unless keyed), ('rail-switcher' if group[:switcher])].compact.join(' ') %>
+        <ol<%= " class=\"#{list_classes}\"".html_safe unless list_classes.empty? %>>
           <% group[:items].each do |item| %>
             <li<%= ' aria-current="true"'.html_safe if item[:current] %>><% if keyed %><span class="k"><%= item[:key] || '·' %></span><% end %><span><% if item[:href] %><a href="<%= item[:href] %>"><%= item[:text] %></a><% else %><%= item[:text] %><% end %><% if item[:own] %> <span class="own"><%= item[:own] %></span><% end %></span></li>
           <% end %>

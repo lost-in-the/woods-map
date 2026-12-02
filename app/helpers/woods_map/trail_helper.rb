@@ -146,7 +146,7 @@ module WoodsMap
     # @param flag [TrailFlags::Flag]
     # @return [ActiveSupport::SafeBuffer]
     def trail_flag_chip(flag)
-      kind = flag.rule == WoodsMap::TrailFlags::RULES[:hub] ? :idle : { warn: :failed }.fetch(flag.severity, :warn)
+      kind = WoodsMap::TrailFlags.neutral?(flag) ? :idle : { warn: :failed }.fetch(flag.severity, :warn)
       render('woods_map/components/status_chip', kind: kind, label: trail_flag_label(flag.rule))
     end
   end

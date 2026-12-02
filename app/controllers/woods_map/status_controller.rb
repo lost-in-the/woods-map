@@ -20,11 +20,13 @@ module WoodsMap
     private
 
     def top_hubs(repository)
-      Array(repository.graph_analysis['hubs']).first(HUBS_SHOWN).filter_map do |hub|
+      all = Array(repository.graph_analysis['hubs']).filter_map do |hub|
         identifier = hub['identifier']
         type = repository.graph_node(identifier)&.dig('type')
-        type && { identifier: identifier, type: type, dependents: hub['dependent_count'] }
+        type && { identifier: identifier, type: type, dependents: hub['dependent_count'].to_i }
       end
+      qualified = all.select { |hub| hub[:dependents] >= WoodsMap::TrailFlags::MIN_HUB_DEPENDENTS }
+      (qualified.any? ? qualified : all.first(3)).first(HUBS_SHOWN)
     rescue StandardError
       []
     end

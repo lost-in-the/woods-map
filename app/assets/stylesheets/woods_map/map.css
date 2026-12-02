@@ -1772,3 +1772,99 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .wm .ws-pop > .pop-panel{position:fixed;top:calc(var(--bar-h,48px) + var(--s3));right:var(--s3);bottom:calc(64px + env(safe-area-inset-bottom));left:var(--s3);z-index:8;width:auto;max-height:none;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:var(--s4)}
   .wm .bar .bar-pop,.wm .share > .share-panel{max-height:calc(100dvh - var(--bar-h,48px) - 80px - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
 }
+
+/* ── Focus Audit pass (P1–P10) + Cross-Provider Design Review polish ── */
+/* P10: Scope display:none to closed popover menus only (preserves browser Ctrl+F auto-open on content <details>). */
+.wm .ws-pop:not([open]) > .pop-panel,
+.wm .bar-fresh:not([open]) > .bar-pop,
+.wm .recent-pop:not([open]) > .recent-panel,
+.wm .dia-export:not([open]) > .dia-export-menu,
+.wm .share:not([open]) > .share-panel{display:none}
+.wm .mobile-crumb-title{display:none}
+
+/* P4: Calm link underlines when user has not forced data-underline=on; keep inline rail-notes prose underlined. */
+.wm:not([data-underline=on]) .rail ol:not(.rail-switcher) li a,
+.wm:not([data-underline=on]) .hub-list li a:not(.id),
+.wm:not([data-underline=on]) .review-queue .alert-row-side a.tool,
+.wm:not([data-underline=on]) .bar .crumbs a{text-decoration:none}
+.wm:not([data-underline=on]) .rail ol:not(.rail-switcher) li a:hover,
+.wm:not([data-underline=on]) .rail ol:not(.rail-switcher) li a:focus-visible,
+.wm:not([data-underline=on]) .hub-list li a:hover,
+.wm:not([data-underline=on]) .hub-list li a:focus-visible,
+.wm:not([data-underline=on]) .review-queue .alert-row-side a.tool:hover,
+.wm:not([data-underline=on]) .review-queue .alert-row-side a.tool:focus-visible,
+.wm:not([data-underline=on]) .bar .crumbs a:hover,
+.wm:not([data-underline=on]) .bar .crumbs a:focus-visible{text-decoration:underline;text-underline-offset:3px}
+.wm .rail ol.rail-switcher li a{color:var(--link);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--link) 40%,transparent);text-underline-offset:3px}
+.wm .rail ol.rail-switcher li[aria-current="true"] a{color:var(--bright);text-decoration:none;font-weight:600}
+.wm .rail ol.rail-switcher li a:hover,.wm .rail ol.rail-switcher li a:focus-visible{text-decoration-color:var(--link);text-decoration-thickness:2px}
+.wm .rail .flag{color:var(--mut)}
+
+/* P3: Hide horizontal event/action switcher on desktop when the left rail already lists it. */
+@container wm (min-width:960px){
+  .wm .view-toolbar .ctl-grp.rail-dup{display:none}
+}
+
+/* P5: Compact 1-line Trail risk summary strip above Lanes, aligned with .sec horizontal gutters. */
+.wm .trail-risk-strip{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3);margin:var(--s4) var(--s5) 0;padding:var(--s2) var(--s4);border:1px solid var(--rule);border-radius:var(--r-ctl);background:var(--panel);font-size:var(--fs-12);color:var(--text)}
+.wm .trail-risk-count{display:inline-flex;align-items:center;gap:6px;color:var(--risk)}
+.wm .trail-warn-count{display:inline-flex;align-items:center;gap:6px;color:var(--mod)}
+.wm .trail-risk-jump{margin-left:auto;color:var(--link);text-decoration:none}
+.wm .trail-risk-jump:hover,.wm .trail-risk-jump:focus-visible{text-decoration:underline;text-underline-offset:3px}
+@container wm (max-width:959px){
+  .wm .trail-risk-strip{margin-inline:var(--s4)}
+}
+
+/* P8: Collapsible Graph rail filter fold with unclipped focus ring. */
+.wm .rail .rail-fold > summary.grp{cursor:pointer;list-style:none}
+.wm .rail .rail-fold > summary.grp::-webkit-details-marker{display:none}
+.wm .rail .rail-fold > summary.grp::after{content:"▸";margin-left:6px;color:var(--dim);font-size:10px}
+.wm .rail .rail-fold[open] > summary.grp::after{content:"▾"}
+.wm .rail .rail-fold > summary.grp:focus-visible{outline:var(--focus-w) solid var(--select);outline-offset:-2px}
+
+/* P2 & P6: Mobile (< 640px) section topbar title, stacked headers/tables/lists, and generous touch targets. */
+@container wm (max-width:639px){
+  .wm .bar .crumbs:has(.mobile-crumb-title) .crumb-list{display:none}
+  .wm .bar .crumbs .mobile-crumb-title{display:inline-block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+
+  .wm .ws-head{display:flex;flex-direction:column;align-items:stretch;gap:var(--s2);padding:var(--s3) var(--s4) var(--s2)}
+  .wm .ws-head > .ws-title{display:flex;flex:0 0 auto;flex-direction:column;gap:2px;min-width:0;max-width:100%}
+  .wm .ws-head .facts-line{min-width:0;max-width:100%}
+  .wm .ws-head .t1{font-size:19px;line-height:26px}
+  .wm .ws-head .ws-actions{margin-left:0;flex-wrap:wrap;gap:var(--s2)}
+  .wm .ws-dock .notes-toggle{display:none}
+
+  .wm .psg{grid-template-columns:1fr}
+  .wm .psg .stage{border-right:0;border-bottom:1px solid var(--rule);padding:var(--s2) var(--s3) var(--s2) 24px}
+  .wm .psg .rows > div{display:grid;grid-template-columns:minmax(72px,92px) minmax(0,1fr);gap:var(--s2);padding:var(--s2) var(--s3);align-items:baseline}
+  .wm .psg .rows > div > span:last-child{min-width:0;overflow-wrap:anywhere;word-break:break-word}
+
+  .wm .trail-warnings-wrap .tblwrap,.wm .search-results-wrap .tblwrap{overflow-x:visible}
+  .wm .trail-warnings-wrap .tbl,.wm .search-results-wrap .tbl{min-width:0;width:100%;display:block}
+  .wm .trail-warnings-wrap .tbl thead,.wm .search-results-wrap .tbl thead{display:none}
+  .wm .trail-warnings-wrap .tbl tbody,.wm .search-results-wrap .tbl tbody{display:block}
+  .wm .trail-warnings-wrap .tbl tbody tr:not(.sub),.wm .search-results-wrap .tbl tbody tr:not(.sub){display:flex;flex-direction:column;gap:4px;padding:var(--s3) var(--s4);border-bottom:1px solid var(--rule)}
+  .wm .trail-warnings-wrap .tbl tbody tr.odd,.wm .search-results-wrap .tbl tbody tr.odd{background:var(--stripe)}
+  .wm .trail-warnings-wrap .tbl tbody tr:not(.sub) td,.wm .search-results-wrap .tbl tbody tr:not(.sub) td{display:block;width:auto;padding:0;border:0;background:transparent;white-space:normal;overflow-wrap:anywhere}
+  .wm .trail-warnings-wrap .tbl tbody td[data-h="what"]{color:var(--text);font-size:var(--fs-13);line-height:1.45}
+  .wm .trail-warnings-wrap .tbl tbody td[data-h="evidence"]{margin-top:2px}
+  .wm .search-results-wrap .tbl tbody tr:not(.sub) td[data-h="file"]{color:var(--mut);font-size:var(--fs-12)}
+  .wm .search-results-wrap .tbl tbody tr:not(.sub) td[data-h="unit"]{order:-1;font-weight:600;font-size:var(--fs-14)}
+  .wm .search-results-wrap.search-mode-path .tbl tbody tr:not(.sub) td[data-h="file"]{order:-2;color:var(--bright);font-weight:600;font-size:var(--fs-14)}
+  .wm .search-results-wrap.search-mode-path .tbl tbody tr:not(.sub) td[data-h="unit"]{order:0;font-weight:400;font-size:var(--fs-12);color:var(--mut)}
+  .wm .search-results-wrap.search-mode-name .tbl tbody tr:not(.sub) td[data-h="hits"],
+  .wm .search-results-wrap.search-mode-name .tbl tbody tr:not(.sub) td[data-h="match"]{display:none}
+  .wm .search-results-wrap .tbl tbody tr.sub{display:none;padding:0 var(--s4) var(--s3);border-bottom:1px solid var(--rule)}
+  .wm .search-results-wrap .tbl tbody tr.sub.open{display:block}
+  .wm .search-results-wrap .tbl tbody tr.sub td{display:block;width:auto;padding:0;border:0;background:transparent}
+  .wm .search-results-wrap .tbl tbody tr.sub td.tg{display:none}
+
+  .wm .pick-list li{flex-direction:column;align-items:flex-start;gap:2px;padding:var(--s2) var(--s4)}
+  .wm .pick-list .pick-ctx{font-size:var(--fs-12)}
+
+  .wm .ws-dock .btn,.wm .ws-dock .seg a,.wm .view-toolbar .seg a{min-height:38px;height:auto;display:inline-flex;align-items:center}
+  .wm .hub-list .hub-links a{display:inline-flex;align-items:center;min-height:36px;padding:0 var(--s2)}
+  @media (pointer:coarse){
+    .wm .ws-dock .btn,.wm .ws-dock .seg a,.wm .view-toolbar .seg a,.wm .hub-list .hub-links a{min-height:44px}
+  }
+}

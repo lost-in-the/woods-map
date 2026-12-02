@@ -6,6 +6,7 @@
     (HTML or nil: the reading trail), inline (Boolean). %>
 <% markup = capture do %>
   <div class="crumbs">
+    <% if local_assigns[:mobile_title] %><span class="mobile-crumb-title bright"><%= mobile_title %></span><% end %>
     <ol class="crumb-list" aria-label="Breadcrumb"><% crumbs.each_with_index do |(label, href), index| %><li><% if href %><%= link_to label, href, 'aria-current': (index == crumbs.size - 1 ? 'page' : nil) %><% else %><span class="bright" aria-current="page"><%= label %></span><% end %></li><% end %></ol>
     <% if local_assigns[:path] %><span class="path"><%= path %> <button class="tool" type="button" aria-label="Copy path" data-controller="copy" data-copy-text-value="<%= path %>" data-action="copy#copy" data-needs-js>⎘</button></span><% end %>
     <%# The reading trail folds into a Recent disclosure so it never crowds the crumbs; it stays hidden until the

@@ -5,7 +5,7 @@
 <% query = ->(**changes) { { units: t.selection, range: WoodsMap::HistoryView::RANGES.key(t.days), author: t.author }.merge(changes).compact } %>
 <% author_link = ->(name) { who(name, href: woods_map.history_path(query.call(author: name))) } %>
 <% range_seg = tag.span(class: 'seg', role: 'group', 'aria-label': 'Range') do %><% WoodsMap::HistoryView::RANGES.each do |key, days| %><%= link_to(key, woods_map.history_path(query.call(range: key)), 'aria-current': (t.days == days ? 'true' : nil)) %><% end %><% end %>
-<%= render 'woods_map/shared/crumbs', crumbs: [['history', woods_map.history_path], [t.empty? ? 'pick units' : "#{t.lanes.size} units", nil]], trail: tag.span('', data: { trail_target: 'list' }) %>
+<%= render 'woods_map/shared/crumbs', crumbs: [['history', woods_map.history_path], [t.empty? ? 'pick units' : "#{t.lanes.size} units", nil]], mobile_title: 'History', trail: tag.span('', data: { trail_target: 'list' }) %>
 <%= render 'woods_map/shared/ident', title: 'History', subtitle: 'Recent commits and files that change together', controls: safe_join([(t.empty? ? nil : safe_join([tag.span('range', class: 'mut'), range_seg], ' ')), render('woods_map/shared/share')].compact, ' ') %>
 <div class="body" data-controller="trail" data-trail-url-value="<%= trail_url %>">
   <div class="main inset">

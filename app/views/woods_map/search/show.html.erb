@@ -3,28 +3,23 @@
 <% content_for :title, r.blank? ? 'Woods Map · search' : "#{r.query} · search · Woods Map" %>
 <% content_for :banner, render('woods_map/shared/freshness', freshness: @freshness) %>
 <% mode_links = WoodsMap::SearchResults::MODES.map { |m| link_to(m, woods_map.search_path(q: r.query, in: m), 'aria-current': (m == r.mode ? 'true' : nil)) } %>
-<%= render 'woods_map/shared/crumbs', crumbs: [['search', woods_map.search_path], [r.mode, nil]], trail: r.blank? ? nil : "query #{r.query}, #{r.hits.size} #{result_kind.pluralize(r.hits.size)}, gen #{@repository.generation_number}" %>
+<%= render 'woods_map/shared/crumbs', crumbs: [['search', woods_map.search_path], [r.mode, nil]], mobile_title: 'Search', trail: r.blank? ? nil : "query #{r.query}, #{r.hits.size} #{result_kind.pluralize(r.hits.size)}, gen #{@repository.generation_number}" %>
 <%= render 'woods_map/shared/ident', title: r.blank? ? 'Search' : r.query, subtitle: r.blank? ? 'names, code and paths of the pinned generation' : "#{r.mode} search, #{@repository.status['total_units']} units", controls: safe_join([tag.span('in', class: 'lbl'), tag.span(safe_join(mode_links), class: 'seg', role: 'group', 'aria-label': 'in')]) %>
 <div class="body gap-top">
-  <nav class="rail" aria-label="Search filters">
-    <form method="get" action="<%= woods_map.search_path %>">
-      <h2 class="t3 on">Search</h2>
-      <div class="pad2"><input class="filter" type="search" name="q" value="<%= r.query %>" placeholder="name, code or path" aria-label="Query"></div>
-      <input type="hidden" name="in" value="<%= r.mode %>">
-      <% if r.mode != 'path' && r.type_counts.any? %>
-        <div class="grp">type <span class="cnt">filter</span></div>
+  <% show_rail = r.mode != 'path' && r.type_counts.any? %>
+  <% if show_rail %>
+    <nav class="rail" aria-label="Search filters">
+      <form method="get" action="<%= woods_map.search_path %>">
+        <h2 class="t3 on">Filters</h2>
+        <input type="hidden" name="q" value="<%= r.query %>">
+        <input type="hidden" name="in" value="<%= r.mode %>">
+        <div class="grp">type <span class="cnt"><%= r.type_counts.size %></span></div>
         <% r.type_counts.each do |type, count| %><label class="f"><input type="checkbox" name="types[]" value="<%= type %>"<%= ' checked'.html_safe if params[:types].nil? || Array(params[:types]).include?(type) %>> <%= type.to_s.tr('_', ' ') %> <span class="cnt"><%= count %></span></label><% end %>
-      <% end %>
-      <div class="grp">mode</div>
-      <ol>
-        <li<%= ' aria-current="true"'.html_safe if r.mode == 'name' %>><span class="k">·</span><span><b>name</b> <span class="own">identifiers, routes, tables</span></span></li>
-        <li<%= ' aria-current="true"'.html_safe if r.mode == 'code' %>><span class="k">·</span><span><b>code</b> <span class="own">full text, source_code</span></span></li>
-        <li<%= ' aria-current="true"'.html_safe if r.mode == 'path' %>><span class="k">·</span><span><b>path</b> <span class="own">file_map</span></span></li>
-      </ol>
-      <div class="pad3"><button class="btn" type="submit">search</button></div>
-    </form>
-  </nav>
-  <div class="main">
+        <div class="pad3"><button class="btn" type="submit">Apply filters</button></div>
+      </form>
+    </nav>
+  <% end %>
+  <div class="main<%= ' inset' unless show_rail %>">
     <% if r.blank? %>
       <%= render 'woods_map/components/empty_state', title: 'Type a name, a path or a line of code', text: safe_join(['Names match identifiers, routes and tables; ', tag.code('/'), ' opens the palette on every page; code search scans every unit\'s source and says when it could not finish.']) %>
     <% elsif r.hits.empty? %>
@@ -34,7 +29,7 @@
       <% others = (WoodsMap::SearchResults::MODES - [r.mode]).map { |m| link_to("#{m} search", woods_map.search_path(q: r.query, in: m)) } %>
       <%= render 'woods_map/components/empty_state', title: "Nothing matches \"#{r.query}\"", text: safe_join([scope, (nearest.any? ? safe_join(['Nearest names: ', safe_join(nearest.map { |n| unit_link(n) }, ', '), '. ']) : ''), 'Try ', safe_join(others, ' or '), '.']) %>
     <% else %>
-      <section class="sec" aria-labelledby="sr" data-controller="rows">
+      <section class="sec search-results-wrap search-mode-<%= r.mode %>" aria-labelledby="sr" data-controller="rows">
         <header><h2 class="t2" id="sr"><%= r.mode.capitalize %> search, <%= r.query %> <%= count_tag("#{r.hits.size} #{result_kind.pluralize(r.hits.size)}, #{r.hits.sum(&:hits)} #{'hit'.pluralize(r.hits.sum(&:hits))}, #{r.complete? ? 'complete' : 'partial'}") %><%= info_tip('Complete means every candidate unit was read. Partial says what stopped the search: the page limit, the scan budget with how many units\' source it read, a pattern that took too long, or units that could not be read. Results come from the generation pinned to this request.') %></h2><% if r.mode == 'code' %><button class="tool goto" type="button" data-action="rows#expandAll" data-needs-js>expand all</button><% end %></header>
         <%= render 'woods_map/components/table', label: 'Search results', min_width: '900px', grouped: r.mode == 'code', columns: [{ label: 'file', width: '300px', cell_class: 'id' }, { label: 'unit', width: '220px' }, { label: 'type', width: '120px', cell_class: 'mut' }, { label: 'hits', width: '60px', cell_class: 'num' }, { label: 'match', cell_class: 'nw' }],
               rows: r.hits.map { |h| { cells: [h.type == 'file' ? link_to(h.file_path, woods_map.file_path(path: h.file_path)) : (h.file_path.to_s.presence || tag.span('—', class: 'dim')), h.type == 'file' ? (Array(h.owners).any? ? safe_join(h.owners.map { |id, type| unit_link(id, type) }, ', ') : tag.span('no owning unit', class: 'dim')) : unit_link(h.identifier, h.type), h.type == 'file' && Array(h.owners).any? ? h.owners.map { |_, type| type.to_s.tr('_', ' ') }.uniq.join(', ') : h.type.to_s.tr('_', ' '), h.hits, search_match(h.match, r.query)],

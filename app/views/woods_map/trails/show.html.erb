@@ -8,7 +8,7 @@
 <% mmd = ->(**opts) { woods_map.trail_mmd_path(board.to_query.merge(opts.transform_keys(&:to_s))) } %>
 <% flags = @flags.flags %>
 <% processes = lc ? lc.steps.map(&:process).uniq.size : 0 %>
-<%= render 'woods_map/shared/crumbs', crumbs: [['trail', woods_map.trail_path], [title, nil]], trail: tag.span('', data: { trail_target: 'list' }) %>
+<%= render 'woods_map/shared/crumbs', crumbs: [['trail', woods_map.trail_path], [title, nil]], mobile_title: 'Trail', trail: tag.span('', data: { trail_target: 'list' }) %>
 <%# Share first: below 960 the controls wrap and the menu opens to the right of its button. %>
 <% controls = safe_join([
      render('woods_map/shared/share'),
@@ -29,14 +29,17 @@
 <% if banners.any? %><div class="frame-facts"><%= safe_join(banners) %></div><% end %>
 <% missing_pins = board.pins.reject { |pin| @pinned.identities.include?(pin.identity) } %>
 <div class="body" data-controller="trail pinboard" data-trail-url-value="<%= trail_url %>" data-trail-title-value="Trail <%= title %>" data-pinboard-key-value="<%= board.key %>" data-pinboard-title-value="<%= title %>" data-pinboard-url-value="<%= focus_url %>" data-pinboard-generation-value="<%= gen %>" data-pinboard-units-value="<%= board.pins.map { |pin| { pin: pin.to_param, label: pin.identifier, type: pin.type, url: (@pinned.identities.include?(pin.identity) ? public_url_for(woods_map.unit_path(type: pin.type, identifier: pin.identifier)) : nil) } }.to_json %>">
+  <% section_items = ((lc ? [['lanes', 'trail-lanes'], ['warnings', 'trail-flags']] : [['warnings', 'trail-flags']]) + (board.pins.any? ? [['reading walkthrough', 'trail-walkthrough']] : []) + (lc ? [['steps', 'trail-steps']] : []) + [['pinboard', 'trail-pins']] + (board.pins.any? ? [['graph of pinned', 'trail-graph'], ['Schema of pinned', 'trail-erd']] : []) + [['changed together', 'trail-cochange']]).map { |text, id| { text: text, href: "##{id}" } } %>
   <%= render 'woods_map/components/rail', label: 'Board', heading: 'On this board', groups: [
         { label: 'pins', count: board.pins.size, items: board.pins.map { |pin| { key: (@flags.for(pin.identity).any? ? WoodsMap::Glyphs[:flag] : '·'), text: unit_link(pin.identifier, pin.type, label: breakable(pin.identifier)), own: pin.type.tr('_', ' ') } } },
-        { label: 'sections', count: (board.pins.any? ? 8 : 5), items: ([['warnings', 'trail-flags'], ['lanes', 'trail-lanes']] + (board.pins.any? ? [['reading walkthrough', 'trail-walkthrough']] : []) + [['steps', 'trail-steps'], ['pinboard', 'trail-pins']] + (board.pins.any? ? [['graph of pinned', 'trail-graph'], ['Schema of pinned', 'trail-erd']] : []) + [['changed together', 'trail-cochange']]).map { |text, id| { text: text, href: "##{id}" } } }
+        { label: 'sections', count: section_items.size, items: section_items }
       ] %>
   <div class="main">
-    <% severe_warnings = flags.any? { |f| f.severity == :warn } %>
+    <% severe_count = flags.count { |f| f.severity == :warn && !WoodsMap::TrailFlags.neutral?(f) } %>
+    <% warn_count = flags.count { |f| f.severity != :warn && !WoodsMap::TrailFlags.neutral?(f) } %>
+    <% note_count = flags.size - severe_count - warn_count %>
     <% warnings_section = capture do %>
-      <section class="sec" aria-labelledby="trail-flags">
+      <section class="sec trail-warnings-wrap" aria-labelledby="trail-flags">
         <header><h2 class="t2" id="trail-flags">Warnings <%= count_tag(flags.size) %><%= info_tip('Derived from published facts only: job resilience, transaction enqueues, callback conditions, flow conditionals and dynamic dispatch, cross-database edges, widely used units, and template @variables against the mailer action (advisory). Each names its evidence.') %></h2></header>
         <% if flags.any? %>
           <%= render 'woods_map/components/table', label: 'Warnings', min_width: '860px', columns: [{ label: 'warning', width: '240px' }, { label: 'unit', width: '220px', cell_class: 'id' }, { label: 'what', width: '34%' }, { label: 'evidence' }],
@@ -47,8 +50,16 @@
         <% if @flags.limits.any? %><ul class="cap trail-limits"><% @flags.limits.each do |limit| %><li><%= limit %></li><% end %></ul><% end %>
       </section>
     <% end %>
-    <%= warnings_section if severe_warnings || lc.nil? %>
+    <%= warnings_section if lc.nil? %>
     <% if lc %>
+      <% if flags.any? %>
+        <p class="trail-risk-strip">
+          <% if severe_count.positive? %><span class="trail-risk-count"><%= woods_map_status_icon(:failed, size: 14) %> <b><%= pluralize(severe_count, 'risk') %></b></span><% end %>
+          <% if warn_count.positive? %><span class="trail-warn-count"><%= woods_map_status_icon(:warn, size: 14) %> <b><%= pluralize(warn_count, 'warning') %></b></span><% end %>
+          <% if note_count.positive? %><span class="mut"><%= pluralize(note_count, 'note') %></span><% end %>
+          <a href="#trail-flags" class="trail-risk-jump">View warnings ↓</a>
+        </p>
+      <% end %>
       <section class="sec" aria-labelledby="trail-lanes">
         <header><h2 class="t2" id="trail-lanes">Lanes <%= count_tag("#{lc.lanes.size} lanes, #{processes} #{'process'.pluralize(processes)}") %><%= info_tip('The flow regrouped by unit type. A dashed rule is an async hop: the work after it runs in another process. Hops past the budget are listed under the steps, never dropped.') %></h2></header>
         <%= render 'woods_map/components/diagram', title: 'Lanes', facts: ["#{lc.entry}, #{board.hops} #{'hop'.pluralize(board.hops)}", "#{lc.steps.size} steps"],
@@ -61,6 +72,7 @@
           <%= render 'woods_map/trails/lanes', lifecycle: lc, board: board, flags: @flags %>
         </details>
       </section>
+      <%= warnings_section %>
       <section class="sec" data-controller="rows" aria-labelledby="trail-steps">
         <header><h2 class="t2" id="trail-steps">Steps <%= count_tag(lc.steps.size) %><%= info_tip('Each step in this flow with its recorded operations and line numbers. Dynamic and receiverless calls stay labelled as unresolved.') %></h2><span class="goto tools"><button class="tool" type="button" data-action="rows#expandAll" data-needs-js>expand all</button></span></header>
         <%= render 'woods_map/components/table', label: 'Steps', min_width: '860px', columns: [{ label: '#', width: '48px' }, { label: 'step', width: '34%', cell_class: 'id' }, { label: 'pin', width: '76px' }, { label: 'lane', width: '90px' }, { label: 'process', width: '80px' }, { label: 'operations', width: '100px' }, { label: 'flags' }],
@@ -79,7 +91,6 @@
         <% end %>
         <div class="gap-top3"><%= link_to("Pin all #{lc.identities.size} #{'unit'.pluralize(lc.identities.size)} from this trail", trail_board_path(board.to_query(pins: (board.pins + lc.identities.map { |i, t| WoodsMap::TrailBoard::Pin.new(identifier: i, type: t) }).uniq(&:to_param).first(WoodsMap::TrailBoard::MAX_PINS))), class: 'btn') %></div>
       </section>
-      <%= warnings_section unless severe_warnings %>
     <% end %>
     <%= render 'woods_map/trails/walkthrough', walkthrough: @walkthrough, gen: gen %>
     <section class="sec" aria-labelledby="trail-pins">

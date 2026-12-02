@@ -2,7 +2,7 @@
 <% content_for :layout_mode, 'reading' %>
 <% content_for :banner, render('woods_map/shared/freshness', freshness: @freshness) %>
 <% gens = @repository.generations.sort %>
-<%= render 'woods_map/impact/frame', title: 'Impact', subtitle: 'Check what a change affects', crumb: 'Before you change' %>
+<%= render 'woods_map/impact/frame', title: 'Impact', subtitle: 'Check what a change affects', crumb: 'Before you change', mobile_title: 'Impact' %>
 <div class="body chooser-body" data-controller="trail" data-trail-url-value="<%= trail_url %>">
   <div class="main">
     <%# Two modes, both visible (Part 3B): compare two saved snapshots, or check a change before you make it. %>
@@ -31,7 +31,7 @@
       <div class="input-group focus-group">
         <input class="filter focus-input" id="focus" type="text" name="focus" value="<%= @radius.unknown.join(',') %>" placeholder="User, PostsController, users/show.html.erb" aria-label="Units, comma separated">
         <select id="depth" name="depth" class="filter auto" aria-label="Depth"><% (1..WoodsMap::BlastRadius::MAX_DEPTH).each do |d| %><option value="<%= d %>"<%= ' selected'.html_safe if d == 2 %>>depth <%= d %></option><% end %></select>
-        <button class="btn primary" type="submit">Show impact</button>
+        <button class="btn<%= ' primary' unless gens.size >= 2 %>" type="submit">Show impact</button>
       </div>
     </form>
     <% if hubs.any? %>

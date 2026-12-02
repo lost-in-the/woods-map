@@ -143,7 +143,8 @@
       </div>
       <%# Warnings (AlertRow, Part 4 pattern 2): what is wrong, why it matters, one or two actions. %>
       <% warnings = Array(flags).map do |f|
-           { title: safe_join([tag.code(f.ivar), ' is used in ', unit_link(f.template, 'view_template'), ' without being set']),
+           { kind: :warn, label: 'Unset @variable',
+             title: safe_join([tag.code(f.ivar), ' is used in ', unit_link(f.template, 'view_template'), ' without being set']),
              meta: "Woods found no assignment in #{@page.identifier}##{p.action} or its filters.",
              actions: [link_to('Open view', woods_map.unit_path(type: 'view_template', identifier: f.template), class: 'btn'), (link_to('Open action', action_href, class: 'btn') if action_href)] }
          end %>
@@ -151,18 +152,21 @@
         <% pa = param_owners[key] %>
         <% read = facts&.params(p.action)&.find { |r| r['via'] == pa&.method_name && r['line'] } %>
         <% read_href = read && code_line_href(read['file'], read['line']) %>
-        <% warnings << { title: safe_join([tag.code(key), ' is permitted, but ', unit_link(model, 'model'), ' has no ', tag.code("#{key}="), ' writer']),
+        <% warnings << { kind: :failed, label: 'Mismatch',
+                         title: safe_join([tag.code(key), ' is permitted, but ', unit_link(model, 'model'), ' has no ', tag.code("#{key}="), ' writer']),
                          meta: safe_join(['Mass assignment will raise ', tag.code('ActiveModel::UnknownAttributeError'), ' unless the action removes this key first.']),
                          actions: [(link_to("Open L#{read['line']}", read_href, class: 'btn') if read_href), (link_to('Open model', woods_map.unit_path(type: 'model', identifier: model), class: 'btn') if pa&.model), (link_to('Open action', action_href, class: 'btn') if action_href && !read_href)] } %>
       <% end %>
       <% local_flags.each do |f| %>
-        <% warnings << { title: safe_join([tag.code(f.local), ' is passed to ', unit_link(f.partial, 'view_template'), ' but never read']),
+        <% warnings << { kind: :warn, label: 'Unused local',
+                         title: safe_join([tag.code(f.local), ' is passed to ', unit_link(f.partial, 'view_template'), ' but never read']),
                          meta: "#{f.from}#{":#{f.line}" if f.line} passes this local. The partial does not read it by name.",
                          actions: [link_to('Open partial', woods_map.unit_path(type: 'view_template', identifier: f.partial), class: 'btn'), (link_to("Open L#{f.line}", woods_map.unit_path(type: 'view_template', identifier: f.from, anchor: "L#{f.line}"), class: 'btn') if f.line)] } %>
       <% end %>
       <% flow_gap = @repository.flow_failures.find { |f| f['entry_point'] == "#{@page.identifier}##{p.action}" } %>
       <% if flow_gap %>
-        <% warnings << { title: safe_join(['The flow of ', tag.code(flow_gap['entry_point']), ' did not assemble']),
+        <% warnings << { kind: :unknown, label: 'Flow error',
+                         title: safe_join(['The flow of ', tag.code(flow_gap['entry_point']), ' did not assemble']),
                          meta: safe_join(['Woods skipped this flow and recorded the error: ', tag.span(flow_gap['error'].to_s.truncate(90), title: flow_gap['error'].to_s), '.']),
                          actions: [] } %>
       <% end %>
@@ -170,7 +174,7 @@
         <ul class="alert-list passage-warnings" aria-label="Warnings for <%= @page.identifier %>#<%= p.action %>">
           <% warnings.each do |w| %>
             <li class="alert-row">
-              <div><p class="alert-row-title"><%= render 'woods_map/components/status_chip', kind: :warn, label: 'Warning' %> <span><%= w[:title] %></span></p><p class="alert-row-meta"><%= w[:meta] %></p></div>
+              <div><p class="alert-row-title"><%= render 'woods_map/components/status_chip', kind: w[:kind], label: w[:label] %> <span><%= w[:title] %></span></p><p class="alert-row-meta"><%= w[:meta] %></p></div>
               <% if w[:actions].compact.any? %><div class="alert-row-side"><%= safe_join(w[:actions].compact, ' ') %></div><% end %>
             </li>
           <% end %>

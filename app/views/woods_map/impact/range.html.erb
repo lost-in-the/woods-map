@@ -11,9 +11,9 @@
   <% controls = safe_join([render('woods_map/shared/share'), tag.button('⎘ Copy link', class: 'btn', type: 'button', data: { controller: 'copy', copy_text_value: focus_url, action: 'copy#copy', key: 'y' }, 'data-needs-js': '')], ' ') %>
   <% tabs = WoodsMap::RangeReport::LENSES.map { |lens| { label: impact_lens_label(lens), count: rr.count(lens), href: range_url.call(lens: (lens == 'overview' ? nil : lens)), current: lens == @lens } } %>
   <%# Coverage sits under the comparison title on every tab (Rule 9: icon, label and link, no dangling separator). %>
-  <% note = rr.complete? ? nil : tag.p(safe_join([tag.span(woods_map_status_icon(:warn, size: 14), class: 'mod'), tag.b('Partial coverage'), link_to("See missing data (#{rr.unknowns.size})", range_url.call(lens: 'unknown'))]), class: 'coverage-note') %>
+  <% note = rr.complete? ? nil : tag.p(safe_join([tag.span(woods_map_status_icon(:unknown, size: 14), class: 'mut'), tag.b('Partial coverage'), link_to("See missing data (#{rr.unknowns.size})", range_url.call(lens: 'unknown'))]), class: 'coverage-note') %>
   <% subtitle = [rr.sha('from'), rr.sha('to')].all? ? "#{rr.sha('from')} → #{rr.sha('to')}" : 'two saved snapshots' %>
-  <%= render 'woods_map/impact/frame', title: title, subtitle: subtitle, crumb: (@saved_id ? "report #{@saved_id[0, 7]}" : 'Compare snapshots'), controls: controls, tabs: tabs, note: note %>
+  <%= render 'woods_map/impact/frame', title: title, subtitle: subtitle, crumb: (@saved_id ? "report #{@saved_id[0, 7]}" : 'Compare snapshots'), mobile_title: 'Impact', controls: controls, tabs: tabs, note: note %>
   <% if @lens == 'graph' %>
     <%= render 'woods_map/impact/range/graph', rr: rr, range_url: range_url %>
   <% else %>

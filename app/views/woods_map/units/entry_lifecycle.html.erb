@@ -9,14 +9,14 @@
 <% trail = el.entry && woods_map.trail_path(entry: el.entry, pin: ["#{@page.type}:#{@page.identifier}"]) %>
 <% controls = (link_to('Trace from here', trail, class: 'btn') if trail) %>
 <% pickers = safe_join([
-     (tag.span(safe_join([tag.span(@page.type == 'job' ? 'entry' : 'action', class: 'lbl'), tag.span(safe_join(el.actions.map { |a| link_to(a, here.call(action_name: a), 'aria-current': (a == el.action ? 'true' : nil)) }), class: 'seg', role: 'group', 'aria-label': 'action')], ' '), class: 'ctl-grp') if el.actions.any?),
+     (tag.span(safe_join([tag.span(@page.type == 'job' ? 'entry' : 'action', class: 'lbl'), tag.span(safe_join(el.actions.map { |a| link_to(a, here.call(action_name: a), 'aria-current': (a == el.action ? 'true' : nil)) }), class: 'seg', role: 'group', 'aria-label': 'action')], ' '), class: 'ctl-grp rail-dup') if el.actions.any?),
      tag.span(safe_join([tag.span('view', class: 'lbl'), tag.span(safe_join(WoodsMap::EntryLifecycle::VIEWS.map { |v| link_to(v, here.call(view: v), 'aria-current': (v == @view ? 'true' : nil)) }), class: 'seg', role: 'group', 'aria-label': 'view')], ' '), class: 'ctl-grp')
    ].compact, ' ') %>
 <%= render 'woods_map/units/frame', page: @page, tab: 'lifecycle', controls: controls, definition: @definition %>
 <div class="body" data-controller="trail" data-trail-url-value="<%= trail_url %>" data-trail-title-value="<%= @page.identifier %>">
   <% lc = el.builder %>
   <%= render 'woods_map/components/rail', heading: 'Lifecycle', groups: [
-        ({ label: (@page.type == 'job' ? 'entry' : 'actions'), count: el.actions.size, items: el.actions.map { |a| { text: link_to(a, here.call(action_name: a)), current: a == el.action } } } if el.actions.any?),
+        ({ label: (@page.type == 'job' ? 'entry' : 'actions'), count: el.actions.size, switcher: true, items: el.actions.map { |a| { text: link_to(a, here.call(action_name: a)), current: a == el.action } } } if el.actions.any?),
         ({ label: 'processes', count: lc.steps.map(&:process).uniq.size, items: lc.steps.group_by(&:process).map { |process, members| { key: process, text: process.zero? ? el.entry : (members.first.hop ? members.first.hop.label : members.first.label), own: "#{members.size} #{'step'.pluralize(members.size)}" } } } if lc&.steps&.any?),
         { label: 'static limits', count: '', notes: true, items: [
           *Array(lc&.limits).map { |limit, count| { text: "#{count} #{limit.to_s.sub(/\s*\([^)]*\)\z/, '').sub(/\Amodel events\b/, 'model event'.pluralize(count))}" } },

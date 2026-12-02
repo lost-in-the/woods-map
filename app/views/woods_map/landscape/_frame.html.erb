@@ -3,7 +3,7 @@
     diagrams' text exports (D-25), the tabs. Locals: crumb (String). %>
 <% l = @landscape %>
 <% content_for :banner, render('woods_map/shared/freshness', freshness: @freshness) %>
-<%= render 'woods_map/shared/crumbs', crumbs: [['landscape', woods_map.landscape_path], [crumb, nil]], trail: tag.span('', data: { trail_target: 'list' }) %>
+<%= render 'woods_map/shared/crumbs', crumbs: [['landscape', woods_map.landscape_path], [crumb, nil]], mobile_title: 'Landscape', trail: tag.span('', data: { trail_target: 'list' }) %>
 <% subtitle = [l.rails, "#{l.unit_count} #{'unit'.pluralize(l.unit_count)}", "#{l.processes.size} #{'process'.pluralize(l.processes.size)}", "#{l.stores.size} #{'store'.pluralize(l.stores.size)}", "#{l.externals.size} external #{'system'.pluralize(l.externals.size)}"].compact.join(', ') %>
 <% group = if @tab == 'components'
              safe_join([tag.span('group', class: 'mut'),

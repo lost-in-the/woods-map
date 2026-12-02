@@ -30,6 +30,15 @@ module WoodsMap
       ivar: 'template reads an unassigned @variable'
     }.freeze
 
+    # Informational rules that render neutrally instead of competing with warning hues.
+    NEUTRAL_RULES = [RULES[:hub], RULES[:no_else], RULES[:conditional_callback]].freeze
+
+    # @param flag [Flag]
+    # @return [Boolean]
+    def self.neutral?(flag)
+      NEUTRAL_RULES.include?(flag.rule)
+    end
+
     # @param repository [WoodsMap::Repository]
     # @param steps [Array<LifecycleBuilder::Step>]
     # @param pins [Array<Array(String, String)>] pinned identities, for the unit-level flags
@@ -82,7 +91,7 @@ module WoodsMap
 
     def flag_priority(flag)
       return 0 if flag.severity == :warn
-      return 2 if flag.rule == RULES[:hub]
+      return 2 if self.class.neutral?(flag)
 
       1
     end

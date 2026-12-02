@@ -112,12 +112,14 @@ module WoodsMap
       RISK_KINDS.fetch(kind.to_s) { humanize_key(kind).capitalize }
     end
 
-    # The status chip kind of a risk row: substantive changes warn, reach notices stay neutral.
+    # The status chip kind of a risk row: substantive behaviour/schema/security
+    # changes warn; structural/reach notices (hubs, cycles, bridges) stay neutral
+    # so warning colour keeps single-meaning pop-out.
     #
     # @param kind [String] a risk record's kind
     # @return [Symbol] a StatusChip kind
     def risk_chip(kind)
-      kind.to_s == 'hub' ? :idle : :warn
+      %w[hub cycle bridge].include?(kind.to_s) ? :idle : :warn
     end
 
     # Why a risk row needs review, in one or two short active sentences (Part 4, pattern 2).

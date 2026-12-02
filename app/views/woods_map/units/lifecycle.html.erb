@@ -8,7 +8,7 @@
     so every tab label and count keeps its room at 1440 and 960. %>
 <% controls = (link_to('Trace from here', trail, class: 'btn') if trail) %>
 <% pickers = safe_join([
-     tag.span(safe_join([tag.span('entry', class: 'lbl'), tag.span(safe_join(WoodsMap::Lifecycle::EVENTS.map { |e| link_to(e, here.call(event: e), 'aria-current': (e == @event ? 'true' : nil)) }), class: 'seg', role: 'group', 'aria-label': 'entry')], ' '), class: 'ctl-grp'),
+     tag.span(safe_join([tag.span('entry', class: 'lbl'), tag.span(safe_join(WoodsMap::Lifecycle::EVENTS.map { |e| link_to(e, here.call(event: e), 'aria-current': (e == @event ? 'true' : nil)) }), class: 'seg', role: 'group', 'aria-label': 'entry')], ' '), class: 'ctl-grp rail-dup'),
      tag.span(safe_join([tag.span('view', class: 'lbl'), tag.span(safe_join(@lifecycle.views.map { |v| link_to(v == 'dynamic' ? 'Container flow' : v, here.call(view: v), 'aria-current': (v == @view ? 'true' : nil)) }), class: 'seg', role: 'group', 'aria-label': 'view')], ' '), class: 'ctl-grp')
    ], ' ') %>
 <%= render 'woods_map/units/frame', page: @page, tab: 'lifecycle', controls: controls, definition: @definition %>
@@ -16,7 +16,7 @@
 <% limits = lifecycle_callback_limits(@lifecycle) + [{ key: '·', text: 'Woods does not analyse proc callbacks.' }, (@lifecycle.views.include?('dynamic') ? { key: '·', text: 'which process saves the model is not in the index', own: layer_chip('Container flow') } : { key: '·', text: 'no Container flow view: it needs container attribution', own: layer_chip('metadata.container') }), { key: '·', text: 'nothing here proves a path ran', own: layer_chip('static') }] %>
 <div class="body" data-controller="trail" data-trail-url-value="<%= trail_url %>" data-trail-title-value="<%= @page.identifier %>">
   <%= render 'woods_map/components/rail', heading: 'Lifecycle', groups: [
-        { label: 'events', count: 'steps', items: chains.map { |event, list| { key: '·', text: link_to(event, here.call(event: event)), own: "#{list.size} #{'step'.pluralize(list.size)}#{list.any?(&:async?) ? ', async' : ''}", current: event == @event } } },
+        { label: 'events', count: 'steps', switcher: true, items: WoodsMap::Lifecycle::EVENTS.map { |event| list = chains[event] || []; { key: '·', text: link_to(event, here.call(event: event)), own: "#{list.size} #{'step'.pluralize(list.size)}#{list.any?(&:async?) ? ', async' : ''}", current: event == @event } } },
         ({ label: 'transitions', count: 'state machine', items: transitions.map { |_, t| { key: '·', text: t.event || 'transition', own: "#{t.from} → #{t.to}#{", guard #{t.guard}" if t.guard}" } } } if transitions.any?),
         { label: 'limits', count: limits.size, items: limits }
       ].compact %>

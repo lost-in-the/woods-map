@@ -19,7 +19,7 @@
    elsif local_assigns[:editor]
      page.path && tag.a('Open in editor', class: 'btn primary', hidden: true, title: "Open #{page.path} at line #{definition || 1} in your editor", data: { settings_target: 'editor', file: page.path, line: definition || 1 })
    elsif code_href
-     link_to("Code at L#{definition}", code_href, class: 'btn primary')
+     link_to("Code at L#{definition}", code_href, class: 'btn')
    end %>
 <% tiles = local_assigns[:tiles] || page.tiles.map { |tile| { eyebrow: tile[:eyebrow], rows: tile[:rows].map { |label, value| [label, tile_value(value)] } } } %>
 <header class="ident ws-head">
