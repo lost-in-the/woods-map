@@ -127,15 +127,28 @@ module WoodsMap
       uses = dependencies.pluck('target').uniq.size
       [{ text: TYPE_LABELS.fetch(type) { type.tr('_', ' ') } },
        subtitle_detail && { text: subtitle_detail.delete_prefix('table '), target: fact_tab('schema') },
-       { text: "used by #{used} · depends on #{uses}", target: :relations },
+       { text: "used by #{used} · depends on #{uses}", target: fact_tab('graph') },
        history_fact && { text: history_fact, target: fact_tab('history') }].compact
     end
 
-    # @return [Array<Hash>] the facts tiles (eyebrow, rows)
-    def tiles
+    # The unit's own structural metadata tile (Template, Table, Job, Mailer,
+    # Concern, Serializer), excluding relationship and history tiles that have
+    # their own dedicated tabs.
+    #
+    # @return [Hash, nil]
+    def fact_tile = UnitFacts.new(@unit).tile || table_tile
+
+    # Tiles shown inline on the Code tab: structural metadata plus Used by /
+    # Depends on (omitting History, which owns its own tab).
+    #
+    # @return [Array<Hash>]
+    def code_tiles
       edges = EdgeTiles.new(dependents: dependents, dependencies: dependencies)
-      [UnitFacts.new(@unit).tile || table_tile, edges.used_by, edges.depends_on, history_tile].compact
+      [fact_tile, edges.used_by, edges.depends_on].compact
     end
+
+    # @return [Array<Hash>] the facts tiles (eyebrow, rows)
+    def tiles = code_tiles + [history_tile].compact
 
     # @return [Hash, nil] the database table unit behind a model
     def table

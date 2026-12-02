@@ -71,11 +71,11 @@ RSpec.describe 'Journey and LSP-like navigation across views', type: :request do
       expect([open_code&.[]('href'), open_code&.text]).to eq(['/woods/units/model/User', 'code: User'])
     end
 
-    it 'adds member links and graph jumps on Landscape Components cards' do
+    it 'adds direct unit links, expandable details, and graph jumps on Landscape Structure rows' do
       get '/woods/landscape/components'
       expect(response).to have_http_status(:ok)
-      card_hrefs = html_response_document.css('.c4boxes.components .c4box a').pluck('href')
-      expect(card_hrefs).to include(a_string_including('/woods/graph?'))
+      row_hrefs = html_response_document.css('table[aria-label="Code structure groups"] tbody a').pluck('href')
+      expect(row_hrefs).to include(a_string_including('/woods/graph?'))
     end
   end
 

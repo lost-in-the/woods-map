@@ -11,12 +11,12 @@
         <% top_uncovered = h.uncovered_hubs.first(2) %>
         <% max_deps = top_hubs.first&.dig('dependent_count') %>
         <%= render 'woods_map/components/facts', css: 'cols-3', tiles: [
-              { eyebrow: safe_join(['hubs ', tag.b(h.hubs.size)]), rows: [['top', top_hubs.any? ? safe_join(top_hubs.map { |hub| unit_link(hub['identifier'], hub['type']) }, ', ') : empty_value], ['reach', max_deps ? "up to #{max_deps} dependents" : empty_value]] },
+              { eyebrow: safe_join(['key units ', tag.b(h.hubs.size)]), rows: [['top', top_hubs.any? ? safe_join(top_hubs.map { |hub| unit_link(hub['identifier'], hub['type']) }, ', ') : empty_value], ['reach', max_deps ? "up to #{max_deps} dependents" : empty_value]] },
               { eyebrow: safe_join(['bridges ', tag.b(h.bridges.size)]), rows: [['unit', top_bridges.any? ? safe_join(top_bridges.map { |b| unit_link(b['identifier'], b['type']) }, ', ') : empty_value], ['role', 'single point of coupling']] },
               { eyebrow: safe_join(['cycles ', tag.b(h.cycles.size)]), rows: [['longest', longest ? "#{longest.uniq.size} units" : empty_value], ['example', longest ? safe_join(longest.uniq.first(3).map { |id| unit_link(id) }, ' ↔ ') : empty_value]] },
               { eyebrow: safe_join(['undeclared edges ', tag.b(h.undeclared_edges.size)]), rows: [['edge', h.undeclared_edges.first ? "#{h.undeclared_edges.first['from_package']} → #{h.undeclared_edges.first['to_package']}" : empty_value], ['status', h.undeclared_edges.any? ? chip(:blocking, 'blocking') : empty_value]] },
               { eyebrow: safe_join(['orphans ', tag.b(h.orphans.size)]), rows: [['example', h.orphans.first ? unit_link(h.orphans.first) : empty_value], ['dead ends', "#{h.dead_ends.size} with no dependencies"]] },
-              { eyebrow: safe_join(['uncovered hubs ', tag.b(h.uncovered_hubs.size)]), rows: [['unit', top_uncovered.any? ? safe_join(top_uncovered.map { |hub| unit_link(hub['identifier'], hub['type']) }, ', ') : empty_value], ['status', 'no mapped test']] }
+              { eyebrow: safe_join(['untested key units ', tag.b(h.uncovered_hubs.size)]), rows: [['unit', top_uncovered.any? ? safe_join(top_uncovered.map { |hub| unit_link(hub['identifier'], hub['type']) }, ', ') : empty_value], ['status', 'no mapped test']] }
             ] %>
         <% risks = h.risks %>
         <% if risks.any? %>

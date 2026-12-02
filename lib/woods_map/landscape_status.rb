@@ -39,19 +39,19 @@ module WoodsMap
 
     def profile
       item('BehavioralProfile unit', @landscape.profile.any?, @landscape.rails || 'absent',
-           'Woods configuration extractor', 'technologies on Containers; mail and storage on Context')
+           'Woods configuration extractor', 'technologies on Runtime; mail and storage on Integrations')
     end
 
     def containers
       item('container attribution', @landscape.attributed?, "#{@landscape.unit_count} application units",
-           'metadata.container', 'Containers and the unit count sizing')
+           'metadata.container', 'Runtime processes, stores, and sizing')
     end
 
     def services
       services = @landscape.services
       item('external services', @landscape.external_services.published?,
            services.any? ? services.map(&:name).join(', ') : 'none named',
-           'external service facts', 'external systems on Context and Containers')
+           'external service facts', 'external systems on Integrations and Runtime')
     end
 
     def consumers
@@ -62,7 +62,7 @@ module WoodsMap
 
     def packages
       item('Packwerk packages', @components.packages?, @components.packages? ? 'on graph nodes' : 'no package.yml',
-           'Packwerk package.yml', 'Components by package, undeclared edges')
+           'Packwerk package.yml', 'Structure by package and undeclared links')
     end
 
     def sizes
@@ -73,12 +73,12 @@ module WoodsMap
 
     def clusters
       item('domain clusters', @analysis.key?('domain_clusters'), "#{Array(@analysis['domain_clusters']).size} clusters",
-           'graph_analysis.json', 'Components by cluster, Domains and its mindmap')
+           'graph analysis', 'Structure by cluster, Domains, and its mindmap')
     end
 
     def analysis
-      item('graph analysis', @hotspots.analysed?, "#{@hotspots.hubs.size} hubs, #{@hotspots.cycles.size} cycles",
-           'graph_analysis.json', 'Hotspots tiles and structural risk')
+      item('graph analysis', @hotspots.analysed?, "#{@hotspots.hubs.size} key units, #{@hotspots.cycles.size} cycles",
+           'graph analysis', 'Hotspots summary and structural risk')
     end
 
     def churn

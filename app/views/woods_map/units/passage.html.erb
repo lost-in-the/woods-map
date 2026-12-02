@@ -49,7 +49,7 @@
               end %>
 <% extra_rows = param_flags.map { |key, model| ['param', safe_join([tag.span(key, class: 'iv bad'), ", no attribute on #{model}"])] } + local_flags.map { |f| ['local', safe_join([tag.span(f.local, class: 'iv bad'), ", passed to #{f.partial.delete_suffix('.html.erb')}, never read"])] } %>
 <% tiles << { eyebrow: flags || extra_flags.positive? ? "Warnings #{Array(flags).size + extra_flags}#{', incomplete' unless complete}" : 'Warnings', rows: extra_rows + flag_rows } %>
-<%= render 'woods_map/units/frame', page: @page, tab: 'passage', controls: controls, definition: p.declared&.dig('line') || @definition, title: "#{@page.identifier}##{p.action}", subtitle: p.request_label, tiles: tiles %>
+<%= render 'woods_map/units/frame', page: @page, tab: 'passage', controls: controls, definition: p.declared&.dig('line') || @definition, title: "#{@page.identifier}##{p.action}", subtitle: p.request_label %>
 <div class="body" data-controller="trail" data-trail-url-value="<%= trail_url %>" data-trail-title-value="<%= @page.identifier %>#<%= p.action %>">
   <%= render 'woods_map/components/rail', heading: 'Request flow', groups: [
         { label: 'stages', count: 6, items: [
@@ -72,6 +72,17 @@
       ].compact %>
   <div class="main">
     <div class="view-toolbar"><%= pickers %></div>
+    <% if tiles.any? %>
+      <details class="unit-facts-strip" id="action-facts">
+        <summary>
+          <span class="unit-facts-title">Action facts</span>
+          <span class="unit-facts-meta"><%= "#{applying.size} #{'filter'.pluralize(applying.size)} · #{p.templates.size} #{'template'.pluralize(p.templates.size)}" %></span>
+        </summary>
+        <div class="unit-facts-body" role="group" aria-label="Action facts for <%= @page.identifier %>#<%= p.action %>">
+          <%= render 'woods_map/components/facts', tiles: tiles %>
+        </div>
+      </details>
+    <% end %>
     <section class="sec psg-sec" aria-labelledby="ps">
       <header><h2 class="t2" id="ps">Request flow, <%= p.action %> <span class="n">request → filters → action → templates → response</span><%= info_tip(resolved ? 'Every row links to its line. Filters are the resolved chain for this action, inherited and concern-supplied ones included; an if/unless condition is shown, not evaluated. Available per-action facts supply assigns, params and renders.' : 'Every row links to its line. Filters are those whose declared only/except names this action; this generation has no resolved chain. Available per-action facts supply assigns, params and renders.') %></h2><span class="goto tools"><%= render 'woods_map/components/mermaid_tools', text: p.mermaid, name: "#{@page.identifier} #{p.action} passage", url: woods_map.unit_passage_mmd_path(type: @page.type, identifier: @page.identifier, action_name: p.action), key: 'y' %></span></header>
       <%# Provenance sits on each row label's title and once in "About this data" below (Rule 10). %>

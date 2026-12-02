@@ -1,16 +1,9 @@
-<%# The unit workspace header (C5; D-18 amended): two rows and no tile band.
+<%# The unit workspace header (C5; D-18 amended): two rows and no floating Details overlay.
     Row 1: the title, then one linked facts line (what the unit is, its
-    table, its edges, its history, its path with ⎘) and at most three
-    actions. "Code at L…" is the primary everywhere but the Code tab, where
-    "Open in editor" is, once this browser names an editor (D-6, B-15).
-    Row 2 sticks under the bar: the section tabs, with this tab's controls
-    docked at the right and Details, a native disclosure holding the facts
-    tiles at #relations. Locals: page (UnitPage), tab (String), controls
-    (HTML or nil, docked in row 2), editor (true on the Code tab),
-    definition (Integer or nil: the definition's file line), title and
-    subtitle (Strings; subtitle leads the facts line when given), tiles
-    (Array of Hash with :eyebrow and rendered :rows, the page's by default),
-    primary (HTML or nil: the tab's own primary action, such as History's diff). %>
+    table, its edges -> Graph, its history -> History, its path with ⎘) and at
+    most three actions. Row 2 sticks under the bar: the section tabs with this
+    tab's controls docked at the right. Unique structural facts render inline
+    on the Code tab instead of floating over charts and tables. %>
 <%= render 'woods_map/shared/crumbs', crumbs: page.crumbs.map { |label, kind| [label, kind == :current ? nil : (kind ? woods_map.units_path(anchor: "type-#{kind}") : woods_map.units_path)] }, trail: tag.span('', data: { trail_target: 'list' }) %>
 <% definition = local_assigns[:definition] %>
 <% code_href = definition && "#{woods_map.unit_path(type: page.type, identifier: page.identifier)}#L#{definition}" %>
@@ -21,7 +14,6 @@
    elsif code_href
      link_to("Code at L#{definition}", code_href, class: 'btn')
    end %>
-<% tiles = local_assigns[:tiles] || page.tiles.map { |tile| { eyebrow: tile[:eyebrow], rows: tile[:rows].map { |label, value| [label, tile_value(value)] } } } %>
 <header class="ident ws-head">
   <div class="ws-title">
     <h1 class="t1"><%= local_assigns.fetch(:title, page.identifier) %></h1>
@@ -35,12 +27,6 @@
     <%= local_assigns[:controls] %>
     <% if local_assigns[:editor] && code_href %><%= link_to("Definition L#{definition}", code_href, class: 'tool def-link') %><% end %>
     <%= content_for(:dock) if content_for?(:dock) %>
-    <% if tiles.any? %>
-      <details class="ws-pop relations-pop">
-        <summary class="btn">Details ▾</summary>
-        <div class="pop-panel" id="relations" role="group" aria-label="Details of <%= page.identifier %>"><% if local_assigns[:details_tools] %><div class="pop-tools"><%= details_tools %></div><% end %><%= render 'woods_map/components/facts', tiles: tiles %></div>
-      </details>
-    <% end %>
   </div>
 </div>
 <% if current_since %><%= render 'woods_map/units/since', page: page, since: current_since %><% end %>

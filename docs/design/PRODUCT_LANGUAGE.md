@@ -43,7 +43,7 @@ failed a tired reader. Five failure modes caused most of the load:
 | Concept | Say | Never say |
 |---|---|---|
 | An indexed class, template, route, table or job | **Unit**, or its type when known: model, controller, table, job, view | record, subject, focus, node, item |
-| A saved point-in-time index | **Snapshot** (badge: `gen 2`) | retained payload, payload, endpoint |
+| A saved point-in-time index | **Snapshot** paired with its Git commit SHA (badge: `gen 2 · f100000`). Snapshot numbers are local to each machine or worktree; the commit SHA tells you whether two checkouts indexed the same code. | generation (in prose), Index v1, retained payload, payload, endpoint |
 | The two sides of a comparison | **Before** and **After**, or Snapshot 1 and Snapshot 2 | From and To payloads |
 | Units that rely on this one | **Used by** | incoming edges, reverse dependents |
 | Units this one relies on | **Uses**, or depends on | outgoing edges |
@@ -52,12 +52,29 @@ failed a tired reader. Five failure modes caused most of the load:
 | Evidence that is missing | **Missing data**, **Not checked** | unknown record, not a conclusive zero, `not_computed` |
 | A Ruby instance variable | **`@variable`**, instance variable | ivar |
 | Something the index lacks | **Not indexed** | not in the index, unpublished |
-| A unit that many units use | **Widely used** | hub, high fan-in |
+| A unit that many units use | **Key unit** (plural: **Key units**) | hub, widely used, high fan-in |
 | What a change to a unit reaches | **Change reach** | blast radius |
 | The database tables and their keys | **Schema** (the page at `/woods/erd`) | ERD |
 | Tables drawn together on the Schema page | **Group**; a table with no namespace is **Ungrouped** | chunk, (no namespace) |
 | One controller action from request to response | **Request flow** (the tab at `/passage`) | Passage |
 | Steps placed in the processes that run them | **Container flow** | C4 dynamic |
+
+### Landscape tabs
+
+URL paths stay stable (`/landscape/components`, `/landscape/containers`, `/landscape/context`, `/landscape/status`) while visible tabs use plain Rails names instead of C4 level names:
+
+| Tab | URL path | What it shows | Never say |
+|---|---|---|---|
+| **Structure** | `/woods/landscape/components` | Application code grouped by package, namespace, or domain cluster | Components (as a C4 tab title) |
+| **Hotspots** | `/woods/landscape/hotspots` | High-churn key units, layer coupling, and structural risks | — |
+| **Domains** | `/woods/landscape/domains` | Inferred relationship clusters seeded from namespaces | — |
+| **Runtime** | `/woods/landscape/containers` | Web and job processes, databases, and caches | Containers (clashes with Docker) |
+| **Integrations** | `/woods/landscape/context` | External services, mail delivery, object storage, and declared consumers | Context (C4 jargon) |
+| **Coverage** | `/woods/landscape/status` | Which index facts this snapshot publishes | Status (clashes with Home) |
+
+### Why Snapshot instead of Index v1 or Generation
+
+Each Woods output directory increments its own local sequence number (`gen 1`, `gen 2`) every time you run extraction on that machine or Git worktree. Calling it `Index v1` falsely implies a shared team-wide version; calling it `History` collides with the Git commit timeline. Using **Snapshot** in prose and pairing the local number with the short Git commit SHA (`gen 2 · f100000`) makes it obvious across multiple machines and worktrees when two developers are viewing the same commit despite different local snapshot counts.
 
 ### Page subtitles
 

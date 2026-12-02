@@ -20,11 +20,11 @@
 <%= render 'woods_map/shared/ident', title: l.system_name, subtitle: subtitle,
       controls: safe_join([group, render('woods_map/shared/share', texts: texts), link_to('Open graph', woods_map.graph_path, class: 'btn')].compact, ' ') %>
 <%= render 'woods_map/shared/tabs', label: 'Landscape tabs', tabs: [
-      { label: 'Components', count: @components.limit ? nil : @components.components.size, href: woods_map.landscape_path(tab: 'components'), current: @tab == 'components' },
+      { label: 'Structure', count: @components.limit ? nil : @components.components.size, href: woods_map.landscape_path(tab: 'components'), current: @tab == 'components' },
       { label: 'Hotspots', count: @hotspots.risks.size, href: woods_map.landscape_path(tab: 'hotspots'), current: @tab == 'hotspots' },
       { label: 'Domains', count: @clusters.size, href: woods_map.landscape_path(tab: 'domains'), current: @tab == 'domains' },
       { separator: true },
-      { label: 'Containers', count: l.containers.size, href: woods_map.landscape_path(tab: 'containers'), current: @tab == 'containers' },
-      { label: 'Context', count: l.externals.size, href: woods_map.landscape_path(tab: 'context'), current: @tab == 'context' },
-      { label: 'Status', count: "#{@status.available}/#{@status.items.size}", href: woods_map.landscape_path(tab: 'status'), current: @tab == 'status' }
+      { label: 'Runtime', count: l.containers.size, href: woods_map.landscape_path(tab: 'containers'), current: @tab == 'containers' },
+      { label: 'Integrations', count: l.externals.size, href: woods_map.landscape_path(tab: 'context'), current: @tab == 'context' },
+      { label: 'Coverage', count: "#{@status.available}/#{@status.items.size}", href: woods_map.landscape_path(tab: 'status'), current: @tab == 'status' }
     ] %>

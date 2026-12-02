@@ -110,10 +110,11 @@ RSpec.describe 'Product language', type: :request do
     expect(leaks.reject { |_, hits| hits.empty? }).to eq({})
   end
 
-  it 'names Schema, Request flow, Change reach, groups and widely used units where a reader meets them' do
+  it 'names Schema, Request flow, Change reach, Structure, Runtime and key units where a reader meets them' do
     seen = { '/woods' => 'Schema', '/woods/units/controller/UsersController/passage' => 'Request flow',
              '/woods/graph?centre=User&type=model' => 'Change reach', '/woods/erd' => 'Tables in this group',
-             '/woods/impact?from=gen:1&to=now&lens=overview' => 'Widely used' }
+             '/woods/landscape' => 'Structure', '/woods/landscape?tab=containers' => 'Runtime',
+             '/woods/impact?from=gen:1&to=now&lens=overview' => 'Key unit' }
     expect(seen.reject { |path, word| visible_text(documents.fetch(path)).include?(word) }).to eq({})
   end
 

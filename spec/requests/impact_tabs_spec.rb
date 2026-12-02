@@ -95,7 +95,7 @@ RSpec.describe 'Impact tabs over a range report', type: :request do
   it "lists warnings in plain words and keeps the record's provenance in a title" do
     get '/woods/impact', params: { from: 'gen:1', lens: 'risks' }
     risks = doc.at_css('table[aria-label="Risks"]')
-    expect([risks.text, risks.to_html]).to match([include('Widely used', 'User', 'Many units use User.'),
+    expect([risks.text, risks.to_html]).to match([include('Key unit', 'User', 'Many units use User.'),
                                                   include('title="hubs, graph_analysis.json"')])
   end
 

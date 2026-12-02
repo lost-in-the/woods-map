@@ -14,16 +14,26 @@
 <% dock = safe_join([lens_controls,
      tag.details(safe_join([tag.summary('Outline ▾', class: 'btn'), tag.div(render('woods_map/components/rail', heading: 'Outline', groups: groups), class: 'pop-panel')]), class: 'ws-pop outline-pop'),
      (@code.annotated? ? tag.button('Notes', type: 'button', class: 'btn notes-toggle', 'aria-pressed': 'true', title: 'Hide Rails margin notes to widen the code', data: { settings_target: 'notesToggle', action: 'settings#toggleNotes', needs_js: true }) : nil),
-     (noted.any? ? tag.details(safe_join([tag.summary("Rails notes (#{noted.size})", class: 'btn'), tag.div(tag.ol(safe_join(noted.map { |row| tag.li(safe_join([link_to("L#{row.number}", "#L#{row.number}", class: 'ln-link'), ' ', tag.span(marginalia_note_html(row.note))])) }), class: 'notes-list'), class: 'pop-panel', role: 'group', 'aria-label': 'Rails notes by line')]), class: 'ws-pop mobile-notes') : nil)].compact) %>
-<%# The code header band leaves at every width (source first, one toolbar row), so its counts, where the source
-    came from, Settings and path:line move into Details. %>
+     (noted.any? ? tag.details(safe_join([tag.summary("Rails notes (#{noted.size})", class: 'btn'), tag.div(tag.ol(safe_join(noted.map { |row| tag.li(safe_join([link_to("L#{row.number}", "#L#{row.number}", class: 'ln-link'), ' ', tag.span(marginalia_note_html(row.note))])) }), class: 'notes-list'), class: 'pop-panel', role: 'group', 'aria-label': 'Rails notes by line')]), class: 'ws-pop mobile-notes') : nil),
+     tag.button('Settings', class: 'btn', type: 'button', 'aria-haspopup': 'dialog', data: { action: 'settings#open', needs_js: true })].compact) %>
+<% inline_tiles = @page.code_tiles.map { |tile| { eyebrow: tile[:eyebrow], rows: tile[:rows].map { |label, value| [label, tile_value(value)] } } } %>
+<% primary_eyebrow = @page.fact_tile&.dig(:eyebrow) || 'Unit' %>
 <% provenance = @code.lens == 'effective' ? 'Concern bodies come from the index. Line numbers are the file\'s own.' : 'From the working tree at extraction, not always a commit.' %>
-<% details_tools = safe_join([tag.p(safe_join(["#{@code.line_count} lines", (" · #{@page.loc} loc" if @page.loc), '. ', provenance].compact), class: 'pop-note'),
-     tag.button('Settings', class: 'btn', type: 'button', 'aria-haspopup': 'dialog', data: { action: 'settings#open', needs_js: true }),
-     (@page.path ? tag.button('⎘ path:line', class: 'btn', type: 'button', data: { controller: 'copy', copy_text_value: "#{@page.path}:#{@code.definition_line || 1}", action: 'copy#copy', needs_js: true }) : nil)].compact, ' ') %>
-<%= render 'woods_map/units/frame', page: @page, tab: 'code', controls: dock, definition: @code.definition_line, editor: true, details_tools: details_tools %>
+<%= render 'woods_map/units/frame', page: @page, tab: 'code', controls: dock, definition: @code.definition_line, editor: true %>
 <div class="body" data-controller="trail peek card disambiguation" data-trail-url-value="<%= trail_url %>" data-trail-title-value="<%= @page.identifier %>">
   <div class="main">
+    <% if inline_tiles.any? %>
+      <details class="unit-facts-strip" id="unit-facts">
+        <summary>
+          <span class="unit-facts-title"><%= primary_eyebrow %> facts</span>
+          <span class="unit-facts-meta"><%= "#{@code.line_count} lines" %><%= " · #{@page.loc} loc" if @page.loc %></span>
+        </summary>
+        <div class="unit-facts-body" role="group" aria-label="<%= primary_eyebrow %> facts for <%= @page.identifier %>">
+          <%= render 'woods_map/components/facts', tiles: inline_tiles %>
+          <p class="cap unit-facts-note"><%= provenance %><% if @page.path %> <button class="tool" type="button" data-controller="copy" data-copy-text-value="<%= "#{@page.path}:#{@code.definition_line || 1}" %>" data-action="copy#copy" data-needs-js>⎘ Copy path:line</button><% end %></p>
+        </div>
+      </details>
+    <% end %>
     <% if @state_machine %>
       <section class="sec" aria-labelledby="sm-unit">
         <header>

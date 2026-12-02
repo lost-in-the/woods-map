@@ -1,15 +1,15 @@
-<% content_for :title, "#{@landscape.system_name} · Context · Landscape · Woods Map" %>
+<% content_for :title, "#{@landscape.system_name} · Integrations · Landscape · Woods Map" %>
 <% l = @landscape %>
 <% ctx = @context %>
-<%= render 'woods_map/landscape/frame', crumb: 'context' %>
+<%= render 'woods_map/landscape/frame', crumb: 'integrations' %>
 <div class="body" data-controller="trail" data-trail-url-value="<%= trail_url %>">
   <div class="main landscape">
     <section class="sec">
       <header>
-        <h2 class="t2">Context <%= count_tag("#{ctx.people.size} #{'person'.pluralize(ctx.people.size)}, 1 system, #{ctx.externals.size} external #{'system'.pluralize(ctx.externals.size)}") %><%= info_tip('System boundary view: external services your code calls, mail delivery, object storage, and declared external table consumers. Add people with config.landscape_actors if you want user roles shown.') %></h2>
+        <h2 class="t2">Integrations <%= count_tag("#{ctx.people.size} #{'person'.pluralize(ctx.people.size)}, 1 app, #{ctx.externals.size} external #{'system'.pluralize(ctx.externals.size)}") %><%= info_tip('External services your code calls, mail delivery, object storage, and declared external table consumers. Add people with config.landscape_actors to show user roles.') %></h2>
         <span class="goto">export: <%= link_to('Mermaid', woods_map.landscape_diagram_mmd_path(diagram: 'context'), type: 'text/plain', rel: 'alternate') %><% if l.attributed? %>, <%= link_to('Structurizr DSL', woods_map.landscape_dsl_path, type: 'text/plain', rel: 'alternate') %>, <%= link_to('LikeC4', woods_map.landscape_c4_path, type: 'text/plain', rel: 'alternate') %><% end %></span>
       </header>
-      <p class="cap">Boundary view: what sits outside the Rails app — mail delivery, object storage, and external services your code calls.</p>
+      <p class="cap">External systems that sit outside the Rails app: mail delivery, object storage, and external services your code calls.</p>
       <div class="<%= ctx.people.any? ? 'c4grid' : 'c4grid no-people' %>">
         <% if ctx.people.any? %>
           <div class="c4col" aria-label="People">
@@ -25,7 +25,7 @@
             <span class="st">Rails application</span>
             <div class="c4box-head">
               <b><%= link_to l.system_name, woods_map.landscape_path(tab: 'components') %></b>
-              <%= link_to 'Components →', woods_map.landscape_path(tab: 'components'), class: 'c4box-action' %>
+              <%= link_to 'Structure →', woods_map.landscape_path(tab: 'components'), class: 'c4box-action' %>
             </div>
             <% if l.rails %><span class="tech"><%= l.rails %></span><% end %>
             <span class="cnts"><%= link_to("#{l.unit_count} application #{'unit'.pluralize(l.unit_count)}", woods_map.units_path) %> · <%= link_to("#{l.processes.size} #{'process'.pluralize(l.processes.size)} and #{l.stores.size} #{'store'.pluralize(l.stores.size)}", woods_map.landscape_path(tab: 'containers')) %></span>

@@ -58,7 +58,7 @@ module WoodsMap
       'security' => 'Security',
       'cycle' => 'Dependency cycle',
       'bridge' => 'Bridge',
-      'hub' => 'Widely used'
+      'hub' => 'Key unit'
     }.freeze
 
     # Freshness states of the index (Woods' quick source check).

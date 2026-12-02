@@ -87,7 +87,10 @@ module WoodsMap
 
     def components_text(repository)
       components = WoodsMap::Components.new(repository, group: params[:group])
-      components.limit ? [nil, limit_message(components.limit)] : [components.mermaid]
+      return [nil, limit_message(components.limit)] if components.limit
+
+      diagram = WoodsMap::ComponentsDiagram.new(components, hide_ungrouped: params[:top_level] == '0')
+      [diagram.focused? ? diagram.mermaid : components.mermaid]
     end
 
     def mindmap_text(repository)
@@ -130,11 +133,17 @@ module WoodsMap
                                                           actors: woods_map_config.landscape_actors)
       @context = WoodsMap::LandscapeContext.new(@landscape, actors: woods_map_config.landscape_actors)
       @hotspots = WoodsMap::Hotspots.new(repository, size: params[:size])
+      load_structure(repository)
+    end
+
+    def load_structure(repository)
       @clusters = Array(repository.graph_analysis['domain_clusters'])
       @components = WoodsMap::Components.new(repository, group: params[:group])
+      @components_diagram = WoodsMap::ComponentsDiagram.new(@components, hide_ungrouped: params[:top_level] == '0')
       @status = WoodsMap::LandscapeStatus.new(repository, landscape: @landscape, hotspots: @hotspots,
                                                           components: @components)
       @app_type_counts = application_type_counts(repository)
+      @total_units = repository.unit_listing.values.sum(&:size)
     end
 
     def application_type_counts(repository)

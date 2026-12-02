@@ -39,7 +39,7 @@ module WoodsMap
       retry: 'No retry policy', rescue: 'No error handler', tx_enqueue: 'Enqueues in transaction',
       conditional_callback: 'Conditional callback',
       no_else: 'If without else', dynamic: 'Dynamic dispatch', ambiguous: 'Ambiguous call',
-      cross_db: 'Cross-database link', hub: 'Widely used', ivar: 'Unassigned @variable'
+      cross_db: 'Cross-database link', hub: 'Key unit', ivar: 'Unassigned @variable'
     }.freeze
 
     module_function

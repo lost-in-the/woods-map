@@ -1924,22 +1924,43 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .wm .page-main:not([data-layout=reading]) > .ident:not(:has(+ .tabs)){padding-bottom:var(--s4);border-bottom:1px solid var(--rule)}
 .wm .named-findings{margin-top:var(--s3)}
 
-/* Landscape quick-browse bar for Rails unit types (Models, Controllers, Services, Jobs, etc.) */
-.wm .landscape-types{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);padding:var(--s3) var(--s4);margin:var(--s4) var(--s5) 0;border:1px solid var(--rule);border-radius:var(--r-ctl);background:var(--panel)}
-.wm .landscape-types-label{font-family:var(--ff-ui);font-size:var(--fs-11);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-right:var(--s1)}
-.wm .type-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--rule2);border-radius:var(--r-ctl);background:var(--bg);color:var(--text);font-family:var(--ff-ui);font-size:var(--fs-12);text-decoration:none;transition:border-color 120ms var(--ease-expo),background-color 120ms var(--ease-expo),color 120ms var(--ease-expo)}
-.wm .type-pill:hover,.wm .type-pill:focus-visible{border-color:var(--select);background:var(--select-tint);color:var(--bright);text-decoration:none}
-.wm .type-pill .cnt{font-family:var(--ff-data);font-size:var(--fs-11);color:var(--mut);font-weight:600}
-.wm .type-pill:hover .cnt,.wm .type-pill:focus-visible .cnt{color:var(--select)}
-.wm .type-pill.all-units{margin-left:auto;border-color:color-mix(in srgb,var(--select) 48%,var(--rule2));color:var(--text)}
+/* Landscape uniform grid for browsing Rails unit types (Models, Controllers, Services, Jobs, etc.) */
+.wm .browse-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(164px,1fr));gap:var(--s2);margin:0}
+.wm .browse-grid .type-pill{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);min-height:36px;padding:6px 10px;border:1px solid var(--rule);border-radius:var(--r-ctl);background:var(--panel);color:var(--text);font-family:var(--ff-ui);font-size:var(--fs-12);text-decoration:none;transition:border-color 120ms var(--ease-expo),background-color 120ms var(--ease-expo),color 120ms var(--ease-expo)}
+.wm .browse-grid .type-pill .type-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wm .browse-grid .type-pill:hover,.wm .browse-grid .type-pill:focus-visible{border-color:var(--select);background:var(--select-tint);color:var(--bright);text-decoration:none}
+.wm .browse-grid .type-pill .cnt{flex:none;font-family:var(--ff-data);font-variant-numeric:tabular-nums;font-size:var(--fs-11);color:var(--mut);font-weight:600}
+.wm .browse-grid .type-pill:hover .cnt,.wm .browse-grid .type-pill:focus-visible .cnt{color:var(--select)}
+@container wm (max-width:639px){
+  .wm .browse-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* Inline collapsible structural facts strip on Unit Code tab (replaces floating Details overlay) */
+.wm .unit-facts-strip{margin:var(--s3) var(--s5) 0;border:1px solid var(--rule);border-radius:var(--r-ctl);background:var(--panel)}
+.wm .unit-facts-strip > summary{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);padding:8px var(--s4);cursor:pointer;list-style:none;font-family:var(--ff-ui);font-size:var(--fs-12);color:var(--text)}
+.wm .unit-facts-strip > summary::-webkit-details-marker{display:none}
+.wm .unit-facts-strip > summary::after{content:'▾';color:var(--mut);margin-left:auto;transition:transform 120ms var(--ease-expo)}
+.wm .unit-facts-strip[open] > summary::after{transform:rotate(180deg)}
+.wm .unit-facts-strip > summary:hover{color:var(--bright)}
+.wm .unit-facts-title{font-weight:600;color:var(--bright)}
+.wm .unit-facts-meta{font-family:var(--ff-data);font-size:var(--fs-11);color:var(--mut)}
+.wm .unit-facts-body{padding:var(--s3) var(--s4) var(--s4);border-top:1px solid var(--rule)}
+.wm .unit-facts-body .facts{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin:0}
+.wm .unit-facts-note{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin:var(--s3) 0 0}
+@container wm (max-width:959px){
+  .wm .unit-facts-strip{margin-inline:var(--s4)}
+}
+
+/* Inline expandable details on the unified Landscape Structure table */
+.wm .struct-detail{margin:0}
+.wm .struct-detail dd{min-width:0;overflow-wrap:anywhere}
+.wm .struct-rels{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.wm .struct-rels li{line-height:1.45}
 
 /* Calm visual depth on Landscape boxes (reserving red/amber strictly for risk/warnings) */
 .wm .landscape .sec > p.cap{margin-bottom:var(--s3)}
 @container wm (min-width:1040px){
   .wm .c4boxes.components{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-@container wm (max-width:959px){
-  .wm .landscape-types{margin-inline:var(--s4)}
 }
 .wm .c4boxes.components .c4box{background:var(--panel);border-color:var(--rule2);box-shadow:inset 3px 0 0 color-mix(in srgb,var(--select) 55%,transparent);transition:border-color 120ms var(--ease-expo),background-color 120ms var(--ease-expo)}
 .wm .c4boxes.components .c4box:hover{border-color:color-mix(in srgb,var(--select) 55%,var(--rule2))}

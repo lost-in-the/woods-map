@@ -15,7 +15,7 @@ module WoodsMap
         ['templates', 'templates', :templates], ['helpers', 'helpers', :list], ['callbacks', 'callbacks', :count]
       ]],
       'view_template' => ['Template', [
-        ['engine', 'template_engine'], ['partial', 'is_partial'], ['ivar mentions', 'instance_variables', :list],
+        ['engine', 'template_engine'], ['partial', 'is_partial'], ['@variables', 'instance_variables', :list],
         ['helpers', 'helpers_called', :list], ['partials', 'partials_rendered', :list]
       ]],
       'concern' => ['Concern', [

@@ -4,12 +4,13 @@ RSpec.describe 'Unit pages', type: :request do
   describe 'the Code tab' do
     before { get '/woods/units/model/User' }
 
-    it 'renders the frame: crumbs, title, facts line, tabs with counts, facts tiles in Details' do
+    it 'renders the frame: crumbs, title, facts line, tabs with counts, inline facts strip' do
       facts = html_response_document.at_css('.facts-line').text.squish
       expect([response.status, facts]).to match([200, start_with('model · users · used by')])
       expect(response.body).to include('<h1 class="t1">User</h1>', 'Schema <span class="cnt">13</span>',
                                        'class="facts"')
-      expect(html_response_document.at_css('details.relations-pop #relations .facts')).not_to be_nil
+      expect([html_response_document.at_css('details#unit-facts .facts'),
+              html_response_document.at_css('details.relations-pop')]).to match([be_present, be_nil])
       expect(html_response_document.at_css('.ws-dock a.def-link').text).to eq('Definition L1')
     end
 
