@@ -29,7 +29,7 @@ on the host filesystem.
 | Schema | Tables, columns, indexes and foreign keys from model and table units | Medium |
 | Routes, callbacks, jobs, mailers, configuration facts | Unit metadata, the dependency graph, behavioural profile | Medium: the attack surface of the host application, laid out |
 | Git facts | Recent commits per unit: short SHA, message, date, author name | Medium: people and activity |
-| The token | `WOODS_MAP_TOKEN` in the host environment; the browser cookie holds only its SHA-256 digest | High: it opens everything above |
+| Credentials | `WOODS_MAP_TOKEN` or `WOODS_MAP_BASIC_AUTH` in the host environment; in token mode, the browser cookie holds only the token's SHA-256 digest | High: opens everything above |
 
 **The index already contains the application source. The map exposes
 nothing the index does not.** Anyone who can read `tmp/woods` (or wherever
@@ -46,9 +46,10 @@ never live data, and is disabled by default.
 1. **A network client without credentials** can reach the mount.
 2. **A web page in a developer's browser** while the map runs on that
    machine. It can attempt cross-site requests, DNS rebinding and framing.
-3. **An authenticated user.** Anyone holding the token, or passing the host's
-   `authorize` hook with a valid cookie, can read every page. There are no
-   per-page permissions.
+3. **An authenticated user.** Anyone admitted by the configured remote access
+   policy (bearer token / session cookie, HTTP Basic credentials, standalone
+   `config.authorize`, or an `allowed_cidrs` peer with a trusted `Host`) can
+   read every page. There are no per-page permissions.
 4. **Content in the index.** Source, commit messages and identifiers are
    attacker-influenced text, for example from a malicious pull request that
    was later extracted.
@@ -93,7 +94,8 @@ never live data, and is disabled by default.
 - **A reverse proxy can make every request look loopback.** If a proxy on
   the same machine forwards without `X-Forwarded-For`, Rails sees
   `127.0.0.1` for everyone. The loopback `Host` check still refuses the
-  public name, but always set a token behind a proxy.
+  public name, but always configure remote auth (`WOODS_MAP_TOKEN`,
+  `WOODS_MAP_BASIC_AUTH`, or `config.authorize`) behind a proxy.
 - **Rate limits count per process.** Each Puma worker or server process
   grants the full budget. The limit dampens a flood; it does not meter a
   team.

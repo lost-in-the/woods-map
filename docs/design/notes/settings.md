@@ -43,6 +43,25 @@ per-browser settings and are never guessed from the index.
 - **Refused templates:** `javascript:`, `data:` and `vbscript:` templates, and templates without a scheme, make no link, and the preview says why.
 - **Without JavaScript:** the editor button stays hidden.
 
+## Global Display & accessibility preferences
+
+Separate from the Code tab's *Reading settings*, the global **Display &
+accessibility** modal (`app/views/woods_map/shared/_display.html.erb`,
+`display_controller.js`) persists preferences per browser under
+`localStorage["woods_map.display"]` so saving one never overwrites the other.
+A pre-paint script in the layout applies the attributes on `.wm` before first
+render to avoid any theme flash. Shortcuts: `,` opens the dialog, `Shift+,`
+resets to defaults.
+
+| Setting | Values | Root attribute |
+| --- | --- | --- |
+| Theme | Coop at Night (`dark`, default), Night Violet (`violet`), High contrast (AAA) (`hc`), Daylight (`light`), Match system (`system`) | `data-theme` |
+| Colour-vision safe colours | off (default) / on | `data-cvd="on"` |
+| Always underline links | off (default) / on | `data-underline="on"` |
+| Text size | 100% (`md`, default), 112% (`lg`), 125% (`xl`) | `data-text` |
+| Reading comfort spacing | off (default) / on | `data-reading="on"` |
+| Motion | Match system (`system`, default), Reduce (`reduce`), Full (`full`) | `data-motion` |
+
 ## Validation
 
 - **Specs:** `bin/rake spec` with `WOODS_MAP_BROWSER` and `WOODS_MAP_RENDER_SPEC=1`: 396 examples, 0 failures, 6 pending. RuboCop: no offenses.

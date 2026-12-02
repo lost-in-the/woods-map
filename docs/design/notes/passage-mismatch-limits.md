@@ -3,11 +3,20 @@
 Scope: B-18 (the permitted-param and partial-local flags); advances #3. The
 unassigned-ivar flag and the W-8 filter matrix are separate work.
 
-B8-Passage designs only the unassigned-ivar flag. The two other B-18 flags
-follow it: a ⚑ note in the responds stage, a row in the Flags tile and an
-entry in the rail's *flags* group, each advisory and labelled with the facts
-it rests on. Woods publishes those facts from woods#806 on; an index made
-before it keeps the named limits below, and the map never derives the facts.
+B8-Passage designs only the unassigned-ivar flag. On the **Request flow** tab
+(`/passage`), all action warnings render in a unified alert list beneath the
+stages with distinct severity chips:
+
+- `Mismatch` (`:failed` chip) — permitted param with no matching writer on the model;
+- `Unset @variable` (`:warn` chip) — template mentions an unassigned `@variable`;
+- `Unused local` (`:warn` chip) — passed partial local never read by name;
+- `Flow error` (`:unknown` chip) — precomputed flow assembly failure for the action.
+
+On mobile (`< 640px`), Request flow stages render as full-width tinted
+horizontal bars (without broken vertical dot-rail ticks) and `.psg-mismatch`
+wraps onto its own line cleanly without a dangling separator. Woods publishes
+these facts from woods#806 on; an index made before it keeps the named limits
+below, and the map never derives the facts.
 
 ## Permitted param with no matching attribute
 

@@ -70,11 +70,12 @@ The fix is then syntax that both Pele and Mermaid accept, or a GitHub variant
 for the copy, `.mmd` and `.md` while the page keeps Pele's text. Update this
 table either way.
 
-## ⎘ copy for PR comment
+## ⎘ Copy PR comment
 
-Every diagram panel offers it beside `⎘ copy Mermaid` and `⤓ .mmd`
-(`components/mermaid_tools`). The Share menu lists it in each diagram's row as
-`⎘ for PR comment`. It copies:
+Every diagram panel groups `⎘ copy Mermaid`, `⤓ .mmd`, and
+`⎘ Copy PR comment` inside its `Export ▾` disclosure menu
+(`components/mermaid_tools`, `.dia-export` / `.dia-export-menu`). The Share
+menu lists it in each diagram's row as `⎘ for PR comment`. It copies:
 
 ````markdown
 ```mermaid

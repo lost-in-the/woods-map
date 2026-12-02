@@ -27,24 +27,49 @@ engine loads:
 # config/initializers/woods_map.rb
 WoodsMap.configure do |config|
   config.index_dir = Rails.root.join("tmp/woods")   # where woods:extract publishes
-  config.token = ENV["WOODS_MAP_TOKEN"]             # required beyond loopback
+  # Pick one or more remote access policies (loopback-only if none are set):
   config.authorize = ->(request) { request.env["warden"]&.user&.admin? }
+  # config.basic_auth = ENV["WOODS_MAP_BASIC_AUTH"]         # "user:password", { username:, password: }, or ["user", "pass"]
+  # config.allowed_cidrs = ENV["WOODS_MAP_ALLOWED_CIDRS"]   # e.g. "100.64.0.0/10" (paired with allowed_origins)
+  # config.allowed_origins = ["https://map.example.com"]    # or WOODS_MAP_ALLOWED_ORIGINS
+  # config.token = ENV["WOODS_MAP_TOKEN"]                   # bearer header + signed cookie
+  # config.session_ttl = 14.days                            # token cookie lifetime (default 14 days; nil = browser session)
 end
 ```
 
-- Without a token the map serves loopback requests only and logs one warning
-  at boot; any other address gets a 403 page that carries no index data.
-- With a token, open `/woods?token=…` once (or paste it into the form at
-  `/woods/session/new`): it becomes a signed, `HttpOnly`, `SameSite=Strict`
-  cookie holding a digest of the token. API clients send
+- **Fail-closed beyond loopback:** without any remote access policy configured
+  (`config.authorize`, `WOODS_MAP_BASIC_AUTH`, `WOODS_MAP_ALLOWED_CIDRS`, or
+  `WOODS_MAP_TOKEN`), the map serves loopback requests with a loopback `Host`
+  only and logs one warning at boot; any other request gets a 403 page that
+  carries no index data.
+- **Host app authorization (`config.authorize`):** runs before any credential
+  check and can refuse with 403 on its own. When `token`, `basic_auth`, and
+  `require_token` are unset, a truthy result admits non-loopback requests
+  directly; when combined with `token` or `basic_auth`, both must pass.
+- **HTTP Basic (`config.basic_auth` / `WOODS_MAP_BASIC_AUTH`):** accepts
+  `"user:password"`, `{ username:, password: }`, or `["user", "pass"]`,
+  compared in constant time (`401` with `WWW-Authenticate: Basic`).
+- **Private networks (`config.allowed_cidrs` / `WOODS_MAP_ALLOWED_CIDRS`):**
+  allows trusted IP/CIDR ranges (such as Tailscale, WireGuard, or Docker
+  bridges) without a token when paired with a trusted `Host` in
+  `config.allowed_origins` / `WOODS_MAP_ALLOWED_ORIGINS`.
+- **Bearer token & persistent cookie (`config.token` / `WOODS_MAP_TOKEN`):**
+  open `/woods?token=…` once, or paste the token into `/woods/session/new`
+  (deep links return to their original path after sign-in). The token becomes a
+  signed, `HttpOnly`, `SameSite=Lax` cookie (`Secure` on HTTPS) holding its
+  SHA-256 digest and lasting `config.session_ttl` (14 days by default; set to
+  `nil` for a browser-session cookie). API clients send
   `Authorization: Bearer …`.
-- `config.authorize` runs before any token check and can refuse on its own.
-- `config.require_token = true` refuses loopback too.
+- `config.require_token = true` refuses unauthenticated loopback requests too
+  and requires a token even when `authorize`, `basic_auth`, or `allowed_cidrs`
+  is set.
 - Every engine response carries a strict Content-Security-Policy; search,
-  the palette, graph JSON and impact are rate limited per client; writes must
-  come from the map's own origin. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
-  for tokens, `config.authorize` with Devise or an SSO header, reverse
-  proxies, the host-policy interaction and streaming, and
+  the palette, graph JSON, impact, and `.mmd`/`.md` exports are rate limited
+  per client; writes must come from the map's own origin (or an entry in
+  `config.allowed_origins` / `WOODS_MAP_ALLOWED_ORIGINS`). See
+  [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for remote auth methods,
+  `config.authorize` with Devise or an SSO header, reverse proxies, the
+  host-policy interaction and streaming, and
   [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) for what the map exposes and
   how each threat is met.
 
@@ -87,36 +112,58 @@ events, so proxies must not buffer `/woods/guide/questions/*/stream`.
 
 ## Pages
 
-Press `?` or use the primary bar’s help button for contextual shortcuts.
-The dialog contains focus and restores the opener when dismissed. See the
-[keyboard help contract](docs/design/notes/keyboard-help.md).
+Press `?` or use the primary bar's help button for contextual shortcuts
+([keyboard help contract](docs/design/notes/keyboard-help.md)). Press `,` (or
+open *Display & accessibility*) to change theme (Coop at Night, Night Violet,
+High contrast AAA, Daylight, or Match system), colour-vision safe colours,
+link underlines, text size, reading comfort spacing, or motion (`Shift+,`
+resets to defaults).
 
-- `/woods`: the status page (generation, HEAD, freshness, extractors, host).
+- `/woods`: Home / Explore landing page (search, workflow cards, connected
+  hubs, unit-type chips, and generation/freshness/host status).
+- `/woods/units`: indexed units grouped and filterable by type; `/woods/files/*path`
+  shows indexed file ownership.
 - `/woods/search?q=…&in=name|code|path`: name, full-text and path search over
-  the pinned generation, with type filters; `/` on any page opens the palette.
-- `/woods/units/:type/*identifier`: a unit's Code tab, the file as written or
-  the effective class (schema header and inlined concerns folded in), with
-  marginalia, outline, peek (`p`) and references linked with their confidence.
+  the pinned generation, with type filters (the top bar preserves the active
+  mode and type filters when refining a query); `/` on any page opens the
+  palette.
+- `/woods/units/:type/*identifier`: a unit's Code tab (`File only` or `With
+  concerns` lens, marginalia, outline, callers, peek `p`, and references linked
+  with their confidence).
 - Jobs, mailers, templates, concerns, serializers and tables show
   [type-specific facts](docs/design/notes/published-type-facts.md) from
   published metadata, with missing values explicitly marked.
-- `…/schema`, `…/lifecycle?event=`, `…/graph`, `…/history`: the tabs a type
-  has (models: all four; tables: schema and graph; controllers, mailers and
-  jobs: lifecycle, graph and history; everything else: graph and history).
-- `…/passage?action_name=`: a controller or mailer action's passage, request
-  → filters → action → templates → response, with the filter matrix and the
-  callback ladder of the model it saves. Declared facts only: what the index
-  does not publish yet (W-7, W-8) is named, never guessed.
-
-- `/woods/graph/neighbourhood?centre=User&type=model`: bounded typed graph JSON
-  with generation provenance and truncation. See the [query and response
-  contract](docs/design/notes/neighbourhood-json.md).
-
+- `…/routes`, `…/schema`, `…/lifecycle?event=`, `…/graph`, `…/history`: the
+  tabs a type has (models: schema, lifecycle, graph and history; tables: schema
+  and graph; controllers: routes, request flow, lifecycle, graph and history;
+  mailers: request flow, lifecycle, graph and history; jobs: lifecycle, graph
+  and history; everything else: graph and history).
+- `…/passage?action_name=`: **Request flow** for a controller or mailer action
+  (`request → filters → action → templates → response`), with the filter matrix,
+  callback ladder, and severity-coded warnings (unset `@variable`, permitted-param
+  writer mismatches, unused partial locals, and flow errors). Declared facts
+  only: what the index does not publish is named, never guessed.
+- `/woods/landscape`: architectural overview leading with codebase structure
+  (**Components** with a quick unit-type browse bar, **Hotspots** with a 3×2
+  risk summary and side-by-side quadrant/ranked table, and **Domains**), with
+  runtime & boundary views (**Containers**, **Context**, and **Status**) as
+  secondary tabs.
+- `/woods/erd`: **Schema** explorer across `database_table` units chunked at
+  the ER budget, with cross-group links and schema findings.
+- `/woods/graph` and `/woods/graph/neighbourhood?centre=User&type=model`:
+  interactive Cytoscape butterfly explorer (with flow overlay, commit timeline,
+  and change-reach tint) and bounded typed graph JSON
+  ([query and response contract](docs/design/notes/neighbourhood-json.md)).
 - `/woods/impact?focus=User,PostsController&depth=2`: the blast radius of a
   planned change, with the risks, tests and unknowns one generation proves;
   `&lens=risks|flows|tests|unknown` picks the tab, `&show=no_tests|no_views`,
-  `&types=` and `&via=` filter. A range (`?from=&to=`) needs the report of
-  `woods:impact` (W-12).
+  `&types=` and `&via=` filter. A range (`?from=&to=`) compares retained
+  generations through `woods:impact` (W-12).
+- `/woods/history`: cross-unit commit timeline and co-change view.
+- `/woods/trail`: cross-process flow explorer leading with a risk-summary strip
+  and **Lanes**, followed by severity-coded **Warnings**, **Steps**, reading
+  walkthrough, and **Pinboard** (with browser-local notes and clipboard handoff
+  summary).
 
 Every read goes through one generation pinned for the request; the page says
 which (`gen N`) and whether the working tree has drifted from it.
@@ -124,10 +171,13 @@ which (`gen N`) and whether the working tree has drifted from it.
 ## Guidelines page
 
 `/woods/guidelines` renders the component boards of the design (tokens,
-tables, navigation, diagrams, chrome) from the engine's own partials, so the
-design and the engine cannot drift. Views compose pages from
-`app/views/woods_map/shared/` (the frame) and `app/views/woods_map/components/`
-and never hard-code a colour or a size: everything comes from the token sheet.
+tables, navigation, diagrams, chrome) and interactive theme/colour-vision
+previews from the engine's own partials, so the design and the engine cannot
+drift. Diagram legends follow the
+[Diagram Legend Standard](docs/design/LEGEND_STANDARD.md). Views compose pages
+from `app/views/woods_map/shared/` (the frame) and
+`app/views/woods_map/components/` and never hard-code a colour or a size:
+everything comes from the token sheet.
 
 ## Principles
 
@@ -137,7 +187,8 @@ and never hard-code a colour or a size: everything comes from the token sheet.
   The gemspec floors remain Ruby 3.0 and railties 6.0; those floors are not a
   claim that every supported combination has been tested.
 - No build step: every JavaScript library is vendored and served by the engine.
-- Read-only, loopback by default, bearer token plus origin guard elsewhere.
+- Read-only, loopback by default, fail-closed remote auth (`config.authorize`,
+  HTTP Basic, private CIDR, or bearer token) plus origin guard elsewhere.
 
 ## License
 

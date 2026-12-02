@@ -8,7 +8,7 @@ Scope: M7 ([woods-map#9](https://github.com/lost-in-the/woods-map/issues/9)), FR
 - **Enabled, but RubyLLM cannot load.** This covers Ruby below 3.2, or `ruby_llm` missing from the host bundle. The bar shows a disabled *Guide ▸* button with the reason in its title, plus one `banner mod` with the same reason, and nothing else.
   - RubyLLM is not a gemspec dependency. `WoodsMap::Guide.backend` requires it only when the guide is enabled, as `ImpactRange` loads `Woods::Impact::Report`.
   - Verified on Ruby 3.1.6: the notice reads "RubyLLM 2.1 needs Ruby 3.2 and this host runs 3.1.6; everything else works."
-- **The gate.** The guide sits behind the engine's own gate and adds its own check: it never answers a non-loopback request without the token (M8). Asking is rate limited like search and impact.
+- **The gate.** The guide sits behind the engine's own gate and checks `authenticated?` (`GuideSession#require_guide!`): it refuses non-loopback requests unless remote auth is configured (`config.authorize`, `WOODS_MAP_BASIC_AUTH`, `WOODS_MAP_ALLOWED_CIDRS` + `WOODS_MAP_ALLOWED_ORIGINS`, or `WOODS_MAP_TOKEN`). Asking is rate limited like search and impact.
 
 ## The panel
 

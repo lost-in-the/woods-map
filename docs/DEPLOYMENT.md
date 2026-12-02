@@ -179,11 +179,14 @@ built from `Host` and `X-Forwarded-Proto`.
   `Origin`. Without `Origin`, the `Referer`'s origin must match; without
   either, `Sec-Fetch-Site` must be `same-origin` or `none`. Anything else
   gets the 403 panel, with a valid token too.
-- **The token-less loopback mode** also requires a loopback `Host`.
+- **Credential-less loopback and `allowed_cidrs` modes** also require a trusted
+  `Host` (`localhost`, `127.0.0.1`, `::1`, or an entry in `allowed_origins`).
 
-`config.allowed_origins` widens both checks. Each entry is a serialized
+`config.allowed_origins` (or comma-/whitespace-separated
+`WOODS_MAP_ALLOWED_ORIGINS`) widens both checks. Each entry is a serialized
 origin, `scheme://host[:port]`, with no path. Use it when the map is served
-under a second name, or locally under a development domain:
+under a second name, on a private network (with `allowed_cidrs`), or locally
+under a development domain:
 
 ```ruby
 config.allowed_origins = ["https://map.staging.example.com", "http://myapp.test"]
@@ -191,7 +194,7 @@ config.allowed_origins = ["https://map.staging.example.com", "http://myapp.test"
 
 ## 5. Reverse proxy
 
-Terminate TLS at the proxy. The map speaks plain HTTP and sends the token
+Terminate TLS at the proxy. The map speaks plain HTTP and receives credentials
 over it.
 
 ```nginx
@@ -217,12 +220,13 @@ server {
 - **Set `X-Forwarded-For`.** A proxy on the same machine connects from
   `127.0.0.1`. Rails' `remote_ip` trusts loopback and private-network proxies
   and reads the client from `X-Forwarded-For`. Without the header, every
-  request looks loopback, and only the `Host` check and the token keep the map
-  closed. Proxies on other addresses must be listed in
+  request looks loopback, and only the `Host` check and your configured remote
+  auth keep the map closed. Proxies on other addresses must be listed in
   `config.action_dispatch.trusted_proxies`.
 - **Bind the app to loopback** (`-b 127.0.0.1`) when the proxy is the public
-  surface. Keep the token set, so the hop from the proxy to the app still
-  needs a credential.
+  surface. Keep remote auth configured (`WOODS_MAP_TOKEN`,
+  `WOODS_MAP_BASIC_AUTH`, or `config.authorize`), so the hop from the proxy to
+  the app still requires authorization.
 
 ### Links reviewers can open: `config.public_url`
 
@@ -251,10 +255,11 @@ end
 - **Refused at boot.** A value with credentials, a query or a fragment, or one
   that is not absolute, raises when the configuration is read. A shared link
   must never carry a secret.
-- **Links only.** It changes no check. The origin guard and the token-less
-  loopback mode still compare against the request and
-  `config.allowed_origins` (§4). If browsers reach the map under this name and
-  the proxy does not forward the `Host`, list it there too.
+- **Links only.** It changes no check. The origin guard and the credential-less
+  loopback / `allowed_cidrs` modes still compare against the request and
+  `config.allowed_origins` (`WOODS_MAP_ALLOWED_ORIGINS`, §4). If browsers reach
+  the map under this name and the proxy does not forward the `Host`, list it
+  there too.
 - **Tokens.** Links never carry one, with or without this setting (D-4).
 
 ## 6. Content-Security-Policy
@@ -308,8 +313,8 @@ has no effect while the engine sends its own header. Use the callable.
 
 ## 7. Rate limits
 
-Search with the palette, the graph JSON and the impact page each have a
-budget per client:
+Search with the palette, the graph JSON, the impact page, and the `.mmd`/`.md`
+diagram text exports each have a budget per client:
 
 ```ruby
 config.rate_limit = 120          # requests per client and group; nil or 0 turns it off
@@ -376,5 +381,5 @@ settings that matter between the browser and Puma:
 - [ ] `config.authorize` names who may read the source.
 - [ ] `config.allowed_origins` lists only names you serve the map under.
 - [ ] Behind a proxy or on a staging host, `config.public_url` (or `WOODS_MAP_PUBLIC_URL`) is the address reviewers open, so shared links and pull-request comments reach the map.
-- [ ] Opening `/woods` from outside without credentials shows the 403 panel; with the token it shows the status page.
+- [ ] Opening `/woods` from outside without remote auth configured shows the 403 panel; with your configured remote auth it prompts or admits and shows the status page.
 - [ ] `curl -sI https://…/woods` shows the engine's `Content-Security-Policy`, and the browser console shows no policy violations.
