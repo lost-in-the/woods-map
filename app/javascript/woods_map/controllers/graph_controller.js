@@ -175,7 +175,9 @@ export default class extends Controller {
       const d = node.data
       const meta = [d.type_label || d.type, d.hub ? "widely used" : null, d.cycle ? "cycle" : null].filter(Boolean).join(" · ")
       const boundary = hidden.get(d.id)
-      const more = boundary ? `  +${boundary.hidden_nodes} hidden` : ""
+      const more = boundary && boundary.hidden_nodes > 0
+        ? `  +${boundary.hidden_nodes} hidden`
+        : (boundary && boundary.hidden_edges > 0 ? `  +${boundary.hidden_edges} edges` : "")
       const name = d.label.length > 44 ? `${d.label.slice(0, 43)}…` : d.label
       const width = Math.ceil(Math.max(this.measure(name, font), this.measure(meta + more, font))) + 26
       const weight = maxRank > 0 && typeof d.pagerank === "number" ? Math.sqrt(d.pagerank / maxRank) : 0

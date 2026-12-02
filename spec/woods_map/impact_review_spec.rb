@@ -31,6 +31,14 @@ RSpec.describe WoodsMap::ImpactReview do
     expect(rule.result).to include('incomplete')
   end
 
+  it 'orders blocking findings ahead of note findings' do
+    v = review(%w[MailingListMailer User], depth: 1)
+    severities = v.findings.map(&:severity)
+    expect(severities).to include('blocking', 'note')
+    expect(severities.index('blocking')).to be < severities.index('note')
+    expect(severities).to eq(severities.sort_by { |s| s == 'blocking' ? 0 : 1 })
+  end
+
   it 'lists the gaps where no test reaches the focus or a direct dependent' do
     v = review('User')
     expect(v.tests).to eq([])

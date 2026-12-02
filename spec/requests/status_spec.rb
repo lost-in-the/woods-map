@@ -23,6 +23,13 @@ RSpec.describe 'Status page', type: :request do
     expect(response.body).to include('rel="preload" as="font"')
   end
 
+  it 'links Browse by type pills with singular type parameters that filter /woods/units' do
+    get '/woods'
+    hrefs = html_response_document.css('.home-types a.home-type-link').pluck('href')
+    expect(hrefs).to include('/woods/units?type=model')
+    expect(hrefs).not_to include('/woods/units?type=models')
+  end
+
   it 'explains a missing index with the first-run empty state instead of failing' do
     WoodsMap.configuration.index_dir = '/nonexistent/woods'
     get '/woods'

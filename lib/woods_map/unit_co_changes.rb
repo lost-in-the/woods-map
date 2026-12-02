@@ -41,7 +41,9 @@ module WoodsMap
     def counts
       result = Hash.new(0)
       @table.co_changes(*@paths).each do |row|
-        @repository.file_owners(row['path']).each do |owner|
+        owners = @repository.file_owners(row['path'])
+        primary = owners.reject { |o| Palette::SECONDARY_TYPES.include?(o['type']) }
+        (primary.any? ? primary : owners).each do |owner|
           key = [owner['identifier'], owner['type']]
           result[key] = [result[key], row['commits']].max unless key == @own
         end

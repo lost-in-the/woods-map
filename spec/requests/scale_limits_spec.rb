@@ -33,6 +33,13 @@ RSpec.describe 'Scale limits', type: :request do
       expect(html_response_document.at_css('nav.pager a[rel=prev]')['href']).to eq('/woods/units?page=1&type=model')
     end
 
+    it 'resolves plural type parameters to their canonical singular type' do
+      get '/woods/units', params: { type: 'models' }
+      document = html_response_document
+      expect(document.css('main tbody[id^=type-]').size).to eq(1)
+      expect(document.at_css('tbody#type-model')).not_to be_nil
+    end
+
     it 'shows the overview for a type the generation does not hold' do
       get '/woods/units', params: { type: 'nonexistent' }
       expect(response).to have_http_status(:ok)

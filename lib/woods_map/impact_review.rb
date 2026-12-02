@@ -62,9 +62,10 @@ module WoodsMap
       @ivar_rule = UnassignedIvarRule.outcome(repository, radius)
     end
 
-    # @return [Array<Finding>] the findings of the rules that ran
+    # @return [Array<Finding>] the findings of the rules that ran, blocking first
     def findings
-      @findings ||= @ivar_rule.findings + hub_findings + bridge_findings + cycle_findings + job_findings
+      @findings ||= (hub_findings + bridge_findings + @ivar_rule.findings + cycle_findings + job_findings)
+                    .sort_by { |f| f.severity == 'blocking' ? 0 : 1 }
     end
 
     # @return [Array<Rule>] every rule with its result, or what it needs to run

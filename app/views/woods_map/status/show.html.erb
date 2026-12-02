@@ -1,5 +1,5 @@
 <% content_for :title, "Woods Map · gen #{@status['generation']}" %>
-<% type_counts = @status['counts'].select { |_, n| n.to_i.positive? }.sort_by { |_, n| -n.to_i } %>
+<% type_counts = @type_counts || @status['counts'].select { |_, n| n.to_i.positive? }.sort_by { |_, n| -n.to_i } %>
 <% content_for :hero_search, '1' %>
 <% content_for :layout_mode, 'reading' %>
 <% gens = Array(@status['generations']) %>

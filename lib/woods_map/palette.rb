@@ -7,6 +7,11 @@ module WoodsMap
   class Palette
     GROUPS = %w[units routes tables files].freeze
     PER_GROUP = 5
+    # Overlay types that duplicate a file's primary code unit under the file path.
+    OVERLAY_TYPES = %w[caching].freeze
+    # Secondary bookkeeping/test/overlay types ranked after runtime application
+    # code in unfiltered search and palette results.
+    SECONDARY_TYPES = %w[caching test_mapping test_support factory doc migration].freeze
 
     # @param repository [WoodsMap::Repository]
     # @param query [String]
@@ -27,8 +32,8 @@ module WoodsMap
 
     private
 
-    def search(types)
-      result = @repository.search(Regexp.escape(@query), fields: %w[identifier], types: types, limit: 40)
+    def search(types, limit: 40)
+      result = @repository.search(Regexp.escape(@query), fields: %w[identifier], types: types, limit: limit)
       @complete = false if result['partial'] || result['complete'] == false
       Array(result['results'])
     rescue ArgumentError
@@ -36,11 +41,27 @@ module WoodsMap
     end
 
     def units_group
-      results = search(nil).reject { |r| %w[route database_table].include?(r['type']) }
+      results = rank_unit_results(search(nil, limit: 150).reject { |r| %w[route database_table].include?(r['type']) })
       group('units', results.map do |r|
         { 'label' => r['identifier'], 'type' => r['type'],
           'detail' => [r['type'].to_s.tr('_', ' '), r['file_path']].compact.join(', ') }
       end)
+    end
+
+    def rank_unit_results(results)
+      primary_paths = results.reject { |r| overlay?(r) }.filter_map { |r| r['file_path'] }.to_set
+      deduped = results.reject { |r| overlay?(r) && primary_paths.include?(r['file_path'] || r['identifier']) }
+      deduped.sort_by do |r|
+        [secondary?(r) ? 1 : 0, NameRank.call(r['identifier'], @query), r['identifier'], r['type']]
+      end
+    end
+
+    def overlay?(result)
+      OVERLAY_TYPES.include?(result['type'])
+    end
+
+    def secondary?(result)
+      SECONDARY_TYPES.include?(result['type'])
     end
 
     def routes_group

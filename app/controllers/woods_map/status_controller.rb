@@ -13,11 +13,16 @@ module WoodsMap
         @freshness = repository.freshness
         @retention = repository.retention
         @hubs = top_hubs(repository)
+        @type_counts = type_counts_for(repository)
         @files_sheet = true
       end
     end
 
     private
+
+    def type_counts_for(repository)
+      repository.unit_listing.transform_values(&:size).select { |_, n| n.positive? }.sort_by { |_, n| -n }
+    end
 
     def top_hubs(repository)
       all = Array(repository.graph_analysis['hubs']).filter_map do |hub|

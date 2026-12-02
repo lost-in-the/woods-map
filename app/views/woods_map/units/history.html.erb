@@ -73,7 +73,7 @@
       <% end %>
       <% if shown.any? %>
         <% own = [@page.identifier, @page.type] %>
-        <% columns = [{ label: 'when', width: '64px', cell_class: 'nw' }, { label: 'sha', width: '84px', cell_class: 'nw mut' }, { label: 'author', width: '150px' }, { label: 'message', cell_class: 'id' }] %>
+        <% columns = [{ label: 'when', width: '88px', cell_class: 'nw' }, { label: 'sha', width: '96px', cell_class: 'nw mut' }, { label: 'author', width: '150px' }, { label: 'message', cell_class: 'id' }] %>
         <% columns += [{ label: 'files, units', width: '170px', cell_class: 'nw' }, { label: 'gen', width: (since_generation ? '84px' : '60px'), cell_class: 'num nw', abbr: 'generation that first carried the commit' }] if h.table? %>
         <% moved = h.table? && h.facets.available? %>
         <% columns += [{ label: 'facets moved', width: '170px', abbr: 'what Woods recorded moving in this unit at the generation that first carried the commit' }] if moved %>

@@ -11,6 +11,13 @@
     <h1 class="t1"><%= @units_index.type ? "#{@units_index.type.tr('_', ' ').capitalize} units" : 'Units' %></h1>
     <p class="facts-line"><%= facts %></p>
   </div>
+  <form class="units-search" action="<%= woods_map.search_path %>" method="get" role="search">
+    <% if @units_index.type %><input type="hidden" name="types[]" value="<%= @units_index.type %>"><% end %>
+    <input type="hidden" name="in" value="name">
+    <label class="sr-only" for="units-search-q">Search <%= @units_index.type ? "#{@units_index.type.tr('_', ' ')} units" : 'units' %></label>
+    <input id="units-search-q" type="search" name="q" placeholder="Filter <%= @units_index.type ? type_label(@units_index.type, count: 2) : 'units' %> by name…" autocomplete="off">
+    <button class="btn" type="submit">Find</button>
+  </form>
 </header>
 <nav class="type-pills hscroll" aria-label="Filter by unit type">
   <%= link_to(woods_map.units_path, class: 'pill', 'aria-current': (@units_index.type ? nil : 'page')) do %>All <span class="cnt"><%= total %></span><% end %>

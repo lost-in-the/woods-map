@@ -22,7 +22,7 @@ function cssomSvg(svg) {
 // Pele is loaded on the first panel that needs it, so pages without a
 // diagram never fetch it. Colours and fonts come from the --pele-* tokens.
 export default class extends Controller {
-  static targets = ["source", "canvas", "toggle", "scroller", "message"]
+  static targets = ["source", "canvas", "toggle", "fit", "scroller", "message"]
   static values = { label: String }
 
   async connect() {
@@ -56,6 +56,7 @@ export default class extends Controller {
 
       this.label()
       this.show(true)
+      this.configureFit()
     } catch (error) {
       this.fail(error)
     }
@@ -68,6 +69,41 @@ export default class extends Controller {
 
   toggle() {
     this.show(this.sourceTarget.hidden === false)
+  }
+
+  toggleFit() {
+    this.applyFit(!this.element.classList.contains("is-fit"))
+  }
+
+  // Ensure the SVG scales cleanly when fitted, and default to Fit when a
+  // diagram overflows moderately (up to 2.4x container width — e.g. Hotspots
+  // charts on 390px phones and medium diagrams on desktop) while offering a
+  // one-tap Fit/Full size switch on any overflowing diagram.
+  configureFit() {
+    const svg = this.canvasTarget.querySelector("svg")
+    if (!svg) return
+    const widthAttr = parseFloat(svg.getAttribute("width")) || svg.getBoundingClientRect().width
+    const heightAttr = parseFloat(svg.getAttribute("height")) || svg.getBoundingClientRect().height
+    if (!svg.getAttribute("viewBox") && widthAttr > 0 && heightAttr > 0) {
+      svg.setAttribute("viewBox", `0 0 ${widthAttr} ${heightAttr}`)
+    }
+    this.naturalWidth = widthAttr
+    const style = getComputedStyle(this.scrollerTarget)
+    const padX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0)
+    const containerWidth = Math.max(160, (this.scrollerTarget.clientWidth || 360) - padX)
+    const overflows = widthAttr > containerWidth + 8
+    if (this.hasFitTarget) this.fitTarget.hidden = !overflows
+    if (!overflows) return
+    this.applyFit(widthAttr <= containerWidth * 2.4)
+  }
+
+  applyFit(fitted) {
+    this.element.classList.toggle("is-fit", fitted)
+    if (this.hasFitTarget) {
+      this.fitTarget.setAttribute("aria-pressed", String(fitted))
+      this.fitTarget.textContent = fitted ? "Full size" : "Fit width"
+    }
+    this.scrollerTarget.dispatchEvent(new Event("scroll"))
   }
 
   // Name the drawing for assistive technology; the text beside it carries the detail.
@@ -83,6 +119,11 @@ export default class extends Controller {
     if (this.hasToggleTarget) {
       this.toggleTarget.hidden = false
       this.toggleTarget.setAttribute("aria-pressed", String(!drawn))
+    }
+    if (this.hasFitTarget && !drawn) this.fitTarget.hidden = true
+    if (this.hasFitTarget && drawn && this.naturalWidth) {
+      const containerWidth = this.scrollerTarget.clientWidth || 360
+      this.fitTarget.hidden = !(this.naturalWidth > containerWidth + 8)
     }
     // The cliff watches the scroller; the swap changes its width.
     this.scrollerTarget.dispatchEvent(new Event("scroll"))

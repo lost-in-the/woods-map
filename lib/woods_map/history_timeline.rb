@@ -109,10 +109,17 @@ module WoodsMap
 
       counts = Hash.new(0)
       @table.paths.each do |path, shas|
-        @repository.file_owners(path).each { |owner| counts[[owner['type'], owner['identifier']]] += shas.size }
+        owners = primary_file_owners(path)
+        owners.each { |owner| counts[[owner['type'], owner['identifier']]] += shas.size }
       end
       counts.sort_by { |(type, identifier), count| [-count, type.to_s, identifier.to_s] }.first(16)
             .map { |(type, identifier), count| { 'type' => type, 'identifier' => identifier, 'commits' => count } }
+    end
+
+    def primary_file_owners(path)
+      owners = @repository.file_owners(path)
+      primary = owners.reject { |o| Palette::SECONDARY_TYPES.include?(o['type']) }
+      primary.any? ? primary : owners
     end
 
     # @return [String] the timeline's Mermaid text

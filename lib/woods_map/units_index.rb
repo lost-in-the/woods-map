@@ -6,7 +6,7 @@ module WoodsMap
   # `?type=` lists one type a page at a time, so no page carries every unit.
   class UnitsIndex
     # Rows each type shows on the overview; the type's own page lists the rest.
-    PER_TYPE = 100
+    PER_TYPE = 15
     # Rows on one page of a type's own listing.
     PER_PAGE = 500
 
@@ -23,7 +23,7 @@ module WoodsMap
     def initialize(listing, type: nil, page: nil)
       @listing = listing
       @type_counts = listing.transform_values(&:size)
-      @type = type if type.is_a?(String) && listing.key?(type)
+      @type = resolve_type(listing, type)
       @list = ListPage.new(listing[@type], page, per: PER_PAGE) if @type
     end
 
@@ -37,6 +37,15 @@ module WoodsMap
       return { @type => @list.items } if @type
 
       @listing.transform_values { |units| units.first(PER_TYPE) }
+    end
+
+    private
+
+    def resolve_type(listing, requested)
+      return nil unless requested.is_a?(String) && !requested.empty?
+      return requested if listing.key?(requested)
+
+      listing.keys.find { |key| key.pluralize == requested }
     end
   end
 end

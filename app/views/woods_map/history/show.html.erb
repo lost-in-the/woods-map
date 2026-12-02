@@ -65,7 +65,7 @@
                          latest ? link_to(short_sha(latest.sha), "#c-#{latest.sha[0, 12]}") : empty_value, latest ? date_abbr(latest.date) : empty_value, latest ? author_link.call(latest.author) : empty_value] } %>
           <% end %>
           <%= render 'woods_map/components/table', label: 'Changed together', min_width: '640px', rows: pair_rows,
-                     columns: [{ label: 'pair', cell_class: 'id' }, { label: 'commits', width: '90px', cell_class: 'num' }, { label: 'latest', width: '90px', cell_class: 'nw' }, { label: 'when', width: '64px', cell_class: 'nw' }, { label: 'by', width: '160px' }] %>
+                     columns: [{ label: 'pair', cell_class: 'id' }, { label: 'commits', width: '90px', cell_class: 'num' }, { label: 'latest', width: '96px', cell_class: 'nw' }, { label: 'when', width: '88px', cell_class: 'nw' }, { label: 'by', width: '160px' }] %>
         <% else %>
           <%= render 'woods_map/components/empty_state', title: 'No commit touched two of these units', text: "In #{t.days} days every commit touched at most one of the selected units." %>
         <% end %>
@@ -74,7 +74,7 @@
       <section class="sec" aria-labelledby="tl-commits" data-controller="rows">
         <header><h2 class="t2" id="tl-commits">Commits <%= count_tag(events.size) %><%= info_tip('Newest first; open a row for its description and files. Every unit a commit touched links to its page.') %></h2><button class="tool goto" type="button" data-action="rows#expandAll" data-needs-js>expand all</button></header>
         <%= render 'woods_map/components/table', label: 'Commits', min_width: '760px', grouped: true,
-                   columns: [{ label: 'when', width: '64px', cell_class: 'nw' }, { label: 'sha', width: '84px', cell_class: 'nw mut' }, { label: 'author', width: '150px' }, { label: 'message', cell_class: 'id' }, { label: 'units', width: '240px' }],
+                   columns: [{ label: 'when', width: '88px', cell_class: 'nw' }, { label: 'sha', width: '96px', cell_class: 'nw mut' }, { label: 'author', width: '150px' }, { label: 'message', cell_class: 'id' }, { label: 'units', width: '240px' }],
                    caption: (since_generation ? "#{events.count { |e| since_commit?(ledger.generation_for(e.sha)) }} arrived after gen #{since_generation}, marked M" : nil),
                    rows: events.map { |e| { classes: (since_commit?(ledger.generation_for(e.sha)) ? 'chg' : nil), cells: [safe_join([date_abbr(e.date), (since_commit?(ledger.generation_for(e.sha)) ? safe_join([' ', chip(:modified, "carried after gen #{since_generation}"), tag.span(" arrived after gen #{since_generation}", class: 'sr-only')]) : nil)].compact), tag.span(short_sha(e.sha), title: e.sha, id: "c-#{e.sha[0, 12]}"), author_link.call(e.author), e.message, safe_join(e.lanes.map { |i| unit_link(t.lanes[i].identifier, t.lanes[i].type) }, ', ')], detail: render('woods_map/components/detail', rows: [(e.description.present? ? ['description', tag.span(e.description, class: 'desc')] : nil), ['all units', safe_join(e.units.first(20).map { |id, type| unit_link(id, type) }, ', ')]].compact) } } %>
       </section>

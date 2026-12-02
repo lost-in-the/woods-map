@@ -18,10 +18,10 @@ RSpec.describe WoodsMap::Palette do
   # Exercise the real Map repository; only vary the Woods search boundary.
   # @param route_results [Array<Hash>] published search rows for the route filter
   # @return [Hash] palette items grouped by their published family
-  def groups(route_results)
+  def groups(route_results, all_results: [route, route_file, model])
     allow_any_instance_of(Woods::MCP::IndexReader).to receive(:search) do |_reader, _query, types:, **| # rubocop:disable RSpec/AnyInstance
       rows = case types
-             when nil then [route, route_file, model]
+             when nil then all_results
              when %w[route] then route_results
              else []
              end
@@ -60,5 +60,14 @@ RSpec.describe WoodsMap::Palette do
 
   it 'leaves out a result whose type is unknown and drops an empty routes group' do
     expect(groups([route_file, route.except('type')])).not_to have_key('routes')
+  end
+
+  it 'deduplicates caching overlay units that share a file with a primary code unit and ranks primary units first' do
+    caching_dup = { 'identifier' => 'app/controllers/users_controller.rb', 'type' => 'caching' }
+    caching_only = { 'identifier' => 'app/lib/cached_helper.rb', 'type' => 'caching' }
+    controller = { 'identifier' => 'UsersController', 'type' => 'controller' }
+    items = groups([], all_results: [caching_dup, caching_only, controller])['units']
+    expect(items.map { |i| [i['type'], i['label']] }).to eq([%w[controller UsersController],
+                                                             ['caching', 'app/lib/cached_helper.rb']])
   end
 end

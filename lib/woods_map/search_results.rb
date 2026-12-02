@@ -125,9 +125,15 @@ module WoodsMap
       rows = ([main] + name_side_searches).flat_map { |result| Array(result['results']) }
       rows = rows.uniq { |r| [r['identifier'], r['type']] }
       rows = rows.select { |r| @types.include?(r['type']) } if @types
-      ranked = rows.sort_by { |r| [NameRank.call(r['identifier'], @query), r['identifier'], r['type']] }
+      ranked = rank_name_rows(rows)
       main.merge('results' => ranked.first(LIMIT), **name_completeness(main, ranked.size))
     end
+
+    def rank_name_rows(rows)
+      rows.sort_by { |r| [secondary_penalty(r), NameRank.call(r['identifier'], @query), r['identifier'], r['type']] }
+    end
+
+    def secondary_penalty(row) = @types.nil? && Palette::SECONDARY_TYPES.include?(row['type']) ? 1 : 0
 
     # The literal prefix and +::+ short-name searches, and tables and routes
     # when no type filter narrows the page.
@@ -163,10 +169,21 @@ module WoodsMap
 
     def code_hits
       pattern = Regexp.new(Regexp.escape(@query), Regexp::IGNORECASE)
-      Array(raw['results']).filter_map do |r|
+      rows = deduplicate_secondary_code_rows(Array(raw['results']))
+      rows.filter_map do |r|
         unit = @repository.unit(r['identifier'], type: r['type'])
         matches = unit ? CompositeSource.new(unit).file_lines.select { |line| line.text.match?(pattern) } : []
         code_hit(r, unit, matches) if matches.any?
+      end
+    end
+
+    def deduplicate_secondary_code_rows(rows)
+      return rows if @types
+
+      primary_paths = rows.reject { |r| Palette::OVERLAY_TYPES.include?(r['type']) }
+                          .filter_map { |r| r['file_path'] }.to_set
+      rows.reject do |r|
+        Palette::OVERLAY_TYPES.include?(r['type']) && primary_paths.include?(r['file_path'] || r['identifier'])
       end
     end
 
