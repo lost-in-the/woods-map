@@ -1868,3 +1868,44 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     .wm .ws-dock .btn,.wm .ws-dock .seg a,.wm .view-toolbar .seg a,.wm .hub-list .hub-links a{min-height:44px}
   }
 }
+
+/* ── Sidebar full-row clicks, inter-section dividers, and mobile Request flow polish ── */
+/* Full-row clickable sidebar items: clicking anywhere inside the hovered row triggers its link; non-link rows stay calm. */
+.wm .rail ol li{position:relative}
+.wm .rail ol li:has(a){cursor:pointer}
+.wm .rail ol li a::after{content:"";position:absolute;inset:0}
+.wm .rail ol li:has(a:focus-visible){outline:var(--focus-w) solid var(--select);outline-offset:-2px}
+.wm .rail ol li a:focus-visible{outline:0}
+.wm .rail ol li:not(:has(a)):hover{background:transparent;outline:0}
+
+/* Thin dividers between content sections (replacing redundant bottom rules under section headings) for clearer grouping and tighter rhythm. */
+.wm .main .sec > header{padding-bottom:0;border-bottom:0;margin-bottom:var(--s3)}
+.wm .main .sec + .sec{margin-top:var(--s4);padding-top:var(--s4);border-top:1px solid var(--rule)}
+
+/* Scope Export dropdown summary globally (fixes double-arrow ▶ Export ▾ on Request flow section header). */
+.wm .dia-export{position:relative;display:inline-flex}
+.wm .dia-export > summary{list-style:none;text-decoration:none;cursor:pointer}
+.wm .dia-export > summary::-webkit-details-marker{display:none}
+.wm .dia-export[open] > summary{border-color:var(--select);background:var(--select-tint);color:var(--bright)}
+.wm .dia-export-menu{position:absolute;top:calc(100% + 4px);right:0;z-index:6;display:flex;flex-direction:column;gap:4px;min-width:170px;padding:6px;border:1px solid var(--rule2);border-radius:var(--r-ctl);background:var(--raised);box-shadow:var(--shadow-pop)}
+.wm .dia-export-menu .tool{justify-content:flex-start;width:100%;height:28px;padding:0 var(--s3);border-color:transparent;background:transparent;text-decoration:none}
+.wm .dia-export-menu .tool:hover{border-color:var(--rule);background:var(--hover)}
+.wm .dia-export-menu .lyr{padding:2px var(--s2);white-space:normal}
+
+/* Quieter disclosure buttons (Share ▾, Details ▾) so navigation actions stay distinct from dropdown menus. */
+.wm .ws-pop > summary.btn,.wm .share > summary.btn{background:transparent;border-color:color-mix(in srgb,var(--rule2) 65%,transparent);color:var(--mut)}
+.wm .ws-pop > summary.btn:hover,.wm .share > summary.btn:hover{border-color:var(--rule2);color:var(--bright);background:var(--hover)}
+.wm .ws-pop[open] > summary.btn,.wm .share[open] > summary.btn{background:var(--raised);border-color:var(--select);color:var(--bright)}
+
+/* Mobile (< 640px) Request flow polish: tinted horizontal stage bars, no broken vertical ticks, compact single-line heading. */
+@container wm (max-width:639px){
+  .wm .view-toolbar{margin:var(--s2) var(--s4) 0}
+  .wm .psg-sec > header .t2 .n{display:none}
+  .wm .psg .stage{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:var(--s2);background:var(--panel);padding:var(--s2) var(--s3);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+  .wm .psg .stage:first-child{border-top:0;border-top-left-radius:var(--r-ctl);border-top-right-radius:var(--r-ctl)}
+  .wm .psg .stage::before,.wm .psg .stage::after{display:none}
+  .wm .psg .stage b{font-size:var(--fs-11)}
+  .wm .psg .rows{border-bottom:0}
+  .wm .psg-mismatch{display:block;margin-top:4px}
+  .wm .psg-mismatch-sep{display:none}
+}

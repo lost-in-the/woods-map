@@ -72,7 +72,7 @@
       ].compact %>
   <div class="main">
     <div class="view-toolbar"><%= pickers %></div>
-    <section class="sec" aria-labelledby="ps">
+    <section class="sec psg-sec" aria-labelledby="ps">
       <header><h2 class="t2" id="ps">Request flow, <%= p.action %> <span class="n">request → filters → action → templates → response</span><%= info_tip(resolved ? 'Every row links to its line. Filters are the resolved chain for this action, inherited and concern-supplied ones included; an if/unless condition is shown, not evaluated. Available per-action facts supply assigns, params and renders.' : 'Every row links to its line. Filters are those whose declared only/except names this action; this generation has no resolved chain. Available per-action facts supply assigns, params and renders.') %></h2><span class="goto tools"><%= render 'woods_map/components/mermaid_tools', text: p.mermaid, name: "#{@page.identifier} #{p.action} passage", url: woods_map.unit_passage_mmd_path(type: @page.type, identifier: @page.identifier, action_name: p.action), key: 'y' %></span></header>
       <%# Provenance sits on each row label's title and once in "About this data" below (Rule 10). %>
       <% src = ->(label, source) { tag.span(label, title: "Source: #{source}") } %>
@@ -86,8 +86,8 @@
             <% if pa.model %>
               <% groups = pa.matched_by_fact.map { |via, names| safe_join(["#{via}: ", ivs.call(names)]) } %>
               <% groups << safe_join(['unverified: ', ivs.call(pa.unverified.map(&:name))]) if pa.unverified.any? %>
-              <% groups << safe_join(['no attribute: ', safe_join(pa.mismatches.map { |k| tag.span(k.name, class: used.include?(pa.method_name) ? 'iv bad' : 'iv') }, ', ')]) if pa.mismatches.any? %>
-              <div><%= src.call('attributes', pa.writers_published? ? 'model attribute writers' : 'model metadata') %><span><%= safe_join(groups, ' · ') %></span></div>
+              <% mismatch = tag.span(safe_join(['no attribute: ', safe_join(pa.mismatches.map { |k| tag.span(k.name, class: used.include?(pa.method_name) ? 'iv bad' : 'iv') }, ', ')]), class: 'psg-mismatch') if pa.mismatches.any? %>
+              <div><%= src.call('attributes', pa.writers_published? ? 'model attribute writers' : 'model metadata') %><span><%= safe_join([safe_join(groups, ' · ').presence, (tag.span(' · ', class: 'psg-mismatch-sep') if groups.any? && mismatch), mismatch].compact) %></span></div>
             <% else %>
               <div><span>attributes</span><span>No <%= pa.model_name %> model is indexed. Woods did not check these keys.</span></div>
             <% end %>
