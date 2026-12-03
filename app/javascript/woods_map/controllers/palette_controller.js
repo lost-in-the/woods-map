@@ -172,24 +172,19 @@ export default class extends Controller {
       html += "</div>"
     }
     const q = (data.query || this.inputTarget.value.trim())
-    if (q) {
-      const allHref = `${this.element.action}?q=${encodeURIComponent(q)}`
-      const allIndex = this.hits.length
-      this.hits.push({ href: allHref })
-      html += `<div class="palette-all"><a class="hit" role="option" id="${this.optionId(allIndex)}" tabindex="-1" href="${this.escape(allHref)}" aria-selected="${allIndex === this.selected}" data-index="${allIndex}"><span>View all results for “${this.escape(q)}” →</span><span class="path">Enter</span></a></div>`
-    }
+    const allLink = q ? `<div class="palette-all"><a class="hit" href="${this.escape(`${this.element.action}?q=${encodeURIComponent(q)}`)}"><span>View all results for “${this.escape(q)}” →</span><span class="path">Enter</span></a></div>` : ""
     const coverage = `${data.complete ? "complete" : "partial"}${data.generation ? `, gen ${data.generation}` : ""}`
-    const status = data.message ? this.escape(data.message) : this.hits.length > 1 ? coverage : `no match for ${this.escape(data.query || "")}; ${coverage}`
-    this.renderPanel(html, status)
+    const status = data.message ? this.escape(data.message) : this.hits.length ? coverage : `no match for ${this.escape(data.query || "")}; ${coverage}`
+    this.renderPanel(html, status, allLink)
   }
 
   optionId(index) {
     return `${this.inputTarget.getAttribute("aria-controls")}-option-${index}`
   }
 
-  renderPanel(html, status) {
+  renderPanel(html, status, extra = "") {
     const id = this.escape(this.inputTarget.getAttribute("aria-controls"))
-    this.panelTarget.innerHTML = `<div id="${id}" role="listbox" aria-label="Search palette"${this.hits.length ? "" : " hidden"}>${html}</div><div class="foot"><span><span class="kbd">enter</span> search all</span><span><span class="kbd">↑</span> <span class="kbd">↓</span> pick</span><span><span class="kbd">esc</span> close</span><span class="right" role="status">${status}</span></div>`
+    this.panelTarget.innerHTML = `<div id="${id}" role="listbox" aria-label="Search palette"${this.hits.length ? "" : " hidden"}>${html}</div>${extra}<div class="foot"><span><span class="kbd">enter</span> search all</span><span><span class="kbd">↑</span> <span class="kbd">↓</span> pick</span><span><span class="kbd">esc</span> close</span><span class="right" role="status">${status}</span></div>`
     const expanded = !this.wrapTarget.hidden && this.hits.length > 0
     this.inputTarget.setAttribute("aria-expanded", String(expanded))
     if (expanded && this.selected >= 0) this.inputTarget.setAttribute("aria-activedescendant", this.optionId(this.selected))
