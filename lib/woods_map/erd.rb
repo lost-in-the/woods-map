@@ -72,7 +72,7 @@ module WoodsMap
     # @param models [Array<Hash>] model units, each with its index 'namespace'
     # @param unmodelled [Array<String>] graph_analysis.unmodelled_tables
     def initialize(tables:, models:, unmodelled: [])
-      @models = models.index_by { |m| m['identifier'] }
+      @models = models.reject { |m| m.dig('metadata', 'abstract_class') == true }.index_by { |m| m['identifier'] }
       @model_tables = @models.transform_values { |m| m.dig('metadata', 'table_name') }.compact
       @tables = tables.filter_map { |unit| table(unit) }.sort_by(&:name).index_by(&:name)
       resolved, @unresolved_unmodelled = resolve_analysis_names(unmodelled)

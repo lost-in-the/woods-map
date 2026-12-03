@@ -64,6 +64,14 @@
       <%= render 'woods_map/units/code_view', code: @code, page: @page, heat: @heat, concern_paths: @concern_paths %>
     <% end %>
     <%= render 'woods_map/units/disambiguation', ambiguities: @code.ambiguities %>
+    <% if @page.subclasses.any? %>
+      <section class="sec" id="unit-subclasses" aria-labelledby="unit-subclasses-h">
+        <header>
+          <h2 class="t2" id="unit-subclasses-h">Subclasses <%= count_tag(@page.subclasses.size) %><%= info_tip('Direct subclasses that inherit from this base class in the published dependency graph.') %></h2>
+        </header>
+        <%= render 'woods_map/components/facts', tiles: [{ eyebrow: "Direct subclasses (#{@page.subclasses.size})", rows: [['inherits from this class', tile_links(@page.subclasses)]] }] %>
+      </section>
+    <% end %>
     <% if reference_tiles.any? %>
       <section class="sec" id="unit-references" aria-labelledby="unit-references-h">
         <header>

@@ -47,8 +47,13 @@ module WoodsMap
     # @return [SchemaClassDiagram] the class diagram of the same model
     def class_diagram = @class_diagram ||= SchemaClassDiagram.new(@unit)
 
+    # @return [Boolean] whether this model is an abstract ActiveRecord base class (no table by design)
+    def abstract? = @metadata['abstract_class'] == true
+
     # @return [String, nil]
     def table_name
+      return nil if abstract?
+
       @metadata['table_name'].presence || @table_metadata['table_name'].presence ||
         (@unit['type'] == 'database_table' ? @unit['identifier'].to_s.delete_prefix('table:').presence : nil)
     end
@@ -79,12 +84,14 @@ module WoodsMap
 
     # @return [Array<Array(String, String, String)>] fact, value, source
     def facts
+      return [['abstract base class', 'no database table by design', 'model metadata']] if abstract?
+
       [
-        ['association without FK', unenforced.presence&.join(', ') || 'none', 'associations ∖ foreign_keys'],
-        ['FK without association', orphan_keys.presence&.join(', ') || 'none', 'foreign_keys ∖ associations'],
-        ['cross-database', cross_database.presence&.join(', ') || "none, all on #{@metadata['database'] || 'primary'}",
+        ['association without FK', join_or_none(unenforced), 'associations ∖ foreign_keys'],
+        ['FK without association', join_or_none(orphan_keys), 'foreign_keys ∖ associations'],
+        ['cross-database', join_or_none(cross_database, "none, all on #{@metadata['database'] || 'primary'}"),
          'from_db / to_db'],
-        ['unmodelled tables', unmodelled.presence&.join(', ') || 'none', 'graph_analysis.unmodelled_tables']
+        ['unmodelled tables', join_or_none(unmodelled), 'graph_analysis.unmodelled_tables']
       ]
     end
 
@@ -92,10 +99,8 @@ module WoodsMap
     # table is declared first, so a model without associations still draws.
     # Woods' own builder draws it when the loaded Woods has one (woods#826).
     #
-    # @return [String]
-    def mermaid
-      WoodsDiagrams.schema(@repository, @unit) || local_mermaid
-    end
+    # @return [String, nil]
+    def mermaid = abstract? ? nil : (WoodsDiagrams.schema(@repository, @unit) || local_mermaid)
 
     # The map's own ER text, for a Woods without the diagram builders.
     #
@@ -217,8 +222,8 @@ module WoodsMap
                                       .map { |a| "#{a['name']}: #{a['from_db']} → #{a['to_db']}" }
     end
 
-    def unmodelled
-      Array(@analysis['unmodelled_tables']).map { |t| t.is_a?(Hash) ? t['table'] || t['name'] : t.to_s }
-    end
+    def unmodelled = Array(@analysis['unmodelled_tables']).map { |t| t.is_a?(Hash) ? t['table'] || t['name'] : t.to_s }
+
+    def join_or_none(list, empty = 'none') = list.any? ? list.join(', ') : empty
   end
 end

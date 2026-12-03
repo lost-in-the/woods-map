@@ -54,6 +54,10 @@ module WoodsMap
     # A tab's Mermaid text; a refused one names the page that lists everything.
     # The Schema tab's ER text, or its class diagram with `?view=class`.
     def render_schema_mermaid
+      if params[:view] != 'class' && @schema.abstract?
+        return render_text(:not_found, "#{@page.identifier} is an abstract base class with no database table.")
+      end
+
       shown = params[:view] == 'class' ? @schema.class_diagram : @schema
       render_tab_mermaid(shown.mermaid, 'schema', refusal: shown.refusal)
     end
