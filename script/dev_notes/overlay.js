@@ -39,6 +39,9 @@
           <button type="button" class="btn subtle refresh">↻</button>
         </div>
       </div>
+      <div class="prompt-fallback-wrap" hidden>
+        <input type="text" class="prompt-fallback" readonly aria-label="T3 prompt to copy">
+      </div>
       <div class="drawer-list"></div>
     </div>
     <div class="toast"></div>
@@ -60,6 +63,8 @@
   const textarea = $("textarea");
   const drawer = $(".drawer");
   const drawerList = $(".drawer-list");
+  const promptFallbackWrap = $(".prompt-fallback-wrap");
+  const promptFallbackInput = $(".prompt-fallback");
   const pinBtn = $(".pin-btn");
   const listBtn = $(".list-btn");
   const badge = $(".badge");
@@ -348,14 +353,57 @@
     showToast("Cleared completed notes");
   }
 
+  function execCopyFallback(text) {
+    const tmp = document.createElement("textarea");
+    tmp.value = text;
+    tmp.setAttribute("readonly", "");
+    tmp.style.position = "fixed";
+    tmp.style.top = "-9999px";
+    tmp.style.left = "-9999px";
+    document.body.appendChild(tmp);
+    tmp.focus();
+    tmp.select();
+    tmp.setSelectionRange(0, text.length);
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch {
+      ok = false;
+    }
+    tmp.remove();
+    return ok;
+  }
+
+  const copyPromptBtn = $(".copy-prompt");
+  let copyBtnTimer = null;
+
   async function copyPrompt() {
     const openCount = notes.filter((n) => !n.done).length;
     const prompt = `Inspect and resolve the ${openCount || "open"} unchecked item(s) in ${notesFile}, then mark each resolved item [x] with a short summary.`;
-    try {
-      await navigator.clipboard.writeText(prompt);
+    let copied = execCopyFallback(prompt);
+    if (!copied && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      try {
+        await Promise.race([
+          navigator.clipboard.writeText(prompt),
+          new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 500))
+        ]);
+        copied = true;
+      } catch {
+        copied = false;
+      }
+    }
+    if (copied) {
+      promptFallbackWrap.hidden = true;
+      copyPromptBtn.textContent = "Copied ✓";
+      clearTimeout(copyBtnTimer);
+      copyBtnTimer = setTimeout(() => { copyPromptBtn.textContent = "Copy T3 prompt"; }, 1800);
       showToast("Copied T3 prompt");
-    } catch {
-      window.prompt("Copy this into T3 chat:", prompt);
+    } else {
+      promptFallbackInput.value = prompt;
+      promptFallbackWrap.hidden = false;
+      promptFallbackInput.focus();
+      promptFallbackInput.select();
+      showToast("Press Ctrl/Cmd+C to copy prompt");
     }
   }
 

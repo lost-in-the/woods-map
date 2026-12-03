@@ -236,6 +236,26 @@ textarea:focus {
   flex-wrap: wrap;
 }
 
+.prompt-fallback-wrap {
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.prompt-fallback-wrap[hidden] {
+  display: none;
+}
+
+.prompt-fallback {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid #60a5fa;
+  background: #0b0e14;
+  color: #f8fafc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+}
+
 .drawer-list {
   overflow-y: auto;
   padding: 8px 12px;
