@@ -56,10 +56,14 @@ module WoodsMap
       end
       return nil unless focused?
 
-      omitted = total - shown
-      parts = ["Showing top #{shown} of #{total} groups by links"]
-      parts << "excluding #{ungrouped_name}" if hide_ungrouped && ungrouped_present?
-      "#{parts.join(', ')}. The table below lists all #{total} (#{omitted} smaller)."
+      truncated = eligible_components.size - shown
+      if truncated.zero?
+        return "Showing all #{shown} named groups (#{ungrouped_name} hidden). The table below lists all #{total}."
+      end
+
+      extra = hide_ungrouped && ungrouped_present? ? ", excluding #{ungrouped_name}" : ''
+      "Showing top #{shown} of #{total} groups by links#{extra}. " \
+        "The table below lists all #{total} (#{truncated} smaller)."
     end
 
     # @return [String, nil] refusal only when hiding ungrouped leaves nothing to draw

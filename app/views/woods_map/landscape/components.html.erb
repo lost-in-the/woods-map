@@ -8,6 +8,16 @@
 <%= render 'woods_map/landscape/frame', crumb: 'structure' %>
 <div class="body" data-controller="trail" data-trail-url-value="<%= trail_url %>">
   <div class="main landscape">
+    <div class="view-toolbar struct-toolbar">
+      <span class="ctl-grp">
+        <span class="lbl">Group by</span>
+        <span class="seg" role="group" aria-label="Group components by">
+          <% WoodsMap::Components::GROUPS.each do |key, label| %>
+            <%= link_to(label, woods_map.landscape_path(tab: 'components', group: key), 'aria-current': (c.group == key ? 'true' : nil)) %>
+          <% end %>
+        </span>
+      </span>
+    </div>
     <% unless c.limit %>
       <section class="sec">
         <% top_level_toggle = if d.ungrouped_present?
@@ -16,15 +26,15 @@
              link_to(label, woods_map.landscape_path(tab: 'components', group: c.group, top_level: target_param), class: 'tool')
            end %>
         <% diagram_facts = [
-             d.focused? ? "top #{d.drawn_components.size} of #{c.components.size} by #{by}" : "#{c.components.size} by #{by}",
-             "#{d.drawn_relationships.size} #{'link'.pluralize(d.drawn_relationships.size)}"
+             d.focused? ? "top #{d.drawn_components.size} of #{c.components.size} by #{by}" : "#{c.components.size} groups by #{by}",
+             "#{d.drawn_relationships.size} group #{'edge'.pluralize(d.drawn_relationships.size)}"
            ] %>
         <%= render 'woods_map/components/diagram', title: 'Structure diagram', facts: diagram_facts,
               tools: top_level_toggle,
               name: "landscape components by #{c.group}",
               mermaid_url: woods_map.landscape_diagram_mmd_path(diagram: 'components', group: c.group, top_level: (d.hide_ungrouped ? '0' : nil)),
               mermaid: d.mermaid, refusal: d.refusal,
-              label: "Structure of #{@landscape.system_name} by #{by}: #{d.drawn_components.size} groups and #{d.drawn_relationships.size} code links between them",
+              label: "Structure of #{@landscape.system_name} by #{by}: #{d.drawn_components.size} groups and #{d.drawn_relationships.size} group edges",
               legend: [[legend_mark(:container), 'code group with its units'], [legend_mark(:arrow), 'code links (thick = 10+ links)']],
               legend_note: d.scope_note,
               provenance: [(c.group == 'package' ? 'Packwerk package' : (c.group == 'cluster' ? 'domain clusters' : 'namespace (views grouped)')), "gen #{@repository.generation_number}"] %>
@@ -32,7 +42,7 @@
     <% end %>
     <section class="sec" data-controller="rows">
       <header>
-        <h2 class="t2">Structure <%= count_tag(c.limit ? "by #{by}" : "#{c.components.size} by #{by}, #{c.unit_count} app code units") %><%= info_tip('Application code grouped by Packwerk package, top-level Ruby namespace (with ERB views grouped under Views), or domain cluster. Excludes routes, migrations, tests, and config.') %></h2>
+        <h2 class="t2">Structure <%= count_tag(c.limit ? "by #{by}" : "#{c.components.size} by #{by}, #{c.unit_count} in this repo") %><%= info_tip('Application code in this repository grouped by Packwerk package, top-level Ruby namespace (with ERB views grouped under Views), or domain cluster. Excludes gem models, JS modules, routes, migrations, tests, and config.') %></h2>
         <% unless c.limit %>
           <span class="goto struct-header-tools">
             <button type="button" class="tool" data-action="rows#expandAll" data-needs-js>expand all</button>
@@ -41,13 +51,22 @@
           </span>
         <% end %>
       </header>
-      <p class="cap">Expand a group to inspect its top units and incoming or outgoing links, or open its key unit directly.</p>
+      <p class="cap">Expand a group for its top units and links, or open its key unit.</p>
       <% case c.limit %>
       <% when :no_packages %>
         <%= render 'woods_map/components/empty_state', title: 'No Packwerk packages in this snapshot', text: safe_join(['Woods records a package for each ', tag.code('package.yml'), '. This application has none. Group by ', link_to('namespace', woods_map.landscape_path(tab: 'components', group: 'namespace')), ' or by ', link_to('domain cluster', woods_map.landscape_path(tab: 'components', group: 'cluster')), ' instead.']) %>
       <% when :no_clusters %>
         <%= render 'woods_map/components/empty_state', title: 'No domain clusters in this snapshot', text: safe_join(['Woods publishes domain clusters from ', link_to('the Woods issue', 'https://github.com/lost-in-the/woods/issues/799', title: 'woods#799'), '. Group by ', link_to('namespace', woods_map.landscape_path(tab: 'components', group: 'namespace')), ' instead.']) %>
       <% else %>
+        <% group_jump = lambda do |name|
+             if name == 'Views' && c.group == 'namespace'
+               link_to('Views', woods_map.units_path(type: 'view_template'))
+             elsif (grp = by_name[name])
+               link_to(name, "#component-#{grp.id}", data: { action: 'rows#openTarget', target_id: "component-#{grp.id}" })
+             else
+               name
+             end
+           end %>
         <% rows = c.components.map do |component|
              out = outgoing_by_name.fetch(component.name, [])
              incoming = incoming_by_name.fetch(component.name, [])
@@ -55,9 +74,9 @@
              in_links = incoming.sum(&:edges)
              has_undeclared = out.any?(&:undeclared)
              types_text = component.types.first(3).map { |type, n| "#{n} #{type_label(type, count: n)}" }.join(', ') + (component.types.size > 3 ? ', …' : '')
-             in_summary = in_links.positive? ? "#{in_links} ← #{incoming.size}" : empty_value(applicable: false)
+             in_summary = in_links.positive? ? "#{in_links} ← #{incoming.size} #{'group'.pluralize(incoming.size)}" : empty_value(applicable: false)
              out_summary = if out_links.positive?
-                             parts = ["#{out_links} → #{out.size}"]
+                             parts = ["#{out_links} → #{out.size} #{'group'.pluralize(out.size)}"]
                              parts << chip(:blocking, 'undeclared') if has_undeclared
                              safe_join(parts, ' ')
                            else
@@ -71,7 +90,7 @@
                            tag.p(link_to("Browse all #{component.members.size} views →", woods_map.units_path(type: 'view_template')), class: 'struct-more')
                          elsif remaining.positive?
                            if ungrouped
-                             tag.p("+#{remaining} more in #{component.name}. ", class: 'struct-more') + link_to('Browse all units →', woods_map.units_path)
+                             tag.p(safe_join(["+#{remaining} more in #{component.name}. ", link_to('Browse all units →', woods_map.units_path)]), class: 'struct-more')
                            else
                              tag.p(link_to("Search all #{component.members.size} in #{component.name} →", woods_map.search_path(q: component.name, in: 'name')), class: 'struct-more')
                            end
@@ -81,22 +100,16 @@
              ]
              if incoming.any?
                in_items = incoming.map do |r|
-                 src = by_name[r.from]
-                 src_primary = src && (src.hub || src.members.first)
-                 src_label = src_primary ? link_to(r.from, woods_map.unit_path(type: src_primary.last, identifier: src_primary.first)) : r.from
                  vias = r.vias.first(4).map { |via, n| "#{via.tr('_', ' ')} #{n}" }.join(', ') + (r.vias.size > 4 ? ', …' : '')
-                 tag.li(safe_join([tag.b(src_label), " · #{r.edges} #{'link'.pluralize(r.edges)}", tag.span(" (#{vias})", class: 'dim')]))
+                 tag.li(safe_join([tag.b(group_jump.call(r.from)), " · #{r.edges} #{'link'.pluralize(r.edges)}", tag.span(" (#{vias})", class: 'dim')]))
                end
                detail_rows << [tag.dt('links in'), tag.dd(tag.ul(safe_join(in_items), class: 'struct-rels'))]
              end
              if out.any?
                rel_items = out.map do |r|
-                 target = by_name[r.to]
-                 target_primary = target && (target.hub || target.members.first)
-                 target_label = target_primary ? link_to(r.to, woods_map.unit_path(type: target_primary.last, identifier: target_primary.first)) : r.to
                  vias = r.vias.first(4).map { |via, n| "#{via.tr('_', ' ')} #{n}" }.join(', ') + (r.vias.size > 4 ? ', …' : '')
                  tag.li(safe_join([
-                   tag.b(target_label),
+                   tag.b(group_jump.call(r.to)),
                    " · #{r.edges} #{'link'.pluralize(r.edges)}",
                    tag.span(" (#{vias})", class: 'dim'),
                    (r.undeclared ? safe_join([' ', chip(:blocking, 'undeclared')]) : nil)
@@ -115,23 +128,23 @@
                  tag.button(tag.b(component.name), type: 'button', class: 'struct-group-btn', data: { action: 'rows#toggle' }),
                  component.members.size.to_s,
                  types_text,
-                 component.hub ? unit_link(*component.hub) : empty_value(applicable: false),
+                 component.hub ? unit_link(*component.hub, label: breakable(component.hub.first)) : empty_value(applicable: false),
                  in_summary,
                  out_summary,
-                 component.hub ? link_to('Key unit graph →', woods_map.graph_path(centre: component.hub.first, type: component.hub.last, depth: 2)) : empty_value(applicable: false)
+                 component.hub ? link_to('Inspect →', woods_map.graph_path(centre: component.hub.first, type: component.hub.last, depth: 2), title: "Open graph of #{component.hub.first}", aria: { label: "Inspect key unit graph for #{component.name}" }) : empty_value(applicable: false)
                ],
                detail: detail_html
              }
            end %>
-        <%= render 'woods_map/components/table', label: 'Code structure groups', min_width: '900px',
+        <%= render 'woods_map/components/table', label: 'Code structure groups', min_width: '920px',
               columns: [
                 { label: 'group', width: '16%', cell_class: 'wrap-id' },
-                { label: 'units', width: '64px', cell_class: 'num' },
-                { label: 'types', width: '20%' },
-                { label: 'key unit', width: '22%', cell_class: 'wrap-id' },
-                { label: 'links in', width: '10%', cell_class: 'nw' },
-                { label: 'links out', width: '12%', cell_class: 'nw' },
-                { label: 'graph', width: '124px', cell_class: 'nw' }
+                { label: 'units', width: '60px', cell_class: 'num' },
+                { label: 'types', width: '19%' },
+                { label: 'key unit', width: '23%', cell_class: 'wrap-id' },
+                { label: 'links in', width: '14%', cell_class: 'nw' },
+                { label: 'links out', width: '14%', cell_class: 'nw' },
+                { label: 'graph', abbr: 'Key unit graph', width: '96px', cell_class: 'nw' }
               ],
               rows: rows %>
       <% end %>

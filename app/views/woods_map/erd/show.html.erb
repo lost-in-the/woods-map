@@ -9,9 +9,8 @@
 <% notes = column_marks.transform_values { |marks| marks.by_name.transform_values { |kind| "#{kind} since gen #{since_from}" } } %>
 <% mermaid = @chunk && @erd.mermaid(@chunk, columns: @columns, notes: notes) %>
 <% controls = safe_join([
-     tag.span(safe_join([tag.span(safe_join(['columns ', info_tip('Keys shows primary and foreign keys only. All shows every column on each table.')]), class: 'lbl'), tag.span(safe_join(WoodsMap::Erd::COLUMN_MODES.map { |mode| link_to(mode, here.call(columns: mode), 'aria-current': (mode == @columns ? 'true' : nil)) }), class: 'seg', role: 'group', 'aria-label': 'columns')], ' '), class: 'ctl-grp'),
-     tag.span(safe_join([tag.span(safe_join(['Group by ', info_tip('Split tables into diagrams by Ruby namespace or by database.')]), class: 'lbl'), tag.span(safe_join(WoodsMap::Erd::GROUPINGS.map { |by| link_to(by, here.call(by: by, chunk: nil), 'aria-current': (by == @by ? 'true' : nil)) }), class: 'seg', role: 'group', 'aria-label': 'Group by')], ' '), class: 'ctl-grp'),
-     (tag.button('Copy Mermaid for this group', class: 'btn', type: 'button', data: { controller: 'copy', copy_text_value: mermaid, action: 'copy#copy' }) if mermaid)
+     tag.span(safe_join([tag.span(safe_join(['Columns ', info_tip('Keys shows primary and foreign keys only. All shows every column on each table.')]), class: 'lbl'), tag.span(safe_join(WoodsMap::Erd::COLUMN_MODES.map { |mode| link_to(mode, here.call(columns: mode), 'aria-current': (mode == @columns ? 'true' : nil)) }), class: 'seg', role: 'group', 'aria-label': 'columns')], ' '), class: 'ctl-grp'),
+     tag.span(safe_join([tag.span(safe_join(['Group by ', info_tip('Split tables into diagrams by Ruby namespace or by database.')]), class: 'lbl'), tag.span(safe_join(WoodsMap::Erd::GROUPINGS.map { |by| link_to(by, here.call(by: by, chunk: nil), 'aria-current': (by == @by ? 'true' : nil)) }), class: 'seg', role: 'group', 'aria-label': 'Group by')], ' '), class: 'ctl-grp')
    ].compact, ' ') %>
 <%= render 'woods_map/shared/ident', title: 'Schema', subtitle: "#{counts[:tables]} #{'table'.pluralize(counts[:tables])}, #{@erd.databases.size} #{'database'.pluralize(@erd.databases.size)}, #{chunks.size} #{'group'.pluralize(chunks.size)}, #{counts[:foreign_keys]} foreign #{'key'.pluralize(counts[:foreign_keys])}", controls: controls %>
 <% if @focus_table %>
@@ -47,7 +46,7 @@
 <% crossing = @erd.crossing_relations(@chunk, @by) %>
 <% tables = @chunk.tables.map { |name| @erd.table_named(name) } %>
 <% if chunks.size > 1 %>
-  <nav class="type-pills hscroll" aria-label="Schema groups">
+  <nav class="type-pills hscroll" aria-label="Schema groups" data-controller="cliff">
     <% chunks.each do |c| %>
       <%= link_to(here.call(chunk: c.number, focus: nil), class: 'pill', 'aria-current': (c == @chunk ? 'page' : nil)) do %><%= c.label %> <span class="cnt"><%= c.tables.size %></span><% end %>
     <% end %>
@@ -56,7 +55,8 @@
 <div class="body" data-controller="trail" data-trail-url-value="<%= trail_url %>" data-trail-title-value="Schema <%= @chunk.label %>">
   <%= render 'woods_map/components/rail', heading: "Groups by #{@by}", groups: @erd.databases.map { |db|
         members = chunks.select { |c| c.database == db }
-        { label: db, count: "#{members.sum { |c| c.tables.size }} tables", items: members.map { |c| { key: c.tables.size, text: link_to(c.label, here.call(chunk: c.number, focus: nil)), own: "#{c.tables.first(3).join(', ')}#{'…' if c.tables.size > 3}", current: c == @chunk } } }
+        table_total = members.sum { |c| c.tables.size }
+        { label: db, count: "#{table_total} #{'table'.pluralize(table_total)}", items: members.map { |c| { key: c.tables.size, text: link_to(c.label, here.call(chunk: c.number, focus: nil)), own: "#{c.tables.first(3).join(', ')}#{'…' if c.tables.size > 3}", current: c == @chunk } } }
       } + [{ label: 'limits', count: 2, items: [{ key: '·', text: "A group holds at most #{WoodsMap::SchemaView::TABLE_BUDGET} tables." }, { key: '·', text: 'Woods lists links to other groups below the diagram and does not draw them.' }] }] %>
   <div class="main">
     <%# Whole-database counts (Pillar 4): one KPI strip, the same as Impact's. The two finding counts open the findings. %>

@@ -5,15 +5,11 @@
 <% content_for :banner, render('woods_map/shared/freshness', freshness: @freshness) %>
 <%= render 'woods_map/shared/crumbs', crumbs: [['landscape', woods_map.landscape_path], [crumb, nil]], mobile_title: 'Landscape', trail: tag.span('', data: { trail_target: 'list' }) %>
 <% unit_summary = if @total_units && @components.unit_count.positive? && @components.unit_count < @total_units
-                    "#{number_with_delimiter(@total_units)} indexed units (#{number_with_delimiter(@components.unit_count)} app code)"
+                    "#{number_with_delimiter(@total_units)} indexed units (#{number_with_delimiter(@components.unit_count)} in this repo)"
                   else
                     "#{number_with_delimiter(@total_units || l.unit_count)} #{'unit'.pluralize(@total_units || l.unit_count)}"
                   end %>
 <% subtitle = [l.rails, unit_summary, "#{l.processes.size} #{'process'.pluralize(l.processes.size)}", "#{l.stores.size} #{'store'.pluralize(l.stores.size)}", "#{l.externals.size} external #{'system'.pluralize(l.externals.size)}"].compact.join(', ') %>
-<% group = if @tab == 'components'
-             safe_join([tag.span('group', class: 'mut'),
-                        tag.span(safe_join(WoodsMap::Components::GROUPS.map { |key, label| link_to(label, woods_map.landscape_path(tab: 'components', group: key), 'aria-current': (@components.group == key ? 'true' : nil)) }), class: 'seg', role: 'group', 'aria-label': 'Group components by')], ' ')
-           end %>
 <% texts = { 'context' => [['⤓ context .mmd', public_url_for(woods_map.landscape_diagram_mmd_path(diagram: 'context'))]] +
                            (l.attributed? ? WoodsMap::LandscapeExport::FORMATS.except('mermaid').map { |_, (ext, name)| ["⤓ #{name} .#{ext}, with the context view", public_url_for(woods_map.public_send(:"landscape_#{ext}_path"))] } : []),
              'containers' => (l.attributed? ? WoodsMap::LandscapeExport::FORMATS.map { |format, (ext, name)| ["⤓ #{name} .#{ext}", public_url_for(woods_map.public_send(:"landscape_#{ext}_path"))] } : []),
@@ -23,7 +19,7 @@
                             (@hotspots.code_sizes.any? ? ['⤓ treemap .mmd', public_url_for(woods_map.landscape_diagram_mmd_path(diagram: 'treemap', size: (@hotspots.metric == 'loc' ? nil : @hotspots.metric)))] : nil),
                             (@hotspots.forward_flow.any? ? ['⤓ sankey .mmd', public_url_for(woods_map.landscape_diagram_mmd_path(diagram: 'sankey'))] : nil)].compact }.fetch(@tab, []) %>
 <%= render 'woods_map/shared/ident', title: l.system_name, subtitle: subtitle,
-      controls: safe_join([group, render('woods_map/shared/share', texts: texts), link_to('Open graph', woods_map.graph_path, class: 'btn')].compact, ' ') %>
+      controls: safe_join([render('woods_map/shared/share', texts: texts), link_to('Open graph', woods_map.graph_path, class: 'btn')].compact, ' ') %>
 <%= render 'woods_map/shared/tabs', label: 'Landscape tabs', tabs: [
       { label: 'Structure', count: @components.limit ? nil : @components.components.size, href: woods_map.landscape_path(tab: 'components'), current: @tab == 'components' },
       { label: 'Hotspots', count: @hotspots.risks.size, href: woods_map.landscape_path(tab: 'hotspots'), current: @tab == 'hotspots' },

@@ -32,6 +32,7 @@ RSpec.describe WoodsMap::ComponentsDiagram do
     expect(diagram.ungrouped_present?).to be(true)
     expect(diagram.drawn_components.map(&:name)).not_to include('Ungrouped')
     expect(diagram.drawn_relationships.map { |r| [r.from, r.to] }).to eq([%w[Area0 Area1]])
-    expect(diagram.mermaid).to include('Area0', 'Area1', '==>').and not_include('Ungrouped')
+    expect([diagram.scope_note, diagram.mermaid])
+      .to match([include('Showing all 5 named groups (Ungrouped hidden)'), include('Area0', 'Area1', '==>')])
   end
 end

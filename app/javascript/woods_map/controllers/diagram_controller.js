@@ -95,9 +95,14 @@ export default class extends Controller {
     const style = getComputedStyle(this.scrollerTarget)
     const padX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0)
     const containerWidth = Math.max(160, (this.scrollerTarget.clientWidth || 360) - padX)
-    const overflows = widthAttr > containerWidth + 8
-    if (this.hasFitGroupTarget) this.fitGroupTarget.hidden = !overflows
-    if (!overflows) return
+    const slightlyWide = widthAttr > containerWidth + 2
+    const meaningfulOverflow = widthAttr > containerWidth * 1.12
+    if (this.hasFitGroupTarget) this.fitGroupTarget.hidden = !meaningfulOverflow
+    if (!slightlyWide) return
+    if (!meaningfulOverflow) {
+      this.applyFit(true)
+      return
+    }
     this.applyFit(widthAttr <= containerWidth * 2.4)
   }
 

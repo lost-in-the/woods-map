@@ -1,6 +1,6 @@
 <% content_for :title, @units_index.type ? "#{@units_index.type.tr('_', ' ')} units · Woods Map" : 'Units · Woods Map' %>
 <% content_for :banner, render('woods_map/shared/freshness', freshness: @freshness) %>
-<%= render 'woods_map/shared/crumbs', crumbs: @units_index.type ? [['units', woods_map.units_path], [@units_index.type.tr('_', ' '), nil]] : [['units', nil]] %>
+<%= render 'woods_map/shared/crumbs', crumbs: @units_index.type ? [['units', woods_map.units_path], [@units_index.type.tr('_', ' '), nil]] : [['units', nil]], mobile_title: 'Units' %>
 <%# The Units Explorer (Pillar 5, workspace mode): one hairline table, one tbody per type (#type-<type>, the
     anchors other pages link to) under a sticky column header and rowgroup head. Clicking any type in the
     rail (960 up) or pills (below 960) filters via ?type= to show only that type; All types clears the filter. %>
@@ -19,7 +19,7 @@
     <button class="btn" type="submit">Find</button>
   </form>
 </header>
-<nav class="type-pills hscroll" aria-label="Filter by unit type">
+<nav class="type-pills hscroll" aria-label="Filter by unit type" data-controller="cliff">
   <%= link_to(woods_map.units_path, class: 'pill', 'aria-current': (@units_index.type ? nil : 'page')) do %>All <span class="cnt"><%= total %></span><% end %>
   <% @units_index.type_counts.each do |type, count| %>
     <%= link_to(woods_map.units_path(type: type), class: 'pill', 'aria-current': (@units_index.type == type ? 'page' : nil)) do %><%= type_label(type, count: count).upcase_first %> <span class="cnt"><%= count %></span><% end %>

@@ -72,19 +72,14 @@ module WoodsMap
     # Unit types as a reader names them. Types not listed read as their
     # humanized name ("job", "mailer").
     TYPE_LABELS = {
-      'database_table' => 'table',
-      'database_view' => 'database view',
-      'view_template' => 'view',
-      'view_component' => 'view component',
-      'state_machine' => 'state machine',
-      'scheduled_job' => 'scheduled job',
-      'rails_source' => 'Rails source',
-      'gem_source' => 'gem source',
-      'route_file' => 'routes file',
-      'graphql_operation' => 'GraphQL operation',
-      'js_module' => 'JavaScript module',
-      'test_mapping' => 'test',
-      'rake_task' => 'rake task',
+      'database_table' => 'table', 'database_view' => 'database view',
+      'view_template' => 'view', 'view_component' => 'view component',
+      'state_machine' => 'state machine', 'scheduled_job' => 'scheduled job',
+      'action_cable_channel' => 'Action Cable channel', 'poro' => 'PORO',
+      'caching' => 'cache usage', 'rails_source' => 'Rails source',
+      'gem_source' => 'gem source', 'route_file' => 'routes file',
+      'graphql_operation' => 'GraphQL operation', 'js_module' => 'JavaScript module',
+      'test_mapping' => 'test', 'rake_task' => 'rake task',
       'external_consumer' => 'external consumer'
     }.freeze
 

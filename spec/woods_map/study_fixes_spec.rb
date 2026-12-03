@@ -11,11 +11,12 @@ RSpec.describe 'Blind usability study fixes', type: :request do
       expect(page.at_css('tr#table-relationships').css('.status-chip.is-failed').map(&:text)).to include('Blocking')
     end
 
-    it 'preserves focus on column toggles and demotes the copy CTA' do
+    it 'preserves focus on column toggles and keeps Mermaid export on the diagram panel' do
       get '/woods/erd', params: { focus: 'relationships' }
       page = html_response_document
       expect(page.css('[aria-label="columns"] a').pluck('href')).to all(include('focus=relationships'))
-      expect(page.at_css('button.btn:not(.primary)').text).to eq('Copy Mermaid for this group')
+      expect([page.at_css('.ident button.primary'), page.at_css('.dia .dh .tools details.dia-export')])
+        .to match([be_nil, be_present])
     end
   end
 

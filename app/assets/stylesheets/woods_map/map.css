@@ -1915,7 +1915,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* Default content-link treatment: standard text color with soft lavender accent underline, exempting structured controls/code/trees so no view can leak an unstyled "stealth" link. */
 .wm .main a[href]:not(.btn,.tool,.tab,.type-pill,.start-card,.kpi,.home-type-link,.chip,.status-chip),.wm .coverage-note a{color:var(--link);text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,var(--select) 72%,transparent);text-underline-offset:3px}
 .wm .main a[href]:not(.btn,.tool,.tab,.type-pill,.start-card,.kpi,.home-type-link,.chip,.status-chip):hover,.wm .main a[href]:not(.btn,.tool,.tab,.type-pill,.start-card,.kpi,.home-type-link,.chip,.status-chip):focus-visible,.wm .coverage-note a:hover{color:var(--bright);text-decoration-thickness:2px;text-decoration-color:var(--select)}
-.wm .main .seg a,.wm .main .cv a,.wm .main .tree a,.wm .main .dia svg a{text-decoration:none}
+.wm .main .seg a[href],.wm .main .cv a[href],.wm .main .tree a[href],.wm .main .dia svg a[href]{text-decoration:none}
 .wm .rail ol.rail-switcher li a{text-decoration-color:color-mix(in srgb,var(--select) 72%,transparent)}
 .wm .rail ol.rail-switcher li a:hover,.wm .rail ol.rail-switcher li a:focus-visible{text-decoration-color:var(--select)}
 
@@ -1951,13 +1951,33 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .wm .unit-facts-strip{margin-inline:var(--s4)}
 }
 
-/* Diagram size segmented toggle ([ Fit width | Full size ]) — explicit active state, never inverted */
-.wm .dia .dh .tools .dia-fit-seg{display:inline-flex;align-items:center;border:1px solid var(--rule2);border-radius:var(--r-ctl);overflow:hidden;background:var(--bg)}
+/* Diagram size segmented toggle ([ Fit width | Full size ]) — uniform height matching neighboring .tool controls */
+.wm .dia .dh .tools{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}
+.wm .dia .dh .tools .tool,.wm .dia .dh .tools .dia-export > summary{display:inline-flex;align-items:center;box-sizing:border-box;min-height:28px;height:28px;padding:0 10px;line-height:1}
+.wm .dia .dh .tools .dia-fit-seg{display:inline-flex;align-items:stretch;box-sizing:border-box;height:28px;border:1px solid var(--rule2);border-radius:var(--r-ctl);overflow:hidden;background:var(--bg)}
 .wm .dia .dh .tools .dia-fit-seg[hidden]{display:none}
-.wm .dia .dh .tools .dia-fit-seg button{border:0;border-radius:0;background:transparent;color:var(--mut);padding:3px 8px;font-family:var(--ff-ui);font-size:var(--fs-11);line-height:1.3;cursor:pointer;white-space:nowrap}
+.wm .dia .dh .tools .dia-fit-seg button{display:inline-flex;align-items:center;height:100%;border:0;border-bottom:0;border-radius:0;background:transparent;color:var(--mut);padding:0 10px;font-family:var(--ff-ui);font-size:var(--fs-11);line-height:1;cursor:pointer;white-space:nowrap}
 .wm .dia .dh .tools .dia-fit-seg button + button{border-left:1px solid var(--rule)}
 .wm .dia .dh .tools .dia-fit-seg button:hover{color:var(--bright)}
-.wm .dia .dh .tools .dia-fit-seg button[aria-pressed="true"]{background:var(--select-tint);color:var(--bright);font-weight:600}
+.wm .dia .dh .tools .dia-fit-seg button[aria-pressed="true"]{background:var(--select-tint);color:var(--bright);font-weight:600;box-shadow:inset 0 -2px 0 var(--select)}
+@container wm (max-width:639px){
+  .wm .dia .dh .tools .tool,.wm .dia .dh .tools .dia-export > summary,.wm .dia .dh .tools .dia-fit-seg{min-height:36px;height:36px}
+  .wm .tabs.page-tabs{scrollbar-width:none}
+  .wm .tabs.page-tabs::-webkit-scrollbar{display:none}
+}
+
+/* Consistent control-group alignment & Structure-scoped Group-by toolbar */
+.wm .ctl-grp{display:inline-flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
+.wm .ctl-grp .seg{display:inline-flex;align-items:stretch}
+.wm .ctl-grp .seg a{display:inline-flex;align-items:center;box-sizing:border-box;min-height:30px;padding:0 10px;line-height:1}
+.wm .struct-toolbar{padding:var(--s3) var(--s5) 0}
+@container wm (max-width:959px){
+  .wm .struct-toolbar{padding-inline:var(--s4)}
+}
+@container wm (max-width:639px){
+  .wm .ctl-grp .seg a{min-height:36px}
+  .wm .ident .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3)}
+}
 
 /* Inline expandable details on the unified Landscape Structure table */
 .wm .struct-header-tools{display:inline-flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
@@ -1971,6 +1991,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .wm .struct-more{margin:var(--s2) 0 0;font-size:var(--fs-12);color:var(--mut)}
 .wm .struct-rels{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
 .wm .struct-rels li{line-height:1.45}
+.wm .landscape .tbl td.wrap-id{overflow-wrap:break-word;word-break:normal}
+@container wm (min-width:960px){
+  .wm .landscape .tblwrap{max-height:none;overflow:visible}
+  .wm .landscape .tbl thead{position:sticky;top:var(--bar-h,44px);z-index:2}
+}
 
 /* Calm visual depth on Landscape boxes (reserving red/amber strictly for risk/warnings) */
 .wm .landscape .sec > p.cap{margin-bottom:var(--s3)}
