@@ -27,20 +27,28 @@ module WoodsMap
     end
 
     # Map unit-page 1-hop totals to Impact tab categories over one consistent
-    # population (counted = direct + transitive), with documentation and mapped
-    # specs reported alongside rather than mixed into the sum.
+    # population (counted = direct + transitive), with extra documentation (when
+    # excluded from counted) and mapped tests reported alongside rather than
+    # mixed into the sum.
     #
     # @param radius [WoodsMap::BlastRadius]
     # @param tests_count [Integer]
     # @return [Hash{Symbol => Integer}]
     def reconciliation(radius, tests_count)
-      counted = radius.counted
-      docs = radius.documentation.size
+      counted = Array(radius.counted)
+      buckets = counted_buckets(counted)
+      extra_docs = radius.show == 'with_docs' ? 0 : Array(radius.documentation).size
+      buckets.merge(docs: extra_docs, tests: tests_count,
+                    direct: counted.count { |a| a.distance == 1 },
+                    transitive: counted.count { |a| a.distance > 1 }, total: counted.size)
+    end
+
+    def counted_buckets(counted)
       schema = counted.count { |a| SCHEMA_TYPES.include?(a.type) }
       test_units = counted.count { |a| TEST_TYPES.include?(a.type) }
-      code = [counted.size - schema - test_units, 0].max
-      { code: code, tests: tests_count, schema: schema, docs: docs,
-        direct: radius.direct.size, transitive: radius.transitive.size, total: counted.size }
+      counted_docs = counted.count { |a| a.type == 'doc' }
+      code = [counted.size - schema - test_units - counted_docs, 0].max
+      { code: code, schema: schema, test_units: test_units, counted_docs: counted_docs }
     end
 
     def coverage_of(graph, identifier)

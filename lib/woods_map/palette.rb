@@ -33,8 +33,7 @@ module WoodsMap
     private
 
     def search(types, limit: 40)
-      query_arg = @query.include?(' ') ? @query : Regexp.escape(@query)
-      result = @repository.search(query_arg, fields: %w[identifier], types: types, limit: limit)
+      result = @repository.search(Regexp.escape(@query), fields: %w[identifier], types: types, limit: limit)
       @complete = false if result['partial'] || result['complete'] == false
       rows = Array(result['results'])
       rows = tokenized_fallback(types) if rows.empty? && @query.include?(' ')

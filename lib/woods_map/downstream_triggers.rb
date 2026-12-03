@@ -44,7 +44,7 @@ module WoodsMap
     private
 
     def discover
-      root = @unit['identifier'].to_s
+      root = [@unit['identifier'].to_s, @unit['type'].to_s]
       @found = {}
       @visited = { root => 0 }
       @queue = [[root, 0, []]]
@@ -57,7 +57,20 @@ module WoodsMap
       while (current, hop, path = @queue.shift)
         next if hop >= MAX_HOPS
 
-        Array(@edges[current]).each { |edge| process_edge(edge, hop + 1, path) }
+        edges_for(current).each { |edge| process_edge(edge, hop + 1, path) }
+      end
+    end
+
+    def edges_for(node)
+      identifier, type = node
+      primary_type = @nodes.dig(identifier, 'type').to_s
+      if type.empty? || primary_type == type
+        Array(@edges[identifier])
+      elsif @repository.respond_to?(:graph_node)
+        record = @repository.graph_node(identifier, type: type)
+        Array(record&.dig('edges'))
+      else
+        []
       end
     end
 
@@ -72,10 +85,11 @@ module WoodsMap
       return if TRAVERSAL_SKIP_TYPES.include?(type)
 
       record_trigger(target, type, via, next_hop, path)
-      return if @visited.key?(target)
+      key = [target, type]
+      return if @visited.key?(key)
 
-      @visited[target] = next_hop
-      @queue << [target, next_hop, path + [target]]
+      @visited[key] = next_hop
+      @queue << [key, next_hop, path + [target]]
     end
 
     def record_trigger(target, type, via, hop, path)
@@ -87,7 +101,7 @@ module WoodsMap
 
     def classify_trigger(type, via)
       return :job if via == 'job_enqueue'
-      return :mailer if via == 'mailer_call'
+      return :mailer if via == 'mailer_call' || (type == 'mailer' && via == 'code_reference')
       return :feature_flag if type == 'feature_flag' || via == 'feature_flag'
 
       nil

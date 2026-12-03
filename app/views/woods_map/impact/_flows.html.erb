@@ -10,7 +10,7 @@
   <% case f&.state %>
   <% when :available %>
     <% if f.total.zero? %>
-      <%= render 'woods_map/components/empty_state', title: 'No precomputed flow expands the focus', text: "Woods' flow membership lists no entry point through #{r.focus.join(', ')} in gen #{@repository.generation_number}. Membership is bounded by each document's depth, so this is not proof that no request reaches it.#{no_routes_note}" %>
+      <%= render 'woods_map/components/empty_state', title: 'No precomputed flow expands the focus', text: "Woods' flow membership lists no entry point through #{r.focus.join(', ')} in gen #{@repository.generation_number}. Membership is bounded by each document's depth, so a request may still reach it.#{no_routes_note}" %>
     <% else %>
       <%= render 'woods_map/impact/flow_table', flows: f, focus: [] %>
     <% end %>
@@ -19,7 +19,7 @@
   <% when :unsupported %>
     <%= render 'woods_map/components/empty_state', title: 'This Woods cannot read flow membership', text: safe_join(['Entry points per unit need the published-index flow readers (', link_to('the Woods pull request', 'https://github.com/lost-in-the/woods/pull/805', title: 'woods#805'), ').', no_routes_note]) %>
   <% else %>
-    <%= render 'woods_map/components/empty_state', title: 'No flow membership in this snapshot', text: "Gen #{@repository.generation_number} publishes no inverted flow index. Flows are precomputed only when the host sets precompute_flows, so this does not prove nothing calls it.#{no_routes_note}" %>
+    <%= render 'woods_map/components/empty_state', title: 'No flow membership in this snapshot', text: "Gen #{@repository.generation_number} publishes no inverted flow index. Flows are precomputed only when the host sets precompute_flows, so callers may still reach it at runtime.#{no_routes_note}" %>
   <% end %>
   <% if routes.any? && (f&.state != :available || f.total.zero?) %>
     <div class="impact-routes">

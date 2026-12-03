@@ -16,7 +16,7 @@
         <input type="hidden" name="in" value="<%= r.mode %>">
         <% if r.group == 'namespace' %><input type="hidden" name="group" value="namespace"><% end %>
         <div class="grp">type <span class="cnt"><%= r.type_counts.size %></span></div>
-        <% r.type_counts.each do |type, count| %><label class="f"><input type="checkbox" name="types[]" value="<%= type %>"<%= ' checked'.html_safe if params[:types].nil? || Array(params[:types]).include?(type) %>> <%= type.to_s.tr('_', ' ') %> <span class="cnt"><%= count %></span></label><% end %>
+        <% r.type_counts.each do |type, count| %><label class="f"><input type="checkbox" name="types[]" value="<%= type %>"<%= ' checked'.html_safe if params[:types].nil? || Array(params[:types]).include?(type) %>> <%= type_label(type) %> <span class="cnt"><%= count %></span></label><% end %>
         <div class="pad3"><button class="btn" type="submit">Apply filters</button></div>
       </form>
     </nav>
@@ -29,10 +29,10 @@
       <% searched = r.mode == 'code' ? 'the source of' : r.mode == 'path' ? 'the paths of' : 'the names of' %>
       <% scope = r.complete? ? "Searched #{searched} all #{@repository.status['total_units']} indexed units in gen #{@repository.generation_number}. External gems and unindexed files are not included. " : "The search of #{searched} the #{@repository.status['total_units']} units of gen #{@repository.generation_number} #{r.stop_reason}, so a match may still exist. " %>
       <% others = (WoodsMap::SearchResults::MODES - [r.mode]).map { |m| link_to("#{m} search", woods_map.search_path(q: r.query, in: m)) } %>
-      <%= render 'woods_map/components/empty_state', title: "Nothing matches \"#{r.query}\"", text: safe_join([scope, (r.types ? safe_join(['Active type filter: ', r.types.join(', '), ' (', link_to('clear filter', woods_map.search_path(q: r.query, in: r.mode)), '). ']) : ''), (nearest.any? ? safe_join(['Nearest names: ', safe_join(nearest.map { |n| unit_link(n) }, ', '), '. ']) : ''), 'Try ', safe_join(others, ' or '), '.']) %>
+      <%= render 'woods_map/components/empty_state', title: "Nothing matches \"#{r.query}\"", text: safe_join([scope, (r.types ? safe_join(['Active type filter: ', r.types.map { |t| type_label(t) }.join(', '), ' (', link_to('clear filter', woods_map.search_path(q: r.query, in: r.mode)), '). ']) : ''), (nearest.any? ? safe_join(['Nearest names: ', safe_join(nearest.map { |n| unit_link(n) }, ', '), '. ']) : ''), 'Try ', safe_join(others, ' or '), '.']) %>
     <% else %>
       <% if show_rail || r.mode == 'name' %>
-        <div class="view-toolbar search-toolbar">
+        <div class="view-toolbar search-toolbar<%= ' toolbar-pills-only' if r.mode != 'name' %>">
           <% if show_rail %>
             <div class="search-type-pills" role="navigation" aria-label="Filter results by type">
               <%= link_to(safe_join(['All ', tag.span(r.type_counts.values.sum, class: 'cnt')]), search_url.call(types: nil, page: nil), class: 'pill', 'aria-current': (r.types.nil? ? 'page' : nil)) %>
@@ -55,7 +55,7 @@
       <% end %>
       <% count_label = r.list_page.paged? ? "#{r.list_page.first_row}–#{r.list_page.last_row} of #{r.total_hits} #{result_kind.pluralize(r.total_hits)}, #{r.complete? ? 'complete' : 'partial'}" : "#{r.total_hits} #{result_kind.pluralize(r.total_hits)}, #{r.hits.sum(&:hits)} #{'hit'.pluralize(r.hits.sum(&:hits))}, #{r.complete? ? 'complete' : 'partial'}" %>
       <% build_row = lambda do |h|
-           file_cell = h.type == 'file' ? link_to(h.file_path, woods_map.file_path(path: h.file_path)) : (h.file_path.to_s.presence || tag.span('—', class: 'dim'))
+           file_cell = h.type == 'file' ? link_to(h.file_path, woods_map.file_path(path: h.file_path)) : (h.file_path.to_s.presence || empty_value(applicable: false))
            unit_cell = h.type == 'file' ? (Array(h.owners).any? ? safe_join(h.owners.map { |id, type| unit_link(id, type, label: breakable(id)) }, ', ') : tag.span('no owning unit', class: 'dim')) : unit_link(h.identifier, h.type, label: breakable(h.identifier))
            type_cell = h.type == 'file' && Array(h.owners).any? ? h.owners.map { |_, type| type_label(type) }.uniq.join(', ') : type_label(h.type)
            cells = r.mode == 'name' ? [unit_cell, type_cell, file_cell] : [file_cell, unit_cell, type_cell, h.hits, search_match(h.match, r.query)]

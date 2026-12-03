@@ -38,7 +38,7 @@ RSpec.describe WoodsMap::BlastRadius do
 
   it 'annotates hubs and cycles, weighs by PageRank and draws the paths' do
     r = radius(focus: 'User', depth: 1)
-    expect(r.notes('User')).to eq(['hub, 19 dependents by identifier', 'in a cycle'])
+    expect(r.notes('User')).to eq(['key unit, 19 dependents by identifier', 'in a cycle'])
     expect(r.weight('User')).to be > r.weight('CreateUsers')
     expect(r.dependent_count('User')).to eq(6)
     expect(r.mermaid).to start_with('flowchart LR').and include('User -- belongs_to --> Micropost', 'class User focus')

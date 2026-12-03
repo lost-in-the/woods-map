@@ -13,7 +13,9 @@ environments that should have it:
 
 ```ruby
 # config/routes.rb
-mount WoodsMap::Engine => "/woods" if Rails.env.development? || ENV["WOODS_MAP"] == "1"
+if defined?(WoodsMap::Engine) && (Rails.env.development? || ENV["WOODS_MAP"] == "1")
+  mount WoodsMap::Engine => "/woods"
+end
 ```
 
 Publish the index with `bin/rails woods:extract` as part of the deploy or on
@@ -21,9 +23,11 @@ a schedule, and point the map at it:
 
 ```ruby
 # config/initializers/woods_map.rb
-WoodsMap.configure do |config|
-  config.index_dir = Rails.root.join("tmp/woods")
-  config.token = ENV["WOODS_MAP_TOKEN"]
+if defined?(WoodsMap)
+  WoodsMap.configure do |config|
+    config.index_dir = Rails.root.join("tmp/woods")
+    config.token = ENV["WOODS_MAP_TOKEN"]
+  end
 end
 ```
 

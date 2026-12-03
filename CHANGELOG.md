@@ -109,7 +109,7 @@ Add a file under `changelog/` instead of editing this section. See `changelog/RE
   - **Unit pages:** a one-line bar under the tabs names the unit, its file, the generation (and lens) and links back to the top. It sticks while the page scrolls, never narrows the source, and fragment targets scroll clear of it.
   - **Tables and diffs:** the header row sticks inside its own scroll region, and on an impact range page it carries the from and to generation pair (a diff names it in each hunk header). Below 640 only the unit bar sticks.
   - **Truncated identities:** the full name, type and mechanism of an impact list's unit show on hover and keyboard focus once the text is cut off.
-- Add an experimental, no-JavaScript reading walkthrough over Trail pins, with bounded published-source excerpts and explicit generation and evidence limits (WDS-157).
+- Add an experimental, no-JavaScript reading walkthrough over Trail pins, with bounded published-source excerpts and explicit generation and evidence limits.
 
 ### Build
 
@@ -121,7 +121,7 @@ Add a file under `changelog/` instead of editing this section. See `changelog/RE
 - Beta redesign of the shell, workspace and pages.
   - Shell: a 64px activity rail of grouped destinations (Explore, Understand, Change) with Guide, keyboard help and Display at its foot; one 44px top bar holding the breadcrumbs, the command search, a Files opener and a status chip that also carries the build-mismatch warning (the full-width banner is gone); on a phone, a 48px bar (Files, mark, current crumb, warning, search, Aa) and a bottom nav with a More disclosure. The Files sheet holds the file tree and the page's sections only.
   - Surfaces: the five Harness grounds (`--canvas`, `--surface`, `--raised`, `--stripe`, `--field`) in every theme, a 4px spacing scale, workspace and reading page modes, and hairline tables with no vertical gridlines and permanently underlined links.
-  - Unit pages start with the source: a title and one linked facts line, a sticky tab row with the tab's controls docked beside it, and Details (the facts tiles, at `#relations`) and Outline as closed disclosures. Line 1 of the code sits within 220px on desktop and 250px on a phone. Phones get a Rails notes disclosure. On the Code tab, Open in editor is the primary action once an editor is set; Definition L1 sits in the tab row.
+  - Unit pages start with the source: a title and one linked facts line, a sticky tab row with the tab's controls docked beside it, a collapsed inline facts strip (`#unit-facts`) above the code, and Outline as a closed disclosure. Phones get a Rails notes disclosure. On the Code tab, Open in editor is the primary action once an editor is set; Definition L1 sits in the tab row.
   - Home leads with the indexed unit count, one search, three start cards, the hubs and the types, with the status folded. Units is one table grouped by type with sticky group heads, a type rail and phone pills. Impact's range overview opens on a coverage note, four counts and a "Needs review first" queue. The choosers read as one column with a short caption and "How this works".
   - Copy: design and ticket codes and raw report values no longer appear in rendered text; the file tree shows whole file names, a bare unit count, and an unresolved chip only when there are some.
 - Center the no-index and sign-in pages within the available content area while preserving readable text and scrolling in short windows.
@@ -232,7 +232,7 @@ Add a file under `changelog/` instead of editing this section. See `changelog/RE
   model and unit names scroll with keyboard or touch instead of clipping them.
 - Scroll oversized summary fact values horizontally instead of splitting class-name segments.
 - Give explanation controls native button semantics, name Mermaid source regions, correct the Schema section label, and keep narrow page tabs reachable through contained keyboard-accessible scrolling. Use native scrollbars without fades that obscure text at scroll edges.
-- Keep History timeline date labels readable as the plot narrows, retaining endpoint dates and suppressing colliding interior ticks after font loading and resizing (WDS-150).
+- Keep History timeline date labels readable as the plot narrows, retaining endpoint dates and suppressing colliding interior ticks after font loading and resizing.
 - List documentation separately from recorded dependents in Impact and Used by. Exclude it from Impact headline counts by default, offer a count-docs control, and omit test coverage claims on documentation rows.
 - An `include` line's note in the code view says "inlined below" again for a namespaced concern once the index records concerns by full name (Woods' fix for lost-in-the/woods#955). The note compared only the last segment of the written constant, so every namespaced include would have read "not in the index". It now matches the written name against the full name, and an include written relative to its namespace against the full name it ends. A rooted include (`include ::Canopy::MoneyColumns`) gets a note for the first time, and matches only that exact full name. An index written before that Woods change records short names; there, a namespaced include reads "not in the index" until the index is rebuilt with `woods:extract`.
 - Warn when a published index was written by another Woods build, and explain failed payload reads with a re-extraction panel instead of a server error. Show the published branch and build comparison in status.
@@ -252,8 +252,8 @@ Add a file under `changelog/` instead of editing this section. See `changelog/RE
 - Reduce repeated horizontal margins around mobile content panels and their nested sections, leaving more room for ERD, Impact and Code while preserving scrolling and control sizes.
 - The page keys controller mounts once, on the body. The Passage tab and both impact pages mounted it a second time on their body element, so every page key ran its handler twice (`y` wrote once only because the first handler marked the key handled). Regression specs cover the single mount, `on:`-scoped callbacks listed under their own event only, and the existing path-extension, palette and copy-key fixes.
 - Keep route files in the palette’s units group with their actual type and link; list only route units in the routes group.
-- Keep Passage filter matrix action headings readable within padded columns, including followers and following, while retaining fixed layout and horizontal scrolling (WDS-144, D-17).
-- Keep the Passage lifecycle section in view when switching events, including keyboard navigation, reload and Back, while preserving action and export context (WDS-145).
+- Keep Passage filter matrix action headings readable within padded columns, including followers and following, while retaining fixed layout and horizontal scrolling (D-17).
+- Keep the Passage lifecycle section in view when switching events, including keyboard navigation, reload and Back, while preserving action and export context.
 - Preserve incomplete Passage and Impact coverage: omitted action facts, missing templates or ivar metadata, and depth-limited partial chains stay unknown while available findings remain visible. Shared-partial focus follows render callers to their owners.
 - Show the published draw file and line on controller Routes tabs, correct Callers help for mixin reference tags, and highlight TypeScript, TSX, JSX, JavaScript modules and Markdown with their own lexers. Route locations wrap so their full path and line remain readable.
 - Resolve file-tree, palette, path-search and source-line links by the typed unit recorded at each file, including additional source paths; keep cached file trees separate across indexes.
@@ -265,7 +265,7 @@ Add a file under `changelog/` instead of editing this section. See `changelog/RE
   - **Freshness** runs Woods' quick check once per index and generation for 30 seconds instead of on every request. The bar says "no drift seen" when Woods' new coverage shows no drift in what it read, and links to a freshness row on the status page with the coverage, Woods' reasons and next steps in plain words.
 - Keep highlighted Code gutters opaque so horizontally scrolled source does not paint over line numbers and activity ink.
 - Count the distinct tables drawn by Woods in table-unit Schema diagrams.
-- Long table values now show “↔ Scroll value” while they overflow, distinguishing their native scroll area from the surrounding table (WDS-149). The conditional cue remains visible before JavaScript measures the value, and accessible scrolling instructions are removed when it fits.
+- Long table values now show “↔ Scroll value” while they overflow, distinguishing their native scroll area from the surrounding table. The conditional cue remains visible before JavaScript measures the value, and accessible scrolling instructions are removed when it fits.
 - The token sign-in field stays visible below 640px. It was styled as the file tree, which the responsive rules hide on a narrow screen, so a phone reader could not enter the token. It now has its own styling, unchanged at desktop widths.
 - The "Used by" tile on a unit page no longer leaves dependents off.
   - When a unit has more dependent types than the tile has rows, the last row collects the rest as "other".

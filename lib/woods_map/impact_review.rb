@@ -17,7 +17,7 @@ module WoodsMap
       ['template reads an unassigned @variable', 'note', 'view instance_variables + action assigns', 'structural',
        'per-action facts'],
       ['job without retry touched', 'note', 'job retry_on / discard_on', 'job metadata', nil],
-      ['hub touched', 'blocking', 'graph_analysis.hubs', 'typed edges', nil],
+      ['key unit touched', 'blocking', 'graph_analysis.hubs', 'typed edges', nil],
       ['bridge touched', 'blocking', 'graph_analysis.bridges', 'typed edges', nil],
       ['cycle entered', 'note', 'graph_analysis.cycles', 'typed edges', nil],
       ['cross-database association added', 'blocking', 'association.through_db, both generations',
@@ -163,8 +163,8 @@ module WoodsMap
 
     def hub_findings
       @radius.focus.select { |id| @radius.hubs.key?(id) }.map do |id|
-        Finding.new(severity: 'blocking', text: 'A hub is in the focus', where: id,
-                    evidence: "#{@radius.hubs[id]} units depend on it", layer: 'typed edges', rule: 'hub touched')
+        Finding.new(severity: 'blocking', text: 'A key unit is in the focus', where: id,
+                    evidence: "#{@radius.hubs[id]} units depend on it", layer: 'typed edges', rule: 'key unit touched')
       end
     end
 

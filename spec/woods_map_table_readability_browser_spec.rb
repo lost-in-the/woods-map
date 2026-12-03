@@ -49,16 +49,26 @@ RSpec.describe 'ERD, Impact and Passage table readability in Chromium', type: :r
     JS
   end
 
-  # @return [String] ERD group table keeps headers separated and avoids clipped-scroll hint clutter
+  # @return [String] ERD table keeps headers separated, contains long names, and avoids hint clutter
   def erd_runner
     <<~JS
       #{table_measurements}
       const table = document.querySelector('table[aria-label="Tables in this group"]')
       const cells = table ? [table.querySelector('td[data-h="table"]'), table.querySelector('td[data-h="model"]')] : []
+      let longContained = false
+      if (table && cells[0]) {
+        const link = cells[0].querySelector('a')
+        if (link) {
+          const probe = "PublishedIdentifierWithoutBreaks".repeat(4)
+          link.textContent = probe
+          longContained = link.textContent === probe &&
+            document.documentElement.scrollWidth <= document.documentElement.clientWidth
+        }
+      }
       report({
         overlap,
         tablePresent: !!table && cells.every((cell) => !!cell && cell.textContent.trim().length > 0),
-        contained,
+        contained: contained && longContained,
         hintsAbsent: table ? table.querySelectorAll('.table-value-hint').length === 0 : false
       })
     JS

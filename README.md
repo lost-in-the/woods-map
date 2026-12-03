@@ -6,10 +6,10 @@ read each unit as Rails runs it, follow references and data passages, see
 lifecycles, relationship graphs, schema and history, and share change-impact
 reports with links that open on the interesting part.
 
-Status: M1 Reading, M2 Passage, M3 Diagrams (Lifecycle, Schema, ERD, Landscape), M4 History, M4b Impact, M5 Graph, M6 Trail and M8 Staging are implemented; M7 Guide is implemented behind `guide_enabled = true` (off by default). See [`docs/design/plan.md`](docs/design/plan.md) for the milestone plan, decision log, boards and design study (active work is tracked in Linear and GitHub issues).
+Status: M1 Reading, M2 Passage, M3 Diagrams (Lifecycle, Schema, ERD, Landscape), M4 History, M4b Impact, M5 Graph, M6 Trail and M8 Staging are implemented; M7 Guide is implemented behind `guide_enabled = true` (off by default). See [`docs/design/plan.md`](docs/design/plan.md) for the milestone plan, decision log, boards and design study (active work is tracked in GitHub issues).
 
 ```ruby
-# Gemfile
+# Gemfile (move outside :development if mounting in staging/production)
 gem "woods-map", "~> 0.1", group: :development
 
 # config/routes.rb

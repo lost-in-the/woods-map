@@ -31,10 +31,16 @@
             parts = []
             parts << "#{rec[:code]} code" if rec[:code].positive?
             parts << "#{rec[:schema]} schema" if rec[:schema].positive?
+            parts << "#{rec[:test_units]} #{'test unit'.pluralize(rec[:test_units])}" if rec[:test_units].positive?
+            parts << "#{rec[:counted_docs]} documentation" if rec[:counted_docs].positive?
             parts_text = parts.any? ? " (#{parts.join(', ')})" : ''
+            hops = []
+            hops << "#{rec[:direct]} direct" if rec[:direct].positive?
+            hops << "#{rec[:transitive]} transitive" if rec[:transitive].positive?
+            sum_prefix = hops.size == 2 ? "#{hops.join(' + ')} = " : (hops.any? ? "#{hops.first}, " : '')
             docs_part = rec[:docs].positive? ? " plus #{rec[:docs]} documentation" : ''
-            tests_part = rec[:tests].positive? ? " #{rec[:tests]} mapped #{'spec'.pluralize(rec[:tests])}." : ''
-            [{ text: "#{rec[:direct]} direct + #{rec[:transitive]} transitive = #{rec[:total]} counted#{parts_text}#{docs_part}.#{tests_part} Unit pages count 1-hop edges. Impact counts reach within depth #{r.depth}." }]
+            tests_part = rec[:tests].positive? ? " #{rec[:tests]} mapped #{'test'.pluralize(rec[:tests])}." : ''
+            [{ text: "#{sum_prefix}#{rec[:total]} counted#{parts_text}#{docs_part}.#{tests_part} Unit pages count 1-hop edges. Impact counts reach within depth #{r.depth}." }]
           end },
         { label: 'documentation', count: r.documentation.size, items: r.documentation.first(8).map { |a| { key: '·', text: unit_link(a.identifier, a.type), own: a.via } } },
         { label: 'limits', count: 3, items: [

@@ -10,7 +10,7 @@ RSpec.describe WoodsMap::ImpactReview do
   it 'runs the rules one generation allows' do
     v = review('User')
     expect(v.findings.map { |f| [f.rule, f.severity, f.where] })
-      .to contain_exactly(['hub touched', 'blocking', 'User'], ['cycle entered', 'note', 'User'])
+      .to contain_exactly(['key unit touched', 'blocking', 'User'], ['cycle entered', 'note', 'User'])
     expect(v.rules.size).to eq(9)
     expect(v.rules.count { |x| x.result.is_a?(Integer) }).to eq(4)
   end

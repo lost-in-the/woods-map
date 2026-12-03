@@ -16,7 +16,7 @@ RSpec.describe 'Impact', type: :request do
       expect(response).to have_http_status(:ok)
     end
     get '/woods/impact', params: { focus: 'User', lens: 'risks' }
-    expect(response.body).to include('A hub is in the focus').and include('needs a range')
+    expect(response.body).to include('A key unit is in the focus').and include('needs a range')
   end
 
   it 'names a range it cannot report and a focus it cannot find' do

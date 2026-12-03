@@ -9,7 +9,7 @@ module WoodsMap
     # One line of the composite with where it came from.
     Line = Struct.new(:number, :text, :origin, :label, :concern, keyword_init: true)
 
-    INCLUDED_FROM = /\A# │ Included from: (\S+)/
+    INCLUDED_FROM = /\A# │ Included from: ([^\s│]+)/
     END_BLOCK = /\A# ─+ End (\S+) ─+\z/
     FRAME = /\A# [┌└]─+[┐┘]\z/
     DEFINITION = /\A\s*(class|module)\s/
