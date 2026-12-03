@@ -58,7 +58,7 @@ RSpec.describe WoodsMap::ImpactRisks do
         ['Callback side effects changed: before_save lock_unit_cost writes unit_cost_cents.',
          'Part of a dependency cycle: PrintRun → PressBatch → PrintRun.',
          'DispatchPressJob joins two parts of the dependency graph. A change here can reach both parts.',
-         '2 widely used units are in this comparison. PrintRun has the widest reach: 9 units use PrintRun.']
+         '2 key units are in this comparison. PrintRun has the widest reach: 9 units use PrintRun.']
       )
       expect(reasons.join).not_to include('graph_analysis', 'hubs,')
     end

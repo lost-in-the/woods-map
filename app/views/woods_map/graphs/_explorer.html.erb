@@ -77,8 +77,8 @@
     <section class="sec">
       <div class="dia graph" data-graph-target="panel" hidden>
         <div class="dh"><b>Connections</b><span class="gfacts" data-graph-target="facts"></span><span class="tools">
-          <a class="tool" href="<%= woods_map.unit_path(type: type, identifier: identifier) %>" data-graph-target="openCode" title="Open the selected unit's code">code: <%= identifier %></a>
-          <a class="tool" href="#edge-list" title="Jump to the edge list below">list</a>
+          <a class="tool" href="<%= woods_map.unit_path(type: type, identifier: identifier) %>" data-graph-target="openCode" title="Open the selected unit's code">Open code: <%= identifier %></a>
+          <a class="tool" href="#edge-list" title="Jump to the edge list below">Edge list</a>
           <%= render 'woods_map/components/mermaid_tools', text: n.mermaid, name: "#{identifier} neighbourhood depth #{n.depth}", url: local_assigns[:mermaid_url], refused: n.refusal.present? %>
           <button class="tool" type="button" aria-pressed="false" aria-controls="graph-flowchart" data-graph-target="flowchart" data-action="graph#flowchart" title="Switch to the static Mermaid flowchart and source">Mermaid view</button>
         </span></div>
@@ -101,7 +101,7 @@
         <% legend << [tag.i(class: 'sw gtl'), 'changed in timeline window'] if timeline&.commits&.any? %>
         <% if blast %><% legend += blast_legend.map { |text, distance| [tag.i(class: 'sw gblast', data: { distance: distance }), text] } %><% end %>
         <%= render 'woods_map/components/legend', entries: legend,
-                                                     note: 'widely used: many units depend on it · cycle: part of a dependency cycle',
+                                                     note: 'key unit: many units depend on it · cycle: part of a dependency cycle',
                                                      provenance: ['typed edges', 'weight = pagerank', "gen #{@repository.generation_number}"] %>
       </div>
       <p class="cap refusal" role="status" data-graph-target="message" hidden></p>

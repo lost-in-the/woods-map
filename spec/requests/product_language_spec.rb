@@ -104,7 +104,7 @@ RSpec.describe 'Product language', type: :request do
   end
 
   it 'uses one product word for each place and control, never its retired name' do
-    retired = /\bERD\b|\bchunks?\b|\bPassage\b|fan-in|blast radius|graph page|C4 dynamic|\(no namespace\)/i
+    retired = /\bERD\b|\bchunks?\b|\bPassage\b|fan-in|blast radius|graph page|C4 dynamic|\(no namespace\)|widely used/i
     leaks = documents.except('/woods/guidelines')
                      .transform_values { |doc| visible_text(doc, without_code: true).scan(retired).uniq }
     expect(leaks.reject { |_, hits| hits.empty? }).to eq({})

@@ -46,16 +46,18 @@
       </section>
     <% end %>
     <% if h.table? %>
-      <% strip = h.strip %>
-      <% by_gen = h.by == 'generation' %>
-      <% bar_url = by_gen ? ->(number) { history_tab_url(@page, by: 'generation', gen: number, week: nil, span: nil, all: nil, anchor: 'commits') } : ->(first) { history_tab_url(@page, week: first.iso8601, gen: nil, span: nil, all: nil, anchor: 'commits') } %>
-      <% strip_label = by_gen ? "#{strip.total} commits touching #{h.paths_label} #{by_author} in #{h.days} days by the retained generation that first carried them, #{strip.recent_total} in gen #{@repository.generation_number}" : "#{strip.total} commits touching #{h.paths_label}#{by_author} in #{h.days} days, #{strip.recent_total} in the last 4 weeks" %>
-      <% legend = by_gen ? [[tag.span('▮', class: 'sw-bar'), 'commits first carried by a retained generation'], [tag.span('▮', class: 'sw-recent'), "gen #{@repository.generation_number}, this one"]] : [[tag.span('▮', class: 'sw-bar'), "commits per #{strip.step == 1 ? 'day' : 'week'}"], [tag.span('▮', class: 'sw-recent'), 'last 4 weeks'], [tag.span('┆', class: 'sw-gen'), 'generation extracted'], [tag.span('↔', class: 'brush-hint', data: { needs_js: true }), 'drag across bars, or Shift+←/→ on a bar then Enter, to pick a span']] %>
-      <% exports = h.any? ? safe_join(['XY chart ', render('woods_map/components/mermaid_tools', text: h.mermaid('xychart').to_s, name: "#{@page.identifier} history xychart", url: woods_map.unit_history_mmd_path(type: @page.type, identifier: @page.identifier, view: 'xychart', range: h.range)), ' · timeline ', render('woods_map/components/mermaid_tools', text: h.mermaid('timeline').to_s, name: "#{@page.identifier} history timeline", url: woods_map.unit_history_mmd_path(type: @page.type, identifier: @page.identifier, range: h.range))]) : nil %>
-      <%= render 'woods_map/components/diagram', title: (by_gen ? 'Commits by generation' : 'Commits'), facts: [h.paths_label, ("by #{h.author}" if h.author), "#{strip.total} in #{h.days}d", (by_gen ? "#{strip.recent_total} in gen #{@repository.generation_number}" : "#{strip.recent_total} in 4 weeks")].compact,
-                 body: render('woods_map/history/strip', strip: strip, bar_url: bar_url, selected: (by_gen ? h.gen : (h.span || h.week)), label: strip_label,
-                              brush_url: (by_gen ? nil : history_tab_url(@page, span: '__SPAN__', week: nil, gen: nil, all: nil, anchor: 'commits'))),
-                 legend: legend, provenance: [exports].compact %>
+      <section class="sec" aria-label="Commit activity">
+        <% strip = h.strip %>
+        <% by_gen = h.by == 'generation' %>
+        <% bar_url = by_gen ? ->(number) { history_tab_url(@page, by: 'generation', gen: number, week: nil, span: nil, all: nil, anchor: 'commits') } : ->(first) { history_tab_url(@page, week: first.iso8601, gen: nil, span: nil, all: nil, anchor: 'commits') } %>
+        <% strip_label = by_gen ? "#{strip.total} commits touching #{h.paths_label} #{by_author} in #{h.days} days by the retained generation that first carried them, #{strip.recent_total} in gen #{@repository.generation_number}" : "#{strip.total} commits touching #{h.paths_label}#{by_author} in #{h.days} days, #{strip.recent_total} in the last 4 weeks" %>
+        <% legend = by_gen ? [[tag.span('▮', class: 'sw-bar'), 'commits first carried by a retained generation'], [tag.span('▮', class: 'sw-recent'), "gen #{@repository.generation_number}, this one"]] : [[tag.span('▮', class: 'sw-bar'), "commits per #{strip.step == 1 ? 'day' : 'week'}"], [tag.span('▮', class: 'sw-recent'), 'last 4 weeks'], [tag.span('┆', class: 'sw-gen'), 'generation extracted'], [tag.span('↔', class: 'brush-hint', data: { needs_js: true }), 'drag across bars, or Shift+←/→ on a bar then Enter, to pick a span']] %>
+        <% exports = h.any? ? safe_join(['XY chart ', render('woods_map/components/mermaid_tools', text: h.mermaid('xychart').to_s, name: "#{@page.identifier} history xychart", url: woods_map.unit_history_mmd_path(type: @page.type, identifier: @page.identifier, view: 'xychart', range: h.range)), ' · timeline ', render('woods_map/components/mermaid_tools', text: h.mermaid('timeline').to_s, name: "#{@page.identifier} history timeline", url: woods_map.unit_history_mmd_path(type: @page.type, identifier: @page.identifier, range: h.range))]) : nil %>
+        <%= render 'woods_map/components/diagram', title: (by_gen ? 'Commits by generation' : 'Commits'), facts: [h.paths_label, ("by #{h.author}" if h.author), "#{strip.total} in #{h.days}d", (by_gen ? "#{strip.recent_total} in gen #{@repository.generation_number}" : "#{strip.recent_total} in 4 weeks")].compact,
+                   body: render('woods_map/history/strip', strip: strip, bar_url: bar_url, selected: (by_gen ? h.gen : (h.span || h.week)), label: strip_label,
+                                brush_url: (by_gen ? nil : history_tab_url(@page, span: '__SPAN__', week: nil, gen: nil, all: nil, anchor: 'commits'))),
+                   legend: legend, provenance: [exports].compact %>
+      </section>
     <% end %>
     <section class="sec" aria-labelledby="commits-title" id="commits" data-controller="rows">
       <% shown = h.commits %>

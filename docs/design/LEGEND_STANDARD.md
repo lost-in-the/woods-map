@@ -24,10 +24,10 @@ Every diagram panel (`.dia`) in Woods Map uses the shared `_legend.html.erb` foo
 | `:transition` | Labeled state transition (`event [guard] / callbacks`) | State machine |
 | `<i class="sw ...">` | Node type hue, focus unit, changed/blast state | Graph, History |
 
-## 3. Separate visual key from notes and provenance
-`_legend.html.erb` renders two distinct bands inside `.dia .legend`:
-1. **Key band (`.lg-items`):** Flex-wrapped `[mark] [concise 2–6 word label]` pairs.
-2. **Meta band (`.lg-meta`):** Optional short footnote (`note:` — e.g. `"Step numbers match the table below"`) on the left, and quiet provenance (`provenance:` — e.g. `resolved chain · gen 2`) on the right.
+## 3. Keep legends compact; add a second band only for footnotes
+`_legend.html.erb` uses a single band by default and expands to two bands only when a diagram carries an explanatory footnote:
+1. **Key band (`.lg-items`):** Flex-wrapped `[mark] [concise 2–6 word label]` pairs. When no footnote is present, quiet provenance (`provenance:` — e.g. `namespace (views grouped) · gen 2`) sits inline at the right end of this row (`margin-left: auto`), avoiding a near-empty second footer.
+2. **Meta band (`.lg-meta`):** Rendered **only when `note:` is present** (or when `items` is empty): short footnote on the left (e.g. `"Showing top 18 of 42 groups by links"`) and provenance on the right, separated from `.lg-items` by a hairline rule.
 
 Never pack prose footnotes into the key band as empty-mark `['', '...']` entries; pass `note:` (or let `_legend.html.erb` promote blank-mark entries into `.lg-note`).
 

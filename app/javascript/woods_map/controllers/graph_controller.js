@@ -173,7 +173,7 @@ export default class extends Controller {
     const elements = []
     for (const node of nodes) {
       const d = node.data
-      const meta = [d.type_label || d.type, d.hub ? "widely used" : null, d.cycle ? "cycle" : null].filter(Boolean).join(" · ")
+      const meta = [d.type_label || d.type, d.hub ? "key unit" : null, d.cycle ? "cycle" : null].filter(Boolean).join(" · ")
       const boundary = hidden.get(d.id)
       const more = boundary && boundary.hidden_nodes > 0
         ? `  +${boundary.hidden_nodes} hidden`
@@ -189,6 +189,7 @@ export default class extends Controller {
       })
     }
     const marks = { elements: performance.now() - started }
+    this.canvasTarget.dataset.nodeLabels = elements.map((el) => el.data.label).join(" | ")
     const positions = this.constructor.butterfly(nodes, edges, this.focusId, elements)
     marks.layout = performance.now() - started
     this.butterflyPositions = positions
@@ -1013,7 +1014,7 @@ tintWindow(from, to) {
     const d = this.byId?.get(id)
     if (!d || !d.identifier || !d.type) return
     this.openCodeTarget.href = this.resolveUrl(this.codeUrlValue, d)
-    this.openCodeTarget.textContent = `code: ${d.identifier}`
+    this.openCodeTarget.textContent = `Open code: ${d.identifier}`
   }
 
   // Rails route globbing escapes everything outside RFC 3986's unreserved

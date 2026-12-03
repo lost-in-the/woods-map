@@ -40,7 +40,7 @@ module WoodsMap
     #
     # @return [String]
     def hub_scope(row, changed, affected)
-      hubs = "#{row.count.to_i} widely used units"
+      hubs = "#{row.count.to_i} key #{'unit'.pluralize(row.count.to_i)}"
       moved, reached = hub_split(row, changed, affected)
       return "#{hubs} are in this comparison." if moved.nil?
       return "#{hubs} are affected." if moved.zero?

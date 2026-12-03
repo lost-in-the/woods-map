@@ -34,8 +34,9 @@
               name: "landscape components by #{c.group}",
               mermaid_url: woods_map.landscape_diagram_mmd_path(diagram: 'components', group: c.group, top_level: (d.hide_ungrouped ? '0' : nil)),
               mermaid: d.mermaid, refusal: d.refusal,
+              node_target_prefix: 'component-',
               label: "Structure of #{@landscape.system_name} by #{by}: #{d.drawn_components.size} groups and #{d.drawn_relationships.size} group edges",
-              legend: [[legend_mark(:container), 'code group with its units'], [legend_mark(:arrow), 'code links (thick = 10+ links)']],
+              legend: [[legend_mark(:container), 'code group (click to inspect)'], [legend_mark(:arrow), 'code links (thick = 10+ links)']],
               legend_note: d.scope_note,
               provenance: [(c.group == 'package' ? 'Packwerk package' : (c.group == 'cluster' ? 'domain clusters' : 'namespace (views grouped)')), "gen #{@repository.generation_number}"] %>
       </section>
@@ -51,13 +52,13 @@
           </span>
         <% end %>
       </header>
-      <p class="cap">Expand a group for its top units and links, or open its key unit.</p>
       <% case c.limit %>
       <% when :no_packages %>
         <%= render 'woods_map/components/empty_state', title: 'No Packwerk packages in this snapshot', text: safe_join(['Woods records a package for each ', tag.code('package.yml'), '. This application has none. Group by ', link_to('namespace', woods_map.landscape_path(tab: 'components', group: 'namespace')), ' or by ', link_to('domain cluster', woods_map.landscape_path(tab: 'components', group: 'cluster')), ' instead.']) %>
       <% when :no_clusters %>
         <%= render 'woods_map/components/empty_state', title: 'No domain clusters in this snapshot', text: safe_join(['Woods publishes domain clusters from ', link_to('the Woods issue', 'https://github.com/lost-in-the/woods/issues/799', title: 'woods#799'), '. Group by ', link_to('namespace', woods_map.landscape_path(tab: 'components', group: 'namespace')), ' instead.']) %>
       <% else %>
+        <p class="cap">Expand a group for its top units and links, or open its key unit.</p>
         <% group_jump = lambda do |name|
              if name == 'Views' && c.group == 'namespace'
                link_to('Views', woods_map.units_path(type: 'view_template'))
@@ -149,6 +150,7 @@
               rows: rows %>
       <% end %>
     </section>
-    <%= render 'woods_map/shared/status', items: ["structure by #{by}", 'code links', "gen #{@repository.generation_number}"], keys: [[%w[/], 'search'], [%w[j k], 'rows'], [%w[e], 'expand all']] %>
+    <% status_keys = c.limit ? [[%w[/], 'search']] : [[%w[/], 'search'], [%w[j k], 'rows'], [%w[e], 'expand all']] %>
+    <%= render 'woods_map/shared/status', items: ["structure by #{by}", 'code links', "gen #{@repository.generation_number}"], keys: status_keys %>
   </div>
 </div>

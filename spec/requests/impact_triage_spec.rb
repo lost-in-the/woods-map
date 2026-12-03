@@ -47,7 +47,7 @@ RSpec.describe 'Impact triage and chooser actions', type: :request do
     stub_range_report(range_report_data.merge('risks' => risks))
     get '/woods/impact', params: { from: 'gen:1', to: 'now' }
     expect(doc.at_css('.review-queue .alert-row-meta').text)
-      .to eq('2 widely used units: 1 changed, 1 affected. UsersController has the widest reach: 15 units use ' \
+      .to eq('2 key units: 1 changed, 1 affected. UsersController has the widest reach: 15 units use ' \
              'UsersController.')
   end
 

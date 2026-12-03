@@ -49,3 +49,34 @@ no specimen needed.
 | 38 | Checkbox and filters | control | C2, Flows, Graph | 1 | 2 | 1 | 0 | 4 | P3 | built | accent-color purple+; label is the hit area; 22px on coarse pointers |
 | 39 | Icon rail (diagram type) with tooltip | control | C4, Flows | 1 | 1 | 2 | 0 | 4 | P3 | built | Unicode glyphs ↕ ⤵ ≡ ⎘, pressed state purple+ border; D-20 |
 | 40 | Inline code and kbd | text | all | 2 | 0 | 1 | 0 | 3 | P3 | settled | Fira Code, no chip background inside the map |
+
+## Component boundaries and CSS contracts
+
+These rules prevent layout drift, ghost chrome, and style collisions when adding or editing views in `app/assets/stylesheets/woods_map/map.css` (without modifying frozen `tokens.css`). Every rule below is enforced automatically by `script/ui-consistency-audit.mjs`:
+
+1. **Single-owner horizontal gutter (`margin` or `padding`, never both):**
+   - Full-bleed chrome bands (`.ident`, `.ws-tabs`, `.page-main > .tabs.page-tabs`) own the horizontal gutter via `padding-inline` (`var(--s5)` at ≥ 960px, `var(--s4)` below 960px) so bottom rules and sticky backgrounds run edge-to-edge.
+   - Direct blocks inside `.main` (`.sec`, `.view-toolbar`, `.unit-facts-strip`, `.trail-risk-strip`) own the horizontal gutter via `margin-inline` and `padding-inline: 0` (except framed strips, whose inner padding belongs to the card). Modifier classes such as `.struct-toolbar` must never add horizontal padding on top of `.view-toolbar`.
+   - Every tabbed page (Landscape, Impact, Unit) uses the same full-bleed tab hairline and flushes the first `.tab` label (`padding-left: 0` on `:first-child`) to the `.ident .t1` left edge. `.ident` omits its bottom divider whenever followed by `.tabs` or `.ws-tabs`.
+
+2. **No empty chrome wrappers in the DOM:**
+   - Gate optional chrome containers (`.ws-dock`, `.view-toolbar`, `.lg-meta`, `.unit-facts-strip`) in ERB when their slot is empty, and add defensive `:empty { display: none }` CSS so tabs without controls never reserve blank vertical bands.
+   - Collapsible `.unit-facts-strip` cards must always declare non-zero bottom spacing (`margin-bottom: var(--s3)`) above `.cvwrap` so they never sit flush against line 1 of the code view, and on phones `.ws-dock` closes with a hairline divider above page content.
+
+3. **Empty states replace the entire data region:**
+   - When a section is empty or limited (e.g. `?group=package` without Packwerk), suppress table-only captions (`.cap`), header tools, and row keyboard shortcuts (`j`/`k`, `e`).
+   - `.main .sec > .empty-state` renders as a flush-aligned framed panel (`border: 1px solid var(--rule)`, `background: var(--panel)`, `padding: var(--s5)`) aligned with the section heading.
+
+4. **One segmented-control geometry; zero universal child layout rules:**
+   - `.seg` always uses `display: inline-flex; align-items: stretch; gap: 0` with one internal divider (`+ * { border-left: ... }`) so active bottom indicators sit flush against adjacent dividers.
+   - Never apply layout spacing (`gap`, `padding`, `margin`) to universal child selectors such as `.tools > *`; target explicit child classes (`.tool`, `.dia-export`, `.seg`).
+
+5. **Consistent diagram headers, legends, and interactivity:**
+   - All `.dia > .dh .tools` controls (Mermaid and Cytoscape alike) share uniform height (`28px` desktop, `36px` mobile) and Sentence-case labels (`Open code`, `Edge list`, `Export ▾`, `Mermaid view` / `Mermaid source`).
+   - `_legend.html.erb` uses a single band with inline right-aligned provenance when `note:` is absent, adding `.lg-meta` only when a footnote exists.
+   - Pele diagrams that map onto a table below pass `node_target_prefix:` so diagram boxes are clickable and keyboard-accessible without violating CSP (`links: false`).
+
+6. **Wrapping-first metadata on phones & single-source vocabulary:**
+   - Never keep `white-space: nowrap; text-overflow: ellipsis` on multi-fact metadata lines (`.facts-line`) below `640px`; wrap cleanly instead.
+   - Retired terms listed in `docs/design/PRODUCT_LANGUAGE.md` (including `widely used`, `fan-in`, `blast radius`, `C4 dynamic`, `(no namespace)`) are enforced across both HTML (`spec/requests/product_language_spec.rb`) and runtime JS/Cytoscape labels (`script/ui-consistency-audit.mjs`).
+   - Edit component rules in place in `map.css` rather than stacking conflicting overrides at the end of the file.

@@ -56,6 +56,17 @@ RSpec.describe 'Landscape components, charts and sharing', type: :request do
       expect(response.body).to include('no Packwerk packages')
     end
 
+    it 'omits table captions and row shortcuts on empty states and wires clickable Structure nodes' do
+      empty = page('/woods/landscape/components?group=package')
+      expect([empty.at_css('.sec > p.cap'), empty.at_css('.status').text])
+        .to match([be_nil, satisfy { |t| t.exclude?('expand all') }])
+
+      structure = page('/woods/landscape/components')
+      expect(structure.at_css('.dia')['data-diagram-node-target-prefix-value']).to eq('component-')
+      expect([structure.at_css('.dia .legend .lg-items .prov'), structure.at_css('.dia .legend .lg-meta')])
+        .to match([be_present, be_nil])
+    end
+
     it 'groups by the published domain clusters' do
       document = page('/woods/landscape/components?group=cluster')
       expect(document.css('table[aria-label="Code structure groups"] tbody tr:not(.sub) td:nth-child(2) b').map(&:text))

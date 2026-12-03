@@ -65,10 +65,11 @@ RSpec.describe 'Journey and LSP-like navigation across views', type: :request do
       expect(hub_links).to include(a_string_including('/woods/impact?depth=2&focus='))
     end
 
-    it 'offers an Open code link on the Graph explorer' do
+    it 'offers an Open code link on the Graph explorer and omits empty docks' do
       get '/woods/units/model/User/graph'
       open_code = html_response_document.at_css('a[data-graph-target="openCode"]')
-      expect([open_code&.[]('href'), open_code&.text]).to eq(['/woods/units/model/User', 'code: User'])
+      expect([open_code&.[]('href'), open_code&.text]).to eq(['/woods/units/model/User', 'Open code: User'])
+      expect(html_response_document.at_css('.ws-dock')).to be_nil
     end
 
     it 'adds direct unit links, expandable details, and graph jumps on Landscape Structure rows' do

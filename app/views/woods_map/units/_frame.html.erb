@@ -21,12 +21,13 @@
   </div>
   <div class="ctl ws-actions"><%= safe_join([render('woods_map/shared/share'), primary, impact_action(page)].compact, ' ') %></div>
 </header>
+<% dock_html = safe_join([
+     local_assigns[:controls].presence,
+     (local_assigns[:editor] && code_href ? link_to("Definition L#{definition}", code_href, class: 'tool def-link') : nil),
+     (content_for?(:dock) ? content_for(:dock).presence : nil)
+   ].compact) %>
 <div class="ws-tabs">
   <%= render 'woods_map/shared/tabs', tabs: unit_tabs(page, tab) %>
-  <div class="ws-dock">
-    <%= local_assigns[:controls] %>
-    <% if local_assigns[:editor] && code_href %><%= link_to("Definition L#{definition}", code_href, class: 'tool def-link') %><% end %>
-    <%= content_for(:dock) if content_for?(:dock) %>
-  </div>
+  <% if dock_html.present? %><div class="ws-dock"><%= dock_html %></div><% end %>
 </div>
 <% if current_since %><%= render 'woods_map/units/since', page: page, since: current_since %><% end %>

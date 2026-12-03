@@ -40,7 +40,7 @@
     <% note_count = flags.size - severe_count - warn_count %>
     <% warnings_section = capture do %>
       <section class="sec trail-warnings-wrap" aria-labelledby="trail-flags">
-        <header><h2 class="t2" id="trail-flags">Warnings <%= count_tag(flags.size) %><%= info_tip('Derived from published facts only: job resilience, transaction enqueues, callback conditions, flow conditionals and dynamic dispatch, cross-database edges, widely used units, and template @variables against the mailer action (advisory). Each names its evidence.') %></h2></header>
+        <header><h2 class="t2" id="trail-flags">Warnings <%= count_tag(flags.size) %><%= info_tip('Derived from published facts only: job resilience, transaction enqueues, callback conditions, flow conditionals and dynamic dispatch, cross-database edges, key units, and template @variables against the mailer action (advisory). Each names its evidence.') %></h2></header>
         <% if flags.any? %>
           <%= render 'woods_map/components/table', label: 'Warnings', min_width: '860px', columns: [{ label: 'warning', width: '240px' }, { label: 'unit', width: '220px', cell_class: 'id' }, { label: 'what', width: '34%' }, { label: 'evidence' }],
                 rows: flags.map { |f| { cells: [trail_flag_chip(f), unit_link(*f.identity, label: breakable(f.identity.first)), safe_join([trail_flag_text(f), (f.file ? safe_join([' at ', code_line_link(f.file, f.line)]) : nil)].compact), tag.span(f.evidence, class: 'lyr', title: f.detail)] } } %>

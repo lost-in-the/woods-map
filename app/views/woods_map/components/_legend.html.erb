@@ -1,18 +1,21 @@
 <%# A legend (C4-Diagrams, D-17, docs/design/LEGEND_STANDARD.md): uniform visual
-    key items followed by an optional note + right-aligned provenance band.
+    key items with inline right-aligned provenance by default, expanding into a
+    bordered second band only when a footnote (note:) is present.
     Locals: entries (Array of [mark, text]), note (String or nil),
     provenance (Array of String or nil). Blank-mark entries are automatically
     promoted to the note band so visual marks stay aligned. %>
 <% items, auto_notes = entries.partition { |mark, _| mark.present? } %>
 <% notes = ([local_assigns[:note]] + auto_notes.map(&:last)).compact_blank %>
 <% prov = Array(local_assigns[:provenance]).compact_blank %>
+<% inline_prov = items.any? && notes.empty? && prov.any? %>
 <div class="legend">
   <% if items.any? %>
     <div class="lg-items">
       <% items.each do |mark, text| %><span class="lg-item"><span class="lg-mark" aria-hidden="true"><%= mark %></span><span class="lg-text"><%= text %></span></span><% end %>
+      <% if inline_prov %><span class="prov"><% prov.each do |item| %><span><%= item %></span><% end %></span><% end %>
     </div>
   <% end %>
-  <% if notes.any? || prov.any? %>
+  <% if notes.any? || (prov.any? && !inline_prov) %>
     <div class="lg-meta">
       <% if notes.any? %><span class="lg-note"><%= notes.join(' · ') %></span><% end %>
       <% if prov.any? %><span class="prov"><% prov.each do |item| %><span><%= item %></span><% end %></span><% end %>

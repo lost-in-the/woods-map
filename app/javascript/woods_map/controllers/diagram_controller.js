@@ -23,7 +23,7 @@ function cssomSvg(svg) {
 // diagram never fetch it. Colours and fonts come from the --pele-* tokens.
 export default class extends Controller {
   static targets = ["source", "canvas", "toggle", "fitGroup", "fitBtn", "fullBtn", "scroller", "message"]
-  static values = { label: String }
+  static values = { label: String, nodeTargetPrefix: String }
 
   async connect() {
     try {
@@ -55,6 +55,7 @@ export default class extends Controller {
       if (this.mounted.error) return this.fail(this.mounted.error)
 
       this.label()
+      this.wireNodeTargets()
       this.show(true)
       this.configureFit()
     } catch (error) {
@@ -127,13 +128,46 @@ export default class extends Controller {
       this.toggleTarget.hidden = false
       this.toggleTarget.setAttribute("aria-pressed", String(!drawn))
     }
-    if (this.hasFitTarget && !drawn) this.fitTarget.hidden = true
-    if (this.hasFitTarget && drawn && this.naturalWidth) {
-      const containerWidth = this.scrollerTarget.clientWidth || 360
-      this.fitTarget.hidden = !(this.naturalWidth > containerWidth + 8)
+    if (this.hasFitGroupTarget && !drawn) this.fitGroupTarget.hidden = true
+    if (this.hasFitGroupTarget && drawn && this.naturalWidth) {
+      const style = getComputedStyle(this.scrollerTarget)
+      const padX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0)
+      const containerWidth = Math.max(160, (this.scrollerTarget.clientWidth || 360) - padX)
+      this.fitGroupTarget.hidden = !(this.naturalWidth > containerWidth * 1.12)
     }
     // The cliff watches the scroller; the swap changes its width.
     this.scrollerTarget.dispatchEvent(new Event("scroll"))
+  }
+
+  // Wire CSP-safe click & keyboard navigation from Pele diagram boxes to their
+  // matching detail rows below (e.g. Structure diagram -> #component-<id>).
+  wireNodeTargets() {
+    if (!this.hasNodeTargetPrefixValue || !this.nodeTargetPrefixValue) return
+    const svg = this.canvasTarget.querySelector("svg")
+    if (!svg) return
+    const prefix = this.nodeTargetPrefixValue
+    for (const node of svg.querySelectorAll("g.pele-node[data-id]")) {
+      const targetId = `${prefix}${node.dataset.id}`
+      if (!document.getElementById(targetId)) continue
+      const label = node.textContent.replace(/\s+/g, " ").trim()
+      node.classList.add("is-interactive")
+      node.setAttribute("role", "button")
+      node.setAttribute("tabindex", "0")
+      node.setAttribute("aria-label", `Inspect ${label} in table below`)
+      const open = (event) => {
+        if (event.type === "keydown" && event.key !== "Enter" && event.key !== " ") return
+        const row = document.getElementById(targetId)
+        if (!row) return
+        event.preventDefault()
+        const toggle = row.querySelector(".tgl")
+        if (toggle && toggle.getAttribute("aria-expanded") !== "true") toggle.click()
+        row.scrollIntoView({ behavior: "smooth", block: "center" })
+        const focusable = row.querySelector(".struct-group-btn, .tgl, a, button")
+        if (focusable) focusable.focus({ preventScroll: true })
+      }
+      node.addEventListener("click", open)
+      node.addEventListener("keydown", open)
+    }
   }
 
   // Pele refused the text (too long, a syntax it does not know) or could
