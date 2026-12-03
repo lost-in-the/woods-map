@@ -160,7 +160,7 @@
       <% end %>
     </section>
     <% if c.base_classes.any? %>
-      <section class="sec" id="base-classes" aria-labelledby="base-classes-h" data-controller="rows">
+      <section class="sec" id="base-classes" aria-labelledby="base-classes-h">
         <header>
           <h2 class="t2" id="base-classes-h">Base classes <%= count_tag(c.base_classes.size) %><%= info_tip('Application-owned base classes with two or more direct subclasses via inheritance edges.') %></h2>
         </header>
@@ -169,7 +169,7 @@
               columns: [
                 { label: 'base class', width: '26%', cell_class: 'wrap-id' },
                 { label: 'type', width: '14%', cell_class: 'nw' },
-                { label: 'subclasses', width: '96px', cell_class: 'num' },
+                { label: 'count', width: '96px', cell_class: 'num' },
                 { label: 'direct subclasses' }
               ],
               rows: c.base_classes.map { |entry|

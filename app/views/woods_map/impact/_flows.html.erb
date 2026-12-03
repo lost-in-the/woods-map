@@ -15,11 +15,11 @@
       <%= render 'woods_map/impact/flow_table', flows: f, focus: [] %>
     <% end %>
   <% when :unreadable %>
-    <%= render 'woods_map/components/empty_state', title: 'Flow evidence unreadable', text: "Woods refused a flow artifact of gen #{@repository.generation_number} as unreadable or malformed; its evidence is unavailable, not empty.#{no_routes_note}" %>
+    <%= render 'woods_map/components/empty_state', title: 'Flow evidence unreadable', text: "Woods refused a flow artifact of gen #{@repository.generation_number} as unreadable or malformed. Its evidence is unavailable, not empty.#{no_routes_note}" %>
   <% when :unsupported %>
     <%= render 'woods_map/components/empty_state', title: 'This Woods cannot read flow membership', text: safe_join(['Entry points per unit need the published-index flow readers (', link_to('the Woods pull request', 'https://github.com/lost-in-the/woods/pull/805', title: 'woods#805'), ').', no_routes_note]) %>
   <% else %>
-    <%= render 'woods_map/components/empty_state', title: 'No flow membership in this generation', text: "Gen #{@repository.generation_number} publishes no inverted flow index: flows are precomputed only when the host sets precompute_flows. This is not a conclusive zero.#{no_routes_note}" %>
+    <%= render 'woods_map/components/empty_state', title: 'No flow membership in this snapshot', text: "Gen #{@repository.generation_number} publishes no inverted flow index. Flows are precomputed only when the host sets precompute_flows, so this does not prove nothing calls it.#{no_routes_note}" %>
   <% end %>
   <% if routes.any? && (f&.state != :available || f.total.zero?) %>
     <div class="impact-routes">

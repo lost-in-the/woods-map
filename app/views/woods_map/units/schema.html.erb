@@ -12,7 +12,7 @@
   <div class="main">
     <% if @schema.abstract? %>
       <section class="sec" aria-label="Abstract base class">
-        <p class="cap">Abstract ActiveRecord base class — no database table by design. Concrete subclasses define their own tables.</p>
+        <%= render 'woods_map/components/empty_state', title: 'Abstract ActiveRecord base class', text: 'This class has no database table by design. Concrete subclasses define their own tables.' %>
       </section>
     <% else %>
       <section class="sec" aria-label="Entity relationship">

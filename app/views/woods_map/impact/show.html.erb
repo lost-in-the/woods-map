@@ -28,8 +28,13 @@
         { label: 'direct dependents', count: r.direct.size, items: r.direct.first(8).map { |a| { key: '·', text: unit_link(a.identifier, a.type), own: a.via } } + (r.direct.size > 8 ? [{ key: '·', text: "+#{r.direct.size - 8} more" }] : []) + [{ key: '·', text: "#{r.counted.size} recorded dependents within depth #{r.depth} in all" }] },
         { label: 'totals breakdown', count: r.counted.size, notes: true, items: begin
             rec = v.reconciliation
-            docs_part = rec[:docs].positive? ? " (+ #{rec[:docs]} documentation)" : ''
-            [{ text: "#{rec[:direct]} direct + #{rec[:transitive]} transitive = #{rec[:total]} counted#{docs_part} (#{rec[:code]} code, #{rec[:schema]} schema); #{rec[:tests]} mapped #{'spec'.pluralize(rec[:tests])}. Unit pages count 1-hop edges; Impact counts multi-hop reach within depth #{r.depth}." }]
+            parts = []
+            parts << "#{rec[:code]} code" if rec[:code].positive?
+            parts << "#{rec[:schema]} schema" if rec[:schema].positive?
+            parts_text = parts.any? ? " (#{parts.join(', ')})" : ''
+            docs_part = rec[:docs].positive? ? " plus #{rec[:docs]} documentation" : ''
+            tests_part = rec[:tests].positive? ? " #{rec[:tests]} mapped #{'spec'.pluralize(rec[:tests])}." : ''
+            [{ text: "#{rec[:direct]} direct + #{rec[:transitive]} transitive = #{rec[:total]} counted#{parts_text}#{docs_part}.#{tests_part} Unit pages count 1-hop edges. Impact counts reach within depth #{r.depth}." }]
           end },
         { label: 'documentation', count: r.documentation.size, items: r.documentation.first(8).map { |a| { key: '·', text: unit_link(a.identifier, a.type), own: a.via } } },
         { label: 'limits', count: 3, items: [

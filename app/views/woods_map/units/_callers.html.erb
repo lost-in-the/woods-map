@@ -9,9 +9,9 @@
     <% dispatch = page.unit.dig('metadata', 'dynamic_dispatch') %>
     <% dispatch_roles = dispatch.is_a?(Hash) ? Array(dispatch['roles']).map(&:to_s) : [] %>
     <% if dispatch_roles.any? { |role| role.include?('handler') } %>
-      <p class="cap">No static reference names <%= page.identifier %> in this generation. Woods flagged this unit as a dynamically dispatched handler (<%= dispatch_roles.join(', ').tr('_', ' ') %>) — callers invoked by class-name string, webhook, or event lookup do not appear in static reference scans.</p>
+      <p class="cap">No static reference names <%= page.identifier %> here. Woods marked it as a dynamically dispatched handler (<%= dispatch_roles.join(', ').tr('_', ' ') %>). String, webhook, and event lookups do not appear in static caller scans.</p>
     <% else %>
-      <p class="cap">No published reference names <%= page.identifier %> in this generation. Runtime string dispatch (<code>const_get</code>, <code>safe_constantize</code>, <code>send</code>), callbacks, or indirect worker calls are not recorded in static caller scans.</p>
+      <p class="cap">No static reference names <%= page.identifier %> here. Dynamic dispatch (<code>const_get</code>, <code>safe_constantize</code>, <code>send</code>), callbacks, and indirect worker calls are omitted from static scans.</p>
     <% end %>
   <% else %>
     <%= render 'woods_map/components/table', label: "Callers of #{page.identifier}", min_width: '640px', columns: [{ label: 'method', width: '200px', cell_class: 'nw id' }, { label: 'caller' }, { label: 'line', width: '80px' }, { label: 'evidence', width: '170px' }],

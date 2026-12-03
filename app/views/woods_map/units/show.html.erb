@@ -69,7 +69,7 @@
         <header>
           <h2 class="t2" id="unit-subclasses-h">Subclasses <%= count_tag(@page.subclasses.size) %><%= info_tip('Direct subclasses that inherit from this base class in the published dependency graph.') %></h2>
         </header>
-        <%= render 'woods_map/components/facts', tiles: [{ eyebrow: "Direct subclasses (#{@page.subclasses.size})", rows: [['inherits from this class', tile_links(@page.subclasses)]] }] %>
+        <%= render 'woods_map/components/facts', tiles: [{ eyebrow: 'Inheritance', rows: [['direct subclasses', tile_links(@page.subclasses)]] }] %>
       </section>
     <% end %>
     <% if @triggers&.any? %>
@@ -90,7 +90,7 @@
         <header>
           <h2 class="t2" id="unit-triggers-h">Triggers &amp; side effects <%= count_tag("#{@triggers.triggers.size} reachable in 1–3 hops") %><%= info_tip('Downstream background jobs, mailers, and feature-flag gates reachable within 1 to 3 hops along published dependency edges.') %></h2>
         </header>
-        <%= render 'woods_map/components/facts', tiles: [{ eyebrow: 'Downstream side effects (1–3 hops)', rows: trigger_rows }] %>
+        <%= render 'woods_map/components/facts', tiles: [{ eyebrow: 'Reachable side effects', rows: trigger_rows }] %>
       </section>
     <% end %>
     <% if reference_tiles.any? %>

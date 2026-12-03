@@ -10,10 +10,12 @@ Status: M1 Reading, M2 Passage, M3 Diagrams (Lifecycle, Schema, ERD, Landscape),
 
 ```ruby
 # Gemfile
-gem "woods-map", group: :development
+gem "woods-map", "~> 0.1", group: :development
 
 # config/routes.rb
-mount WoodsMap::Engine => "/woods" if Rails.env.development? || ENV["WOODS_MAP"]
+if defined?(WoodsMap) && (Rails.env.development? || ENV["WOODS_MAP"] == "1")
+  mount WoodsMap::Engine => "/woods"
+end
 ```
 
 Run `bundle exec rake woods:extract`, then open `/woods`.
@@ -25,15 +27,17 @@ engine loads:
 
 ```ruby
 # config/initializers/woods_map.rb
-WoodsMap.configure do |config|
-  config.index_dir = Rails.root.join("tmp/woods")   # where woods:extract publishes
-  # Pick one or more remote access policies (loopback-only if none are set):
-  config.authorize = ->(request) { request.env["warden"]&.user&.admin? }
-  # config.basic_auth = ENV["WOODS_MAP_BASIC_AUTH"]         # "user:password", { username:, password: }, or ["user", "pass"]
-  # config.allowed_cidrs = ENV["WOODS_MAP_ALLOWED_CIDRS"]   # e.g. "100.64.0.0/10" (paired with allowed_origins)
-  # config.allowed_origins = ["https://map.example.com"]    # or WOODS_MAP_ALLOWED_ORIGINS
-  # config.token = ENV["WOODS_MAP_TOKEN"]                   # bearer header + signed cookie
-  # config.session_ttl = 14.days                            # token cookie lifetime (default 14 days; nil = browser session)
+if defined?(WoodsMap)
+  WoodsMap.configure do |config|
+    config.index_dir = Rails.root.join("tmp/woods")   # where woods:extract publishes
+    # Pick one or more remote access policies (loopback-only if none are set):
+    config.authorize = ->(request) { request.env["warden"]&.user&.admin? }
+    # config.basic_auth = ENV["WOODS_MAP_BASIC_AUTH"]         # "user:password", { username:, password: }, or ["user", "pass"]
+    # config.allowed_cidrs = ENV.fetch("WOODS_MAP_ALLOWED_CIDRS", "").split(",") # or set WOODS_MAP_ALLOWED_CIDRS env directly
+    # config.allowed_origins = ["https://map.example.com"]    # or WOODS_MAP_ALLOWED_ORIGINS
+    # config.token = ENV["WOODS_MAP_TOKEN"]                   # bearer header + signed cookie
+    # config.session_ttl = 14.days                            # token cookie lifetime (default 14 days; nil = browser session)
+  end
 end
 ```
 

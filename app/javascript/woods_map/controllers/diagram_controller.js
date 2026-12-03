@@ -136,7 +136,8 @@ export default class extends Controller {
       if (Number.isFinite(minLeft) && minLeft > scroller.clientWidth * 0.5) {
         scroller.scrollLeft = Math.max(0, minLeft - 16)
       }
-      const fold = this.element.parentElement?.querySelector(":scope > details.lanes-table-fold")
+      const fold = this.element.parentElement?.querySelector(":scope > details.lanes-table-fold") ||
+        this.element.closest(".main")?.querySelector("details.lanes-table-fold")
       if (fold && !fold.open) fold.open = true
     }
   }
