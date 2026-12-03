@@ -96,7 +96,7 @@ module WoodsMap
 
     # @return [Array<Affected>] further away
     def transitive
-      affected.select { |a| a.distance > 1 }
+      counted.select { |a| a.distance > 1 }
     end
 
     # @return [Array<String>] the focus and the affected identifiers

@@ -55,4 +55,20 @@ RSpec.describe WoodsMap::BlastRadius do
     repository = instance_double(WoodsMap::Repository, graph: graph, graph_analysis: {})
     expect(described_class.new(repository, focus: 'Widget').dependent_count('Widget')).to eq(3)
   end
+
+  it 'keeps direct + transitive aligned with counted when documentation sits 2+ hops out' do
+    graph = {
+      'nodes' => { 'Widget' => { 'type' => 'model' }, 'WidgetsController' => { 'type' => 'controller' },
+                   'docs/widgets.md' => { 'type' => 'doc' } },
+      'reverse_via' => {
+        'Widget' => [{ 'source' => 'WidgetsController', 'source_type' => 'controller', 'via' => 'code_reference' }],
+        'WidgetsController' => [{ 'source' => 'docs/widgets.md', 'source_type' => 'doc', 'via' => 'doc_reference' }]
+      }
+    }
+    repo = instance_double(WoodsMap::Repository, graph: graph, graph_analysis: {})
+    default_radius = described_class.new(repo, focus: 'Widget', depth: 2)
+    with_docs = described_class.new(repo, focus: 'Widget', depth: 2, filters: { show: 'with_docs' })
+
+    expect([default_radius.transitive, with_docs.transitive.map(&:identifier)]).to eq([[], ['docs/widgets.md']])
+  end
 end

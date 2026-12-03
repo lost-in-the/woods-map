@@ -13,7 +13,7 @@ Status: M1 Reading, M2 Passage, M3 Diagrams (Lifecycle, Schema, ERD, Landscape),
 gem "woods-map", "~> 0.1", group: :development
 
 # config/routes.rb
-if defined?(WoodsMap) && (Rails.env.development? || ENV["WOODS_MAP"] == "1")
+if defined?(WoodsMap::Engine) && (Rails.env.development? || ENV["WOODS_MAP"] == "1")
   mount WoodsMap::Engine => "/woods"
 end
 ```

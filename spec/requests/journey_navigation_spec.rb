@@ -61,7 +61,7 @@ RSpec.describe 'Journey and LSP-like navigation across views', type: :request do
     it 'offers clickable hubs on Impact pre-change picker' do
       get '/woods/impact'
       expect(response).to have_http_status(:ok)
-      hub_links = html_response_document.css('table[aria-label="Impact hubs"] tbody a').pluck('href')
+      hub_links = html_response_document.css('table[aria-label="Key units"] tbody a').pluck('href')
       expect(hub_links).to include(a_string_including('/woods/impact?depth=2&focus='))
     end
 

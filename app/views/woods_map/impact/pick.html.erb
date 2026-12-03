@@ -36,8 +36,8 @@
     </form>
     <% if hubs.any? %>
       <section class="sec" aria-labelledby="impact-hubs">
-        <header><h2 class="t2" id="impact-hubs">Start from a hub <%= count_tag(hubs.size) %><%= info_tip('The units that the most units use in this snapshot. Select one to see what a change to it reaches.') %></h2></header>
-        <%= render 'woods_map/components/table', label: 'Impact hubs', min_width: '560px', columns: [{ label: 'unit', width: '48%', cell_class: 'id' }, { label: 'type', width: '20%' }, { label: 'used by', width: '16%', cell_class: 'num' }, { label: 'open' }],
+        <header><h2 class="t2" id="impact-hubs">Start from a key unit <%= count_tag(hubs.size) %><%= info_tip('The units that the most units use in this snapshot. Select one to see what a change to it reaches.') %></h2></header>
+        <%= render 'woods_map/components/table', label: 'Key units', min_width: '560px', columns: [{ label: 'unit', width: '48%', cell_class: 'id' }, { label: 'type', width: '20%' }, { label: 'used by', width: '16%', cell_class: 'num' }, { label: 'open' }],
               rows: hubs.map { |hub| { cells: [link_to(hub[:identifier], woods_map.impact_path(focus: hub[:identifier], depth: 2)), type_label(hub[:type]), hub[:dependents].to_s, link_to('code', woods_map.unit_path(type: hub[:type], identifier: hub[:identifier]))] } } %>
       </section>
     <% end %>
