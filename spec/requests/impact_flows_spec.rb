@@ -53,7 +53,7 @@ RSpec.describe 'Impact Flows and retention pins', type: :request do
       allow_any_instance_of(WoodsMap::Repository).to receive(:flows_state).and_return(:absent) # rubocop:disable RSpec/AnyInstance
       allow_any_instance_of(WoodsMap::Repository).to receive(:flow_entry_points).and_return(nil) # rubocop:disable RSpec/AnyInstance
       get '/woods/impact', params: { focus: 'User', lens: 'flows' }
-      expect(response.body).to include('No flow membership in this generation', 'precompute_flows')
+      expect(response.body).to include('No flow membership in this snapshot', 'precompute_flows')
     end
   end
 

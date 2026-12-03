@@ -24,6 +24,7 @@ module WoodsMap
           else
             command(*IndexMcp.command_for(config))
             directory Rails.root.to_s if defined?(Rails) && Rails.respond_to?(:root) && Rails.root
+            env WOODS_PATH: ENV.fetch('WOODS_PATH') if ENV['WOODS_PATH'].present?
           end
         end
       end

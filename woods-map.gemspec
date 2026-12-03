@@ -39,7 +39,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency 'railties', '>= 6.0', '< 9'
   # Server-side highlighting; the reference spans are injected after rouge runs.
   spec.add_dependency 'rouge', '>= 4.0', '< 6'
-  # The M0 extraction additions (reference spans, method table, commit table,
-  # impact report) land in Woods 2.2.
-  spec.add_dependency 'woods', '>= 2.2.0.alpha', '< 3'
+  # Constrain Woods to the 2.2 minor release line this version was tested
+  # against (woods-map#195); the `.a` ceiling excludes 2.3.0.alpha.
+  spec.add_dependency 'woods', '>= 2.2.0', '< 2.3.0.a'
 end

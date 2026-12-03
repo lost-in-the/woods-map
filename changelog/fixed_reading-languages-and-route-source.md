@@ -1,1 +1,0 @@
-- Show the published draw file and line on controller Routes tabs, correct Callers help for mixin reference tags, and highlight TypeScript, TSX, JSX, JavaScript modules and Markdown with their own lexers. Route locations wrap so their full path and line remain readable.
