@@ -10,8 +10,17 @@ RSpec.describe 'Unit pages', type: :request do
       expect(response.body).to include('<h1 class="t1">User</h1>', 'Schema <span class="cnt">13</span>',
                                        'class="facts"')
       expect([html_response_document.at_css('details#unit-facts .facts'),
-              html_response_document.at_css('details.relations-pop')]).to match([be_present, be_nil])
+              html_response_document.at_css('details#unit-facts .unit-facts-meta').text,
+              html_response_document.at_css('#unit-references .facts'),
+              html_response_document.at_css('details.relations-pop')])
+        .to match([be_present, include('name: users'), be_present, be_nil])
       expect(html_response_document.at_css('.ws-dock a.def-link').text).to eq('Definition L1')
+    end
+
+    it 'omits the top structural facts strip on controllers without a structural tile and keeps references below' do
+      get '/woods/units/controller/UsersController'
+      expect([html_response_document.at_css('details#unit-facts'),
+              html_response_document.at_css('#unit-references .facts')]).to match([be_nil, be_present])
     end
 
     it 'renders the file as written with marginalia from the index' do

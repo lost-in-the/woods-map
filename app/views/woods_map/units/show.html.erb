@@ -16,20 +16,22 @@
      (@code.annotated? ? tag.button('Notes', type: 'button', class: 'btn notes-toggle', 'aria-pressed': 'true', title: 'Hide Rails margin notes to widen the code', data: { settings_target: 'notesToggle', action: 'settings#toggleNotes', needs_js: true }) : nil),
      (noted.any? ? tag.details(safe_join([tag.summary("Rails notes (#{noted.size})", class: 'btn'), tag.div(tag.ol(safe_join(noted.map { |row| tag.li(safe_join([link_to("L#{row.number}", "#L#{row.number}", class: 'ln-link'), ' ', tag.span(marginalia_note_html(row.note))])) }), class: 'notes-list'), class: 'pop-panel', role: 'group', 'aria-label': 'Rails notes by line')]), class: 'ws-pop mobile-notes') : nil),
      tag.button('Settings', class: 'btn', type: 'button', 'aria-haspopup': 'dialog', data: { action: 'settings#open', needs_js: true })].compact) %>
-<% inline_tiles = @page.code_tiles.map { |tile| { eyebrow: tile[:eyebrow], rows: tile[:rows].map { |label, value| [label, tile_value(value)] } } } %>
-<% primary_eyebrow = @page.fact_tile&.dig(:eyebrow) || 'Unit' %>
+<% format_tile = ->(tile) { { eyebrow: tile[:eyebrow], rows: tile[:rows].map { |label, value| [label, tile_value(value)] } } } %>
+<% structural_tile = @page.fact_tile && format_tile.call(@page.fact_tile) %>
+<% reference_tiles = @page.edge_tiles.map(&format_tile) %>
 <% provenance = @code.lens == 'effective' ? 'Concern bodies come from the index. Line numbers are the file\'s own.' : 'From the working tree at extraction, not always a commit.' %>
 <%= render 'woods_map/units/frame', page: @page, tab: 'code', controls: dock, definition: @code.definition_line, editor: true %>
 <div class="body" data-controller="trail peek card disambiguation" data-trail-url-value="<%= trail_url %>" data-trail-title-value="<%= @page.identifier %>">
   <div class="main">
-    <% if inline_tiles.any? %>
+    <% if structural_tile %>
+      <% fact_summary = WoodsMap::UnitFacts.summary_for(@page.fact_tile) %>
       <details class="unit-facts-strip" id="unit-facts">
         <summary>
-          <span class="unit-facts-title"><%= primary_eyebrow %> facts</span>
-          <span class="unit-facts-meta"><%= "#{@code.line_count} lines" %><%= " · #{@page.loc} loc" if @page.loc %></span>
+          <span class="unit-facts-title"><%= structural_tile[:eyebrow] %> facts</span>
+          <% if fact_summary %><span class="unit-facts-meta"><%= fact_summary %></span><% end %>
         </summary>
-        <div class="unit-facts-body" role="group" aria-label="<%= primary_eyebrow %> facts for <%= @page.identifier %>">
-          <%= render 'woods_map/components/facts', tiles: inline_tiles %>
+        <div class="unit-facts-body" role="group" aria-label="<%= structural_tile[:eyebrow] %> facts for <%= @page.identifier %>">
+          <%= render 'woods_map/components/facts', tiles: [structural_tile] %>
           <p class="cap unit-facts-note"><%= provenance %><% if @page.path %> <button class="tool" type="button" data-controller="copy" data-copy-text-value="<%= "#{@page.path}:#{@code.definition_line || 1}" %>" data-action="copy#copy" data-needs-js>⎘ Copy path:line</button><% end %></p>
         </div>
       </details>
@@ -62,6 +64,17 @@
       <%= render 'woods_map/units/code_view', code: @code, page: @page, heat: @heat, concern_paths: @concern_paths %>
     <% end %>
     <%= render 'woods_map/units/disambiguation', ambiguities: @code.ambiguities %>
+    <% if reference_tiles.any? %>
+      <section class="sec" id="unit-references" aria-labelledby="unit-references-h">
+        <header>
+          <h2 class="t2" id="unit-references-h">Connections &amp; references</h2>
+          <% if @page.tabs.include?('graph') %>
+            <%= link_to('Open graph →', woods_map.unit_graph_path(type: @page.type, identifier: @page.identifier), class: 'goto') %>
+          <% end %>
+        </header>
+        <%= render 'woods_map/components/facts', tiles: reference_tiles %>
+      </section>
+    <% end %>
     <%= render 'woods_map/units/callers', callers: @callers, page: @page %>
     <% @cards.each do |card| %><template data-card-target="card" data-href="<%= woods_map.unit_path(type: card.type, identifier: card.identifier) %>"><%= render 'woods_map/units/card', card: card %></template><% end %>
     <%= render 'woods_map/units/settings', page: @page, lens: @code.lens %>

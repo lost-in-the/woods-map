@@ -61,7 +61,7 @@ These rules prevent layout drift, ghost chrome, and style collisions when adding
 
 2. **No empty chrome wrappers in the DOM:**
    - Gate optional chrome containers (`.ws-dock`, `.view-toolbar`, `.lg-meta`, `.unit-facts-strip`) in ERB when their slot is empty, and add defensive `:empty { display: none }` CSS so tabs without controls never reserve blank vertical bands.
-   - Collapsible `.unit-facts-strip` cards must always declare non-zero bottom spacing (`margin-bottom: var(--s3)`) above `.cvwrap` so they never sit flush against line 1 of the code view, and on phones `.ws-dock` closes with a hairline divider above page content.
+   - Collapsible `.unit-facts-strip` cards render above `.cvwrap` **only** when the unit has type-specific structural metadata (`fact_tile`), previewing actual facts in the summary and declaring non-zero bottom spacing (`margin-bottom: var(--s3)`) above `.cvwrap`. Generic `Used by` / `Depends on` relationship tiles live in the `#unit-references` section below the code beside `Callers`. On phones `.ws-dock` closes with a hairline divider above page content.
 
 3. **Empty states replace the entire data region:**
    - When a section is empty or limited (e.g. `?group=package` without Packwerk), suppress table-only captions (`.cap`), header tools, and row keyboard shortcuts (`j`/`k`, `e`).

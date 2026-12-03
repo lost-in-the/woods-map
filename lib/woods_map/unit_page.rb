@@ -138,14 +138,13 @@ module WoodsMap
     # @return [Hash, nil]
     def fact_tile = UnitFacts.new(@unit).tile || table_tile
 
-    # Tiles shown inline on the Code tab: structural metadata plus Used by /
-    # Depends on (omitting History, which owns its own tab).
-    #
-    # @return [Array<Hash>]
-    def code_tiles
-      edges = EdgeTiles.new(dependents: dependents, dependencies: dependencies)
-      [fact_tile, edges.used_by, edges.depends_on].compact
+    # @return [Array<Hash>] Used by / Depends on tiles rendered below the Code view
+    def edge_tiles
+      EdgeTiles.new(dependents: dependents, dependencies: dependencies).then { |e| [e.used_by, e.depends_on].compact }
     end
+
+    # @return [Array<Hash>] structural metadata plus Used by / Depends on
+    def code_tiles = [fact_tile, *edge_tiles].compact
 
     # @return [Array<Hash>] the facts tiles (eyebrow, rows)
     def tiles = code_tiles + [history_tile].compact

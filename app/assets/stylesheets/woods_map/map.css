@@ -1951,8 +1951,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .wm .unit-facts-strip > summary::after{content:'▾';color:var(--mut);margin-left:auto;transition:transform 120ms var(--ease-expo)}
 .wm .unit-facts-strip[open] > summary::after{transform:rotate(180deg)}
 .wm .unit-facts-strip > summary:hover{color:var(--bright)}
-.wm .unit-facts-title{font-weight:600;color:var(--bright)}
-.wm .unit-facts-meta{font-family:var(--ff-data);font-size:var(--fs-11);color:var(--mut)}
+.wm .unit-facts-title{flex:none;font-weight:600;color:var(--bright)}
+.wm .unit-facts-meta{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--ff-data);font-size:var(--fs-11);color:var(--mut)}
 .wm .unit-facts-body{padding:var(--s3) var(--s4) var(--s4);border-top:1px solid var(--rule)}
 .wm .unit-facts-body .facts{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin:0}
 .wm .unit-facts-note{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin:var(--s3) 0 0}
