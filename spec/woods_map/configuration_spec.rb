@@ -64,12 +64,12 @@ RSpec.describe WoodsMap::Configuration do
     it 'reads basic auth, allowed CIDRs, and allowed origins from ENV' do
       ENV['WOODS_MAP_BASIC_AUTH'] = 'leah:secret'
       ENV['WOODS_MAP_ALLOWED_CIDRS'] = '100.64.0.0/10, 10.0.0.0/8'
-      ENV['WOODS_MAP_ALLOWED_ORIGINS'] = 'http://map.ts.net:4680 http://100.86.194.104:4680'
+      ENV['WOODS_MAP_ALLOWED_ORIGINS'] = 'http://map.ts.net:4680 http://100.64.0.10:4680'
 
       config = described_class.new
       expect(config.basic_auth_credentials).to eq(%w[leah secret])
       expect(config.allowed_cidrs).to eq(%w[100.64.0.0/10 10.0.0.0/8])
-      expect(config.allowed_origins).to eq(%w[http://map.ts.net:4680 http://100.86.194.104:4680])
+      expect(config.allowed_origins).to eq(%w[http://map.ts.net:4680 http://100.64.0.10:4680])
     end
   end
 

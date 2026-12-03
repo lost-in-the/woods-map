@@ -175,7 +175,7 @@ RSpec.describe 'Authentication', type: :request do
   end
 
   describe 'private-network CIDR access' do
-    let(:tailscale_client) { { 'REMOTE_ADDR' => '100.86.194.200' } }
+    let(:tailscale_client) { { 'REMOTE_ADDR' => '100.64.0.20' } }
 
     before do
       WoodsMap.configuration.allowed_cidrs = ['100.64.0.0/10']

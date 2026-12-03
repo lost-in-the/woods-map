@@ -91,10 +91,10 @@ RSpec.describe WoodsMapDevNotes do
     end
 
     it 'serves overlay assets and accepts same-origin notes over Tailscale' do
-      js = request.get('/__dev_notes/overlay.js', 'REMOTE_ADDR' => '100.86.194.104')
+      js = request.get('/__dev_notes/overlay.js', 'REMOTE_ADDR' => '100.64.0.10')
       post_env = {
-        'REMOTE_ADDR' => '100.86.194.104', 'HTTP_HOST' => '100.86.194.104:4680',
-        'HTTP_ORIGIN' => 'http://100.86.194.104:4680', 'HTTP_X_DEV_NOTES' => '1',
+        'REMOTE_ADDR' => '100.64.0.10', 'HTTP_HOST' => '100.64.0.10:4680',
+        'HTTP_ORIGIN' => 'http://100.64.0.10:4680', 'HTTP_X_DEV_NOTES' => '1',
         input: JSON.generate(path: '/woods/', note: 'Tighten gap')
       }
       res = request.post('/__dev_notes/notes', post_env)
