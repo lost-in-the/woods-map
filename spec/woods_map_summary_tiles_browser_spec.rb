@@ -2,8 +2,8 @@
 
 require_relative 'support/browser_page'
 
-# The facts tiles live in the unit header's Details disclosure (#relations), off
-# the path to the code; open, they keep names whole and share their rows.
+# The facts tiles live inline on the Code tab (#unit-facts strip and
+# #unit-references below the code); they keep names whole and share their rows.
 RSpec.describe 'The unit summary tiles in Chromium', type: :request do
   include WoodsMap::BrowserPage
 
@@ -11,7 +11,7 @@ RSpec.describe 'The unit summary tiles in Chromium', type: :request do
     it "breaks a namespaced name only at its namespace and shares the rows among its tiles at #{width}px" do
       skip 'Set WOODS_MAP_BROWSER to run the Chromium DOM/CSS regression' unless ENV['WOODS_MAP_BROWSER']
 
-      get '/woods/units/job/ApplicationJob/history'
+      get '/woods/units/model/User'
       report = run_page(response.body, runner: tiles_runner, width: width)
       expect(report).to eq('tiles' => true, 'midWord' => [], 'gap' => 0)
     end
@@ -20,7 +20,7 @@ RSpec.describe 'The unit summary tiles in Chromium', type: :request do
   it 'keeps an oversized fact inside a labeled, focusable horizontal scroll region' do
     skip 'Set WOODS_MAP_BROWSER to run the Chromium regression' unless ENV['WOODS_MAP_BROWSER']
 
-    get '/woods/units/job/ApplicationJob/history'
+    get '/woods/units/model/User'
     result = run_page(response.body, width: 390, runner: scrolling_runner)
     expect(result).to eq('region' => 'region', 'labeled' => true, 'focused' => true,
                          'scrolled' => true, 'contained' => true)
@@ -29,8 +29,8 @@ RSpec.describe 'The unit summary tiles in Chromium', type: :request do
   # @return [String] measure containment, labeling and focus after a long-value probe
   def scrolling_runner
     <<~JS
-      document.querySelector("details.relations-pop").open = true
-      const value = document.querySelector("#relations dd .fact-value")
+      document.querySelector("#unit-facts").open = true
+      const value = document.querySelector("#unit-facts dd .fact-value")
       value.textContent = "OversizedPublishedIdentifier".repeat(10)
       application.getControllerForElementAndIdentifier(value, "cliff").update()
       value.focus()
@@ -43,8 +43,7 @@ RSpec.describe 'The unit summary tiles in Chromium', type: :request do
 
   def tiles_runner
     <<~JS
-      document.querySelector("details.relations-pop").open = true
-      const facts = document.querySelector("#relations .facts")
+      const facts = document.querySelector("#unit-references .facts")
       const tiles = [...facts.children]
       const value = facts.querySelector("dd .fact-value") || facts.querySelector("dd")
       value.innerHTML = "<a href='#'>Newsletter::<wbr>CampaignsController</a> and <a href='#'>Admin::<wbr>Newsletters::<wbr>CampaignRecipientsController</a>"

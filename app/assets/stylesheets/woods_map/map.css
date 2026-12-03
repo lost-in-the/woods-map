@@ -1978,7 +1978,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .wm .unit-facts-title{flex:none;font-weight:600;color:var(--bright)}
 .wm .unit-facts-meta{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--ff-data);font-size:var(--fs-11);color:var(--mut)}
 .wm .unit-facts-body{padding:var(--s3) var(--s4) var(--s4);border-top:1px solid var(--rule)}
-.wm .unit-facts-body .facts{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin:0}
+.wm .unit-facts-body .facts,.wm #unit-references .facts,.wm #unit-subclasses .facts,.wm #unit-triggers .facts{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin:0}
 .wm .unit-facts-note{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin:var(--s3) 0 0}
 @container wm (max-width:959px){
   .wm .unit-facts-strip{margin-inline:var(--s4)}

@@ -90,7 +90,7 @@ RSpec.describe WoodsMap::Engine, :http_server do
                                                              form: { token: 'puma-token' })
       expect(response.code).to eq('302')
       cookie = response['Set-Cookie'].to_s
-      expect(cookie).to include('woods_map_session=').and match(/httponly/i).and match(/samesite=strict/i)
+      expect(cookie).to include('woods_map_session=').and match(/httponly/i).and match(/samesite=lax/i)
       page = request(:get, remote_ip, '/woods', headers: { 'Cookie' => cookie.split(';').first })
       expect(page.code).to eq('200')
     end
