@@ -6,7 +6,7 @@
 | [design-study.html](design-study.html) | The same study as a self-contained page with rendered wireframes, SVG figures and Mermaid diagrams. Open it locally; it loads Mermaid from a CDN. |
 | [decisions.md](decisions.md) | Every decision taken so far, with consequences. Wins over the study where they disagree. |
 | [PRODUCT_LANGUAGE.md](PRODUCT_LANGUAGE.md) | The product language standard: ASD-STE100 and cognitive-access rules, the one-term vocabulary, message patterns and the spec that enforces them. |
-| [LEGEND_STANDARD.md](LEGEND_STANDARD.md) | The diagram legend standard: uniform `22×12` inline SVG marks (`legend_mark`), swatch squares, separated key and meta/provenance bands, and Rails-native labels across every `.dia` panel. |
+| [LEGEND_STANDARD.md](LEGEND_STANDARD.md) | The diagram legend standard: uniform `22×12` inline SVG marks (`legend_mark`), swatch squares, compact single-band key with inline provenance (expanding to `.lg-meta` only for footnotes), and Rails-native labels across every `.dia` panel. |
 | [plan.md](plan.md) | Milestones, dependencies, requirement map, audit checklist and issue links. |
 | [boards/](boards/README.md) | Every design board as self-contained HTML and a 1440px PNG, so the design is visible from the repository without the canvas. |
 | [coverage.md](coverage.md) | Every page and panel of the map against the board that designs it, with the undesigned items grouped by milestone. |
