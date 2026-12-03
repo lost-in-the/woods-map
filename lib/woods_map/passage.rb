@@ -47,9 +47,9 @@ module WoodsMap
       @unit['type'].to_s == 'mailer'
     end
 
-    # @return [Array<String>] the actions the index lists, in its order
+    # @return [Array<String>] the actions, primary routed RESTful actions first for controllers
     def actions
-      Array(@metadata['actions']).map(&:to_s)
+      @actions ||= PrimaryAction.sort(@unit, Array(@metadata['actions']).map(&:to_s))
     end
 
     # @return [Array<Hash>] the routes of the action: verb, path, name

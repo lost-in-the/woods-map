@@ -68,7 +68,7 @@
             <%= render 'woods_map/trails/lanes', lifecycle: lc, board: WoodsMap::TrailBoard.new(entry: el.entry), flags: @flags %>
           </details>
         <% else %>
-          <p class="cap">The flow of <%= el.entry %> has no steps in gen <%= gen %>: the method may be inherited or defined by a macro.</p>
+          <p class="cap">The flow of <%= el.entry %> has no recorded static steps in gen <%= gen %>: the method may be inherited, defined by a macro, or reach downstream workers and mailers through runtime or string-based dispatch.</p>
         <% end %>
         <% if trail %><p class="cap"><%= link_to("Follow #{el.entry} across processes in the Trail", trail) %>: pins, flags across units, the pinned graph and what changed together.</p><% end %>
       </section>

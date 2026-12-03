@@ -36,6 +36,7 @@ module WoodsMap
 
         load_code_tab
         load_state_machine_view
+        @triggers = WoodsMap::DownstreamTriggers.for(@repository, @unit)
         render :show
       end
     end

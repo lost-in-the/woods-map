@@ -28,7 +28,8 @@ module WoodsMap
     def initialize(repository, unit, action: nil, hops: TrailBoard::DEFAULT_HOPS)
       @repository = repository
       @unit = unit
-      @actions = unit['type'] == 'job' ? ['perform'] : Array(unit.dig('metadata', 'actions')).map(&:to_s)
+      raw_actions = unit['type'] == 'job' ? ['perform'] : Array(unit.dig('metadata', 'actions')).map(&:to_s)
+      @actions = PrimaryAction.sort(unit, raw_actions)
       @action = @actions.include?(action.to_s) ? action.to_s : @actions.first
       @hops = hops
     end

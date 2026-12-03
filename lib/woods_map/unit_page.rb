@@ -138,7 +138,8 @@ module WoodsMap
 
     # @return [Array<Hash>] Used by / Depends on tiles rendered below the Code view
     def edge_tiles
-      EdgeTiles.new(dependents: dependents, dependencies: dependencies).then { |e| [e.used_by, e.depends_on].compact }
+      EdgeTiles.new(dependents: dependents, dependencies: dependencies, owner_type: type)
+               .then { |e| [e.used_by, e.depends_on].compact }
     end
 
     # @return [Array<Hash>] structural metadata plus Used by / Depends on
