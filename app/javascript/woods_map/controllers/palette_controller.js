@@ -18,7 +18,7 @@ export default class extends Controller {
     this.onFocusout = (e) => { if (!this.element.contains(e.relatedTarget)) this.close() }
     this.element.addEventListener("focusout", this.onFocusout)
     this.request = 0
-    this.selected = 0
+    this.selected = -1
     this.hits = []
   }
 
@@ -41,9 +41,10 @@ export default class extends Controller {
     this.open()
   }
 
-  // A tap anywhere on the search box (the ⌕, its padding) types into it.
+  // A tap on the search box's padding focuses the input without disrupting
+  // text selection or clicking the submit button / palette panel.
   focus(event) {
-    if (event.target === this.inputTarget || this.wrapTarget.contains(event.target)) return
+    if (event.target === this.inputTarget || this.wrapTarget.contains(event.target) || event.target.closest("button")) return
     this.inputTarget.focus()
   }
 
@@ -75,8 +76,11 @@ export default class extends Controller {
     if (event.target === this.wrapTarget) this.close()
   }
 
+  // Pressing Enter submits to /woods/search?q=... unless a palette option was
+  // explicitly highlighted with ArrowDown / ArrowUp. Never silently jump to a
+  // single match (such as a test file) without explicit user selection.
   submit(event) {
-    const hit = this.hits[this.selected]
+    const hit = this.selected >= 0 ? this.hits[this.selected] : null
     if (!this.wrapTarget.hidden && hit && hit.href) {
       event.preventDefault()
       window.location.assign(hit.href)
@@ -84,6 +88,10 @@ export default class extends Controller {
   }
 
   key(event) {
+    if ((event.ctrlKey || event.metaKey) && !event.altKey) {
+      if (event.key.toLowerCase() === "a") this.inputTarget.select()
+      return
+    }
     if (this.wrapTarget.hidden && event.key === "ArrowDown") this.reopen()
     if (this.wrapTarget.hidden) return
     if (event.key === "ArrowDown") { this.move(1); event.preventDefault() }
@@ -93,7 +101,11 @@ export default class extends Controller {
 
   move(delta) {
     if (this.hits.length === 0) return
-    this.selected = (this.selected + delta + this.hits.length) % this.hits.length
+    if (this.selected < 0) {
+      this.selected = delta > 0 ? 0 : this.hits.length - 1
+    } else {
+      this.selected = (this.selected + delta + this.hits.length) % this.hits.length
+    }
     const options = this.panelTarget.querySelectorAll('[role="option"]')
     if (options.length === this.hits.length) {
       options.forEach((opt, i) => opt.setAttribute("aria-selected", String(i === this.selected)))
@@ -130,7 +142,7 @@ export default class extends Controller {
         if (request !== this.request) return
         // A refusal (429 when the search budget is spent) keeps its message.
         this.result = Array.isArray(result.groups) ? result : { query: q, groups: [], complete: false, message: result.message }
-        this.selected = 0
+        this.selected = -1
         this.render()
       } catch (_) {
         if (request !== this.request) return
@@ -159,8 +171,15 @@ export default class extends Controller {
       }
       html += "</div>"
     }
+    const q = (data.query || this.inputTarget.value.trim())
+    if (q) {
+      const allHref = `${this.element.action}?q=${encodeURIComponent(q)}`
+      const allIndex = this.hits.length
+      this.hits.push({ href: allHref })
+      html += `<div class="palette-all"><a class="hit" role="option" id="${this.optionId(allIndex)}" tabindex="-1" href="${this.escape(allHref)}" aria-selected="${allIndex === this.selected}" data-index="${allIndex}"><span>View all results for “${this.escape(q)}” →</span><span class="path">Enter</span></a></div>`
+    }
     const coverage = `${data.complete ? "complete" : "partial"}${data.generation ? `, gen ${data.generation}` : ""}`
-    const status = data.message ? this.escape(data.message) : this.hits.length ? coverage : `no match for ${this.escape(data.query || "")}; ${coverage}`
+    const status = data.message ? this.escape(data.message) : this.hits.length > 1 ? coverage : `no match for ${this.escape(data.query || "")}; ${coverage}`
     this.renderPanel(html, status)
   }
 
@@ -170,10 +189,10 @@ export default class extends Controller {
 
   renderPanel(html, status) {
     const id = this.escape(this.inputTarget.getAttribute("aria-controls"))
-    this.panelTarget.innerHTML = `<div id="${id}" role="listbox" aria-label="Search palette"${this.hits.length ? "" : " hidden"}>${html}</div><div class="foot"><span><span class="kbd">↑</span> <span class="kbd">↓</span> move</span><span><span class="kbd">enter</span> open</span><span><span class="kbd">esc</span> close</span><span class="right" role="status">${status}</span></div>`
+    this.panelTarget.innerHTML = `<div id="${id}" role="listbox" aria-label="Search palette"${this.hits.length ? "" : " hidden"}>${html}</div><div class="foot"><span><span class="kbd">enter</span> search all</span><span><span class="kbd">↑</span> <span class="kbd">↓</span> pick</span><span><span class="kbd">esc</span> close</span><span class="right" role="status">${status}</span></div>`
     const expanded = !this.wrapTarget.hidden && this.hits.length > 0
     this.inputTarget.setAttribute("aria-expanded", String(expanded))
-    if (expanded) this.inputTarget.setAttribute("aria-activedescendant", this.optionId(this.selected))
+    if (expanded && this.selected >= 0) this.inputTarget.setAttribute("aria-activedescendant", this.optionId(this.selected))
     else this.inputTarget.removeAttribute("aria-activedescendant")
   }
 

@@ -87,5 +87,35 @@ RSpec.describe WoodsMap::SearchResults do
         expect(hit.hits).to eq(hit.owners.size)
       end
     end
+
+    it 'matches multi-word path tokens and paginates past 50' do
+      paths = (1..65).to_h { |i| ["app/models/item_#{i}.rb", []] }
+      repository = instance_double(WoodsMap::Repository, file_map: paths)
+      allow(repository).to receive(:file_owners).and_return([])
+
+      page1 = described_class.new(repository, 'models item', mode: 'path', page: '1')
+      page2 = described_class.new(repository, 'models item', mode: 'path', page: '2')
+
+      expect(page1.total_hits).to eq(65)
+      expect(page1.hits.size).to eq(50)
+      expect(page2.hits.size).to eq(15)
+    end
+  end
+
+  describe 'pagination and namespace grouping' do
+    it 'paginates name search past 50 and exposes upfront type counts across all matches' do
+      many = (1..60).map { |i| { 'identifier' => "Catalog::Item#{i}", 'type' => i <= 40 ? 'model' : 'service' } }
+      repository = instance_double(WoodsMap::Repository, graph: { 'nodes' => {}, 'reverse_via' => {} })
+      allow(repository).to receive(:search).and_return(
+        'results' => many, 'completeness' => { 'status' => 'complete', 'reason' => 'exhausted' }
+      )
+
+      page2 = described_class.new(repository, 'Item', mode: 'name', page: '2')
+
+      expect(page2.total_hits).to eq(60)
+      expect(page2.hits.size).to eq(10)
+      expect(page2.type_counts).to eq('model' => 40, 'service' => 20)
+      expect(page2.grouped_hits.map(&:first)).to eq(['Catalog'])
+    end
   end
 end

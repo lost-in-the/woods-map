@@ -1,0 +1,120 @@
+# frozen_string_literal: true
+
+module WoodsMap
+  # Name-search execution and tokenized multi-word matching for {SearchResults},
+  # computing upfront type counts across all unfiltered matches and ranking by
+  # exact/short/prefix match plus graph centrality.
+  class SearchNameQuery
+    FETCH_LIMIT = 5_000
+
+    # @param repository [WoodsMap::Repository]
+    # @param query [String]
+    # @param types [Array<String>, nil]
+    def initialize(repository, query, types: nil)
+      @repository = repository
+      @query = query
+      @types = types.presence
+    end
+
+    # @return [Array(Hash, Array<Hash>)] [raw_response, unfiltered_rows]
+    def call
+      tokens = self.class.tokens(@query)
+      main, rows = tokens.size > 1 ? multiword_rows(tokens) : singleword_rows
+      rows = rows.uniq { |r| [r['identifier'], r['type']] }
+      filtered = @types ? rows.select { |r| @types.include?(r['type']) } : rows
+      ranked = rank(filtered)
+      [main.merge('results' => ranked, **completeness(main, ranked.size)), rows]
+    end
+
+    # @param text [String]
+    # @return [Array<String>]
+    def self.tokens(text)
+      text.to_s.downcase.split(/\s+/).reject(&:empty?)
+    end
+
+    # Close-match identifier suggestions when prefix lookup finds nothing.
+    #
+    # @param repository [WoodsMap::Repository]
+    # @param query [String]
+    # @return [Array<String>]
+    def self.nearest_from_tokens(repository, query)
+      return [] unless repository.respond_to?(:graph)
+
+      parts = tokens(query)
+      return [] if parts.empty?
+
+      candidates = Hash(repository.graph['nodes']).keys.filter_map do |id|
+        down = id.downcase
+        score = parts.count { |t| down.include?(t) || (t.size >= 3 && down.include?(t[0, 3])) }
+        [score, id.size, id] if score.positive?
+      end
+      candidates.sort_by { |score, len, id| [-score, len, id] }.map(&:last).first(3)
+    end
+
+    private
+
+    def singleword_rows
+      main = identifier_search(Regexp.escape(@query), types: nil)
+      rows = ([main] + side_searches).flat_map { |result| Array(result['results']) }
+      [main, rows]
+    end
+
+    def multiword_rows(tokens)
+      main = identifier_search(@query, types: nil)
+      rows = Array(main['results'])
+      rows = tokenized_graph_rows(tokens) if rows.empty?
+      [main, rows]
+    end
+
+    def tokenized_graph_rows(tokens)
+      return [] unless @repository.respond_to?(:graph)
+
+      Hash(@repository.graph['nodes']).filter_map do |identifier, node|
+        next unless node.is_a?(Hash)
+
+        haystack = "#{identifier} #{node['file_path']}".downcase
+        next unless tokens.all? { |token| haystack.include?(token) }
+
+        { 'identifier' => identifier, 'type' => node['type'], 'file_path' => node['file_path'] }
+      end
+    end
+
+    def rank(rows)
+      in_degrees = graph_in_degrees
+      rows.sort_by do |r|
+        [secondary_penalty(r), NameRank.call(r['identifier'], @query), -in_degrees.fetch(r['identifier'], 0),
+         r['identifier'], r['type']]
+      end
+    end
+
+    def graph_in_degrees
+      return {} unless @repository.respond_to?(:graph)
+
+      Hash(@repository.graph['reverse_via']).transform_values { |list| Array(list).size }
+    end
+
+    def secondary_penalty(row) = @types.nil? && Palette::SECONDARY_TYPES.include?(row['type']) ? 1 : 0
+
+    def side_searches
+      [identifier_search(nil, exact_prefix: @query, types: nil),
+       identifier_search(nil, exact_suffix: "::#{@query}", types: nil),
+       identifier_search(Regexp.escape(@query), types: %w[database_table route])]
+    end
+
+    def completeness(main, found)
+      status = main.dig('completeness', 'status')
+      main_complete = status ? status == 'complete' : main['complete'] != false
+      complete = main_complete && found <= FETCH_LIMIT
+      reason = main_complete ? 'result_limit' : main.dig('completeness', 'reason')
+      { 'complete' => complete,
+        'completeness' => { 'status' => complete ? 'complete' : 'partial',
+                            'reason' => complete ? 'exhausted' : reason } }
+    end
+
+    def identifier_search(query, types:, **filters)
+      @repository.search(query, fields: %w[identifier], types: types, limit: FETCH_LIMIT, **filters)
+    rescue ArgumentError
+      { 'results' => [] }
+    end
+  end
+end

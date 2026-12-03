@@ -945,6 +945,17 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .bar .crumbs .path.trail{margin-left:0}
 .wm .bar .bar-search{order:2;flex:0 1 360px;width:auto;max-width:none;height:30px;background:var(--field)}
 .wm .bar-search .search-icon{display:inline-flex;flex:none;color:var(--dim)}
+.wm .bar-search button.search-submit{padding:0;margin:0;border:0;background:transparent;cursor:pointer;color:var(--dim)}
+.wm .bar-search button.search-submit:hover,.wm .bar-search button.search-submit:focus-visible{color:var(--bright)}
+.wm .palette .palette-all{border-top:1px solid var(--rule);margin-top:var(--s1);padding-top:var(--s1)}
+.wm .search-toolbar{justify-content:space-between;flex-wrap:wrap;gap:var(--s2) var(--s4)}
+.wm .search-type-pills{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
+.wm .search-type-pills .pill{display:inline-flex;align-items:center;gap:var(--s1);min-height:28px;padding:0 var(--s3);border:1px solid var(--rule);border-radius:999px;background:var(--surface);color:var(--text);font-family:var(--ff-ui);font-size:var(--fs-12);text-decoration:none;white-space:nowrap}
+.wm .search-type-pills .pill .cnt{color:var(--mut);font-variant-numeric:tabular-nums}
+.wm .search-type-pills .pill:hover{border-color:var(--control);color:var(--bright)}
+.wm .search-type-pills .pill[aria-current=page]{border-color:var(--select);background:var(--select-tint);color:var(--bright);font-weight:600}
+.wm .search-ns-head{margin:var(--s4) 0 var(--s2)}
+.wm .search-results-wrap .tbl td.wrap-id{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
 .wm .bar .files-toggle{order:3;display:inline-flex;align-items:center;gap:var(--s2);height:30px;box-sizing:border-box;padding:0 var(--s3);border:1px solid var(--rule2);border-radius:var(--r-ctl);color:var(--text);font-size:var(--fs-12);text-decoration:none}
 .wm .bar .files-toggle:hover,.wm .bar .files-toggle[aria-expanded=true]{border-color:var(--select);color:var(--bright)}
 .wm .bar .bar-fresh{order:4;display:block;position:relative;flex:0 0 auto;margin-left:0}

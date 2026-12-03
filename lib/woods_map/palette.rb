@@ -33,11 +33,31 @@ module WoodsMap
     private
 
     def search(types, limit: 40)
-      result = @repository.search(Regexp.escape(@query), fields: %w[identifier], types: types, limit: limit)
+      query_arg = @query.include?(' ') ? @query : Regexp.escape(@query)
+      result = @repository.search(query_arg, fields: %w[identifier], types: types, limit: limit)
       @complete = false if result['partial'] || result['complete'] == false
-      Array(result['results'])
+      rows = Array(result['results'])
+      rows = tokenized_fallback(types) if rows.empty? && @query.include?(' ')
+      rows
     rescue ArgumentError
       []
+    end
+
+    def tokenized_fallback(types)
+      return [] unless @repository.respond_to?(:graph)
+
+      tokens = @query.downcase.split(/\s+/).reject(&:empty?)
+      return [] if tokens.empty?
+
+      Hash(@repository.graph['nodes']).filter_map do |identifier, node|
+        next unless node.is_a?(Hash)
+        next if types&.exclude?(node['type'])
+
+        haystack = "#{identifier} #{node['file_path']}".downcase
+        next unless tokens.all? { |t| haystack.include?(t) }
+
+        { 'identifier' => identifier, 'type' => node['type'], 'file_path' => node['file_path'] }
+      end
     end
 
     def units_group
@@ -78,8 +98,11 @@ module WoodsMap
     end
 
     def files_group
-      needle = @query.downcase
-      files = @repository.file_map.keys.select { |path| path.downcase.include?(needle) }.sort
+      tokens = @query.downcase.split(/\s+/).reject(&:empty?)
+      files = @repository.file_map.keys.select do |path|
+        down = path.downcase
+        tokens.all? { |token| down.include?(token) }
+      end.sort
       items = files.map do |path|
         count = @repository.file_owners(path).size
         unresolved = @repository.unresolved_file_identifiers(path).size
