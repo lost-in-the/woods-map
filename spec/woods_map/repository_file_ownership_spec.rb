@@ -117,11 +117,13 @@ RSpec.describe WoodsMap::Repository do
       expect(item).not_to have_key('identifier')
     end
 
-    it 'reports a capped path result as partial' do
+    it 'paginates path results past 50 instead of truncating them as partial' do
       51.times { |number| graph['file_map']["app/other#{number}.rb"] = [] }
       results = WoodsMap::SearchResults.new(repository, 'other', mode: 'path')
       expect(results.hits.size).to eq(50)
-      expect(results.complete?).to be(false)
+      expect(results.total_hits).to eq(51)
+      expect(results.list_page).to be_paged
+      expect(results.complete?).to be(true)
     end
   end
 
