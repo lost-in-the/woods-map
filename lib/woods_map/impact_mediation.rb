@@ -26,19 +26,21 @@ module WoodsMap
       intermediates.find { |node| node != identifier && radius.focus.exclude?(node) && radius.hubs.key?(node) }
     end
 
-    # Map unit-page 1-hop totals to Impact tab categories (code, tests, schema, docs).
+    # Map unit-page 1-hop totals to Impact tab categories over one consistent
+    # population (counted = direct + transitive), with documentation and mapped
+    # specs reported alongside rather than mixed into the sum.
     #
     # @param radius [WoodsMap::BlastRadius]
     # @param tests_count [Integer]
     # @return [Hash{Symbol => Integer}]
     def reconciliation(radius, tests_count)
-      reached = radius.reached
+      counted = radius.counted
       docs = radius.documentation.size
-      schema = reached.count { |a| SCHEMA_TYPES.include?(a.type) }
-      test_units = reached.count { |a| TEST_TYPES.include?(a.type) }
-      code = [reached.size - docs - schema - test_units, 0].max
+      schema = counted.count { |a| SCHEMA_TYPES.include?(a.type) }
+      test_units = counted.count { |a| TEST_TYPES.include?(a.type) }
+      code = [counted.size - schema - test_units, 0].max
       { code: code, tests: tests_count, schema: schema, docs: docs,
-        direct: radius.direct.size, transitive: radius.transitive.size, total: reached.size }
+        direct: radius.direct.size, transitive: radius.transitive.size, total: counted.size }
     end
 
     def coverage_of(graph, identifier)

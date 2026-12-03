@@ -33,7 +33,7 @@ module WoodsMap
       concern_lines.zip(inlined_lines).each do |source_line, target_line|
         break unless target_line
 
-        links = projected[source_line.number]
+        links = Array(projected[source_line.number]).reject(&:popover)
         next if links.blank?
 
         shift = leading_space_shift(source_line.text, target_line.text)

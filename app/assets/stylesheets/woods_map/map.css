@@ -1745,7 +1745,7 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 
 /* Trail lanes table fold: keep plain-HTML swimlane table available without duplicating the diagram above it. */
 .wm .lanes-table-fold{margin-top:var(--s3)}
-.wm .lanes-table-fold > summary,.wm .impact-fold > summary{cursor:pointer;color:var(--link);font-size:var(--fs-12);width:max-content;margin-bottom:var(--s2)}
+.wm .lanes-table-fold > summary,.wm .impact-fold > summary{cursor:pointer;color:var(--link);font-size:var(--fs-12);width:max-content;max-width:100%;white-space:normal;overflow-wrap:anywhere;margin-bottom:var(--s2)}
 .wm .lanes-table-fold > summary:focus-visible,.wm .impact-fold > summary:focus-visible{outline:var(--focus-w) solid var(--select);outline-offset:2px}
 .wm .impact-fold{margin-top:var(--s4)}
 .wm .impact-routes{margin-top:var(--s4)}

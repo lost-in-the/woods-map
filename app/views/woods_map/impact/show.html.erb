@@ -26,9 +26,10 @@
   <%= render 'woods_map/components/rail', heading: impact_lens_label(@lens), groups: [
         { label: 'focus', count: r.focus.size, items: r.focus.map { |id| { key: '·', text: unit_link(id, r.type_of(id)), own: safe_join([type_label(r.type_of(id)), (v.findings.count { |f| f.where == id }.positive? ? safe_join([', ', tag.span('⚑', class: 'flag'), " #{v.findings.count { |f| f.where == id }}"]) : nil)].compact) } } },
         { label: 'direct dependents', count: r.direct.size, items: r.direct.first(8).map { |a| { key: '·', text: unit_link(a.identifier, a.type), own: a.via } } + (r.direct.size > 8 ? [{ key: '·', text: "+#{r.direct.size - 8} more" }] : []) + [{ key: '·', text: "#{r.counted.size} recorded dependents within depth #{r.depth} in all" }] },
-        { label: 'totals breakdown', count: r.reached.size, notes: true, items: begin
+        { label: 'totals breakdown', count: r.counted.size, notes: true, items: begin
             rec = v.reconciliation
-            [{ text: "#{rec[:direct]} direct + #{rec[:transitive]} transitive = #{rec[:total]} reached (#{rec[:code]} code, #{rec[:tests]} mapped tests, #{rec[:schema]} schema, #{rec[:docs]} docs). Unit pages count 1-hop edges; Impact tabs partition multi-hop reach within depth #{r.depth}." }]
+            docs_part = rec[:docs].positive? ? " (+ #{rec[:docs]} documentation)" : ''
+            [{ text: "#{rec[:direct]} direct + #{rec[:transitive]} transitive = #{rec[:total]} counted#{docs_part} (#{rec[:code]} code, #{rec[:schema]} schema); #{rec[:tests]} mapped #{'spec'.pluralize(rec[:tests])}. Unit pages count 1-hop edges; Impact counts multi-hop reach within depth #{r.depth}." }]
           end },
         { label: 'documentation', count: r.documentation.size, items: r.documentation.first(8).map { |a| { key: '·', text: unit_link(a.identifier, a.type), own: a.via } } },
         { label: 'limits', count: 3, items: [

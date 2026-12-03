@@ -99,4 +99,16 @@ RSpec.describe WoodsMap::Marginalia do
     expect(note.text).to eq('concern Canopy::MoneyColumns, inlined below')
     expect(note.link).to eq('Canopy::MoneyColumns')
   end
+
+  it 'prefers enclosing lexical namespace over a top-level inlined concern of the same short name' do
+    unit = {
+      'identifier' => 'Catalog::Order',
+      'metadata' => { 'inlined_concerns' => ['Formatting', 'Catalog::Formatting'] }
+    }
+
+    note = described_class.new(unit, lifecycle: nil).for_line('  include Formatting')
+
+    expect(note.text).to eq('concern Catalog::Formatting, inlined below')
+    expect(note.link).to eq('Catalog::Formatting')
+  end
 end

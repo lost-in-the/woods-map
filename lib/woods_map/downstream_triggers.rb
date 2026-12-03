@@ -7,7 +7,7 @@ module WoodsMap
   class DownstreamTriggers
     APPLICABLE_TYPES = %w[service job controller poro lib mailer].freeze
     MAX_HOPS = 3
-    TRAVERSAL_SKIP_VIAS = %w[test_coverage doc_reference package_dependency].freeze
+    TRAVERSAL_SKIP_VIAS = %w[test_coverage doc_reference package_dependency inheritance].freeze
     TRAVERSAL_SKIP_TYPES = %w[test_mapping test_support factory doc migration route route_file database_table].freeze
 
     Trigger = Struct.new(:identifier, :type, :kind, :hop, :via_path, keyword_init: true)
@@ -86,8 +86,8 @@ module WoodsMap
     end
 
     def classify_trigger(type, via)
-      return :job if type == 'job' || via == 'job_enqueue'
-      return :mailer if type == 'mailer' || via == 'mailer_call'
+      return :job if via == 'job_enqueue'
+      return :mailer if via == 'mailer_call'
       return :feature_flag if type == 'feature_flag' || via == 'feature_flag'
 
       nil

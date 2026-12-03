@@ -69,12 +69,18 @@ module WoodsMap
     end
 
     def rank_unit_results(results)
-      primary_paths = results.reject { |r| overlay?(r) }.filter_map { |r| r['file_path'] }.to_set
-      deduped = results.reject { |r| overlay?(r) && primary_paths.include?(r['file_path'] || r['identifier']) }
-      deduped.sort_by do |r|
-        [secondary?(r) ? 1 : 0, NameRank.call(r['identifier'], @query), r['identifier'], r['type']]
-      end
+      deduped = deduplicate_overlays(results)
+      return deduped.each_with_index.sort_by { |r, idx| [secondary_rank(r), idx] }.map(&:first) if @query.include?(' ')
+
+      deduped.sort_by { |r| [secondary_rank(r), NameRank.call(r['identifier'], @query), r['identifier'], r['type']] }
     end
+
+    def deduplicate_overlays(results)
+      primary_paths = results.reject { |r| overlay?(r) }.filter_map { |r| r['file_path'] }.to_set
+      results.reject { |r| overlay?(r) && primary_paths.include?(r['file_path'] || r['identifier']) }
+    end
+
+    def secondary_rank(result) = secondary?(result) ? 1 : 0
 
     def overlay?(result)
       OVERLAY_TYPES.include?(result['type'])

@@ -132,11 +132,13 @@ module WoodsMap
     # @return [String, nil] the resolved full name, or nil
     def resolve_inlined_concern(name, written)
       entries = Array(@metadata['inlined_concerns'])
-      return written if entries.include?(written)
-      return nil if name.start_with?('::')
+      return (entries.include?(written) ? written : nil) if name.start_with?('::')
 
-      lexical_candidates(written).find { |candidate| entries.include?(candidate) } ||
-        entries.find { |entry| entry.end_with?("::#{written}") }
+      lexical_match = lexical_candidates(written).find { |candidate| entries.include?(candidate) }
+      return lexical_match if lexical_match
+
+      suffix = entries.select { |entry| entry.end_with?("::#{written}") }
+      suffix.one? ? suffix.first : nil
     end
 
     # Resolve a non-inlined `include` target against lexical enclosing namespaces

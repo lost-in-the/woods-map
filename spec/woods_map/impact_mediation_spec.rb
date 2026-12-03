@@ -13,6 +13,12 @@ RSpec.describe WoodsMap::ImpactMediation do
                                                        path: [%w[BillingService code_reference Account],
                                                               %w[Account job_enqueue NotifyJob]])],
       documentation: [],
+      counted: [
+        WoodsMap::BlastRadius::Affected.new(identifier: 'Account', type: 'model', distance: 1, path: []),
+        WoodsMap::BlastRadius::Affected.new(identifier: 'NotifyJob', type: 'job', distance: 2,
+                                            path: [%w[BillingService code_reference Account],
+                                                   %w[Account job_enqueue NotifyJob]])
+      ],
       reached: [
         WoodsMap::BlastRadius::Affected.new(identifier: 'Account', type: 'model', distance: 1, path: []),
         WoodsMap::BlastRadius::Affected.new(identifier: 'NotifyJob', type: 'job', distance: 2,

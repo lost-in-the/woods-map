@@ -19,10 +19,10 @@ module WoodsMap
     # @return [Array(Hash, Array<Hash>)] [raw_response, unfiltered_rows]
     def call
       tokens = self.class.tokens(@query)
-      main, rows = tokens.size > 1 ? multiword_rows(tokens) : singleword_rows
+      main, rows, preserve_order = tokens.size > 1 ? multiword_rows(tokens) : singleword_rows
       rows = rows.uniq { |r| [r['identifier'], r['type']] }
       filtered = @types ? rows.select { |r| @types.include?(r['type']) } : rows
-      ranked = rank(filtered)
+      ranked = preserve_order ? order_preserving_rank(filtered) : rank(filtered)
       [main.merge('results' => ranked, **completeness(main, ranked.size)), rows]
     end
 
@@ -56,14 +56,19 @@ module WoodsMap
     def singleword_rows
       main = identifier_search(Regexp.escape(@query), types: nil)
       rows = ([main] + side_searches).flat_map { |result| Array(result['results']) }
-      [main, rows]
+      [main, rows, false]
     end
 
     def multiword_rows(tokens)
       main = identifier_search(@query, types: nil)
       rows = Array(main['results'])
-      rows = tokenized_graph_rows(tokens) if rows.empty?
-      [main, rows]
+      return [main, rows, true] if rows.any?
+
+      [main, tokenized_graph_rows(tokens), false]
+    end
+
+    def order_preserving_rank(rows)
+      rows.each_with_index.sort_by { |row, idx| [secondary_penalty(row), idx] }.map(&:first)
     end
 
     def tokenized_graph_rows(tokens)

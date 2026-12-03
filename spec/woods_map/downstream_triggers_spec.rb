@@ -14,7 +14,8 @@ RSpec.describe WoodsMap::DownstreamTriggers do
       'edges' => {
         'CheckoutService' => [{ 'target' => 'ReceiptNotifier', 'type' => 'service', 'via' => 'code_reference' }],
         'ReceiptNotifier' => [{ 'target' => 'SendReceiptJob', 'type' => 'job', 'via' => 'job_enqueue' }],
-        'SendReceiptJob' => [{ 'target' => 'OrderMailer', 'type' => 'mailer', 'via' => 'mailer_call' }]
+        'SendReceiptJob' => [{ 'target' => 'OrderMailer', 'type' => 'mailer', 'via' => 'mailer_call' },
+                             { 'target' => 'ApplicationJob', 'type' => 'job', 'via' => 'inheritance' }]
       }
     }
   end
