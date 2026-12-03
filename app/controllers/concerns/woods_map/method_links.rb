@@ -11,7 +11,8 @@ module WoodsMap
 
     def code_view(unit, lens, lifecycle, callers: {})
       WoodsMap::CodeView.new(unit, lens: lens, references: WoodsMap::References.new(@repository, unit),
-                                   marginalia: WoodsMap::Marginalia.new(unit, lifecycle: lifecycle, table: @page.table),
+                                   marginalia: WoodsMap::Marginalia.new(unit, lifecycle: lifecycle, table: @page.table,
+                                                                              repository: @repository),
                                    unit_path: lambda { |identifier, type|
                                      woods_map.unit_path(type: type, identifier: identifier)
                                    }, callers: callers, repository: @repository)

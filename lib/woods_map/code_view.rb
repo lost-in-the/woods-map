@@ -97,7 +97,8 @@ module WoodsMap
     end
 
     def concern_rows(name, lines)
-      highlight(lines).zip(lines).map do |html, line|
+      links = ConcernReferences.for_lines(@repository, name, lines)
+      highlight(lines, links).zip(lines).map do |html, line|
         Row.new(kind: :line, label: line.label, html: html, composite: line.number,
                 note: @marginalia.for_line(line.text), concern: name)
       end

@@ -58,6 +58,7 @@ export default class extends Controller {
       this.wireNodeTargets()
       this.show(true)
       this.configureFit()
+      this.ensureVisibleContent()
     } catch (error) {
       this.fail(error)
     }
@@ -112,6 +113,32 @@ export default class extends Controller {
     if (this.hasFitBtnTarget) this.fitBtnTarget.setAttribute("aria-pressed", String(fitted))
     if (this.hasFullBtnTarget) this.fullBtnTarget.setAttribute("aria-pressed", String(!fitted))
     this.scrollerTarget.dispatchEvent(new Event("scroll"))
+  }
+
+  // On narrow viewports, wide flowcharts can leave the initial scroll window
+  // over empty canvas (or hide all but one lane); scroll to the leftmost node
+  // when needed and reveal an adjacent lanes table fold on phones.
+  ensureVisibleContent() {
+    const scroller = this.scrollerTarget
+    const svg = this.canvasTarget.querySelector("svg")
+    if (!scroller || !svg) return
+    const narrow = scroller.clientWidth > 0 && scroller.clientWidth < 500
+    if (narrow && !this.element.classList.contains("is-fit") && scroller.scrollWidth > scroller.clientWidth + 4) {
+      const scrollerRect = scroller.getBoundingClientRect()
+      const items = [...svg.querySelectorAll("g.pele-node, g.pele-cluster")]
+      let minLeft = Infinity
+      for (const item of items) {
+        const rect = item.getBoundingClientRect()
+        if (rect.width <= 0 || rect.height <= 0) continue
+        const left = rect.left - scrollerRect.left + scroller.scrollLeft
+        if (left < minLeft) minLeft = left
+      }
+      if (Number.isFinite(minLeft) && minLeft > scroller.clientWidth * 0.5) {
+        scroller.scrollLeft = Math.max(0, minLeft - 16)
+      }
+      const fold = this.element.parentElement?.querySelector(":scope > details.lanes-table-fold")
+      if (fold && !fold.open) fold.open = true
+    }
   }
 
   // Name the drawing for assistive technology; the text beside it carries the detail.
