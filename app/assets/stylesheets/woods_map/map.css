@@ -1745,8 +1745,12 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 
 /* Trail lanes table fold: keep plain-HTML swimlane table available without duplicating the diagram above it. */
 .wm .lanes-table-fold{margin-top:var(--s3)}
-.wm .lanes-table-fold > summary{cursor:pointer;color:var(--link);font-size:var(--fs-12);width:max-content;margin-bottom:var(--s2)}
-.wm .lanes-table-fold > summary:focus-visible{outline:var(--focus-w) solid var(--select);outline-offset:2px}
+.wm .lanes-table-fold > summary,.wm .impact-fold > summary{cursor:pointer;color:var(--link);font-size:var(--fs-12);width:max-content;margin-bottom:var(--s2)}
+.wm .lanes-table-fold > summary:focus-visible,.wm .impact-fold > summary:focus-visible{outline:var(--focus-w) solid var(--select);outline-offset:2px}
+.wm .impact-fold{margin-top:var(--s4)}
+.wm .impact-routes{margin-top:var(--s4)}
+.wm .impact-route-list{list-style:none;margin:var(--s2) 0 0;padding:0;display:grid;gap:var(--s1);font-family:var(--ff-data);font-size:var(--fs-12)}
+.wm .impact-route-list li{padding:var(--s1) 0;border-bottom:1px solid var(--rule)}
 
 /* Sidebar rail: remove empty bullet-gutter indent on unkeyed lists and render static notes as calm prose instead of clickable nav rows. */
 .wm .rail ol.rail-plain li{display:block;padding:var(--s2) var(--s5)}

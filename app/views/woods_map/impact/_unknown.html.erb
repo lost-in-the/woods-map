@@ -5,8 +5,8 @@
     <%= render 'woods_map/components/empty_state', title: 'The index reported nothing unresolved around the focus', text: "Reported by the index within depth #{r.depth} only. Dynamic dispatch and ambiguous names inside method bodies are not recorded until reference spans land, so this list is the index's own, not a proof." %>
   <% else %>
     <%= render 'woods_map/components/table', label: 'Unknowns', min_width: '900px',
-               columns: [{ label: 'kind', width: '160px', cell_class: 'id' }, { label: 'where', width: '300px' }, { label: 'why the index stopped', cell_class: 'p' }, { label: 'resolves with', width: '260px', cell_class: 'p' }],
-               rows: v.unknowns.map { |u| { cells: [u.kind, u.where, u.why, u.resolves] } } %>
+               columns: [{ label: 'kind', width: '160px', cell_class: 'id' }, { label: 'where', width: '300px', cell_class: 'wrap-id' }, { label: 'why the index stopped', cell_class: 'p' }, { label: 'resolves with', width: '260px', cell_class: 'p' }],
+               rows: v.unknowns.map { |u| where_node = @repository.graph_node(u.where); { cells: [u.kind, where_node ? unit_link(u.where, where_node['type']) : u.where, u.why, u.resolves] } } %>
   <% end %>
 </section>
 <section class="sec" aria-labelledby="lm">

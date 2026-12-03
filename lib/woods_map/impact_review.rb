@@ -6,9 +6,9 @@ module WoodsMap
   # gaps, the unknowns the index reported and the boundary of every layer
   # (E-10). A rule that cannot run is listed as skipped, never dropped.
   class ImpactReview
-    Finding = Struct.new(:severity, :text, :where, :evidence, :layer, :rule, keyword_init: true)
+    Finding = Struct.new(:severity, :text, :where, :evidence, :layer, :rule, :via_hub, keyword_init: true)
     Rule = Struct.new(:name, :severity, :needs, :layer, :result, keyword_init: true)
-    TestRow = Struct.new(:spec, :covers, :reaches, :layer, keyword_init: true)
+    TestRow = Struct.new(:spec, :covers, :reaches, :layer, :direct, :via_hub, keyword_init: true)
     Gap = Struct.new(:severity, :text, :why, :layer, :identifier, :type, keyword_init: true)
     Unknown = Struct.new(:kind, :where, :why, :resolves, keyword_init: true)
 
@@ -64,9 +64,18 @@ module WoodsMap
 
     # @return [Array<Finding>] the findings of the rules that ran, blocking first
     def findings
-      @findings ||= (hub_findings + bridge_findings + @ivar_rule.findings + cycle_findings + job_findings)
-                    .sort_by { |f| f.severity == 'blocking' ? 0 : 1 }
+      @findings ||= begin
+        all = hub_findings + bridge_findings + annotate_hub(@ivar_rule.findings) + cycle_findings +
+              annotate_hub(job_findings)
+        all.sort_by { |f| [f.via_hub ? 1 : 0, f.severity == 'blocking' ? 0 : 1] }
+      end
     end
+
+    # @return [Array<Finding>] findings directly on the focus or direct edges (not mediated by a hub)
+    def direct_findings = findings.select { |f| f.via_hub.nil? }
+
+    # @return [Array<Finding>] findings reached transitively through a hub
+    def hub_mediated_findings = findings.select(&:via_hub)
 
     # @return [Array<Rule>] every rule with its result, or what it needs to run
     def rules
@@ -77,22 +86,22 @@ module WoodsMap
       end
     end
 
-    # @return [Array<TestRow>] the specs mapped to the focus, then to the
-    #   direct dependents, then to the units further out within the depth
-    def tests
-      @tests ||= begin
-        rows = {}
-        test_reaches.each do |ids, reach|
-          ids.each do |id|
-            coverage_of(id).each do |spec|
-              row = rows[spec] ||= TestRow.new(spec: spec, covers: [], reaches: reach, layer: 'test_coverage')
-              row.covers << id unless row.covers.include?(id)
-            end
-          end
-        end
-        rows.values
-      end
+    # @return [Array<TestRow>] the specs mapped to the focus, direct dependents, then deeper units
+    def tests = @tests ||= build_test_rows
+
+    # @return [Array<TestRow>] tests mapped directly to focus units or direct dependents
+    def direct_tests = tests.select(&:direct)
+
+    # @return [Array<TestRow>] tests reached transitively (2+ hops or via a hub)
+    def transitive_tests = tests.reject(&:direct)
+
+    # @return [Array<String>] testable focus units with zero mapped tests
+    def untested_focus
+      @radius.focus.select { |id| TESTABLE.include?(@radius.type_of(id)) && coverage_of(id).empty? }
     end
+
+    # @return [Hash{Symbol => Integer}] breakdown mapping reached units to Impact tab totals
+    def reconciliation = ImpactMediation.reconciliation(@radius, tests.size)
 
     # @return [Array<Gap>] units in the focus or one edge away with no mapped test
     def gaps
@@ -114,23 +123,43 @@ module WoodsMap
     end
 
     # @return [Array<Array(String, String, String)>] layer, true within, not proven
-    def layers
-      LAYERS.map { |layer, within, not_proven| [layer, format(within, gen: @repository.generation_number), not_proven] }
-    end
+    def layers = LAYERS.map { |l, within, np| [l, format(within, gen: @repository.generation_number), np] }
 
     private
 
-    # The focus, the direct dependents, then each further distance within the depth.
-    def test_reaches
-      reaches = [[@radius.focus, 'the focus'], [@radius.direct.map(&:identifier), 'a direct dependent']]
-      reaches + @radius.transitive.group_by(&:distance).sort.map do |distance, units|
-        [units.map(&:identifier), "#{distance} hops away"]
+    def reached_by_id = @reached_by_id ||= @radius.reached.index_by(&:identifier)
+
+    def annotate_hub(list)
+      list.map do |finding|
+        hub = ImpactMediation.via_hub(@radius, reached_by_id, finding.where)
+        hub ? Finding.new(**finding.to_h, via_hub: hub) : finding
       end
     end
 
-    def coverage_of(identifier)
-      Array(@graph.dig('reverse_via', identifier)).select { |e| e['via'] == 'test_coverage' }.pluck('source')
+    def build_test_rows
+      rows = {}
+      test_reaches.each { |ids, reach, direct| ids.each { |id| record_spec_rows(rows, id, reach, direct) } }
+      rows.values
     end
+
+    def record_spec_rows(rows, id, reach, direct)
+      hub = direct ? nil : ImpactMediation.via_hub(@radius, reached_by_id, id)
+      coverage_of(id).each do |spec|
+        row = rows[spec] ||= TestRow.new(spec: spec, covers: [], reaches: reach, layer: 'test_coverage',
+                                         direct: direct, via_hub: hub)
+        row.covers << id unless row.covers.include?(id)
+      end
+    end
+
+    # The focus, the direct dependents, then each further distance within the depth.
+    def test_reaches
+      reaches = [[@radius.focus, 'the focus', true], [@radius.direct.map(&:identifier), 'a direct dependent', true]]
+      reaches + @radius.transitive.group_by(&:distance).sort.map do |distance, units|
+        [units.map(&:identifier), "#{distance} hops away", false]
+      end
+    end
+
+    def coverage_of(identifier) = ImpactMediation.coverage_of(@graph, identifier)
 
     def hub_findings
       @radius.focus.select { |id| @radius.hubs.key?(id) }.map do |id|
