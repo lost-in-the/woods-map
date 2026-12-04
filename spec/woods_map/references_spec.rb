@@ -88,6 +88,16 @@ RSpec.describe WoodsMap::References do
     expect(repository).not_to have_received(:unit)
   end
 
+  it 'collapses same-interval spans targeting the same unit across confidence levels' do
+    unit['metadata']['references'] = [
+      record.merge('confidence' => 'static'),
+      record.merge('confidence' => 'verified')
+    ]
+    links = projected.fetch(1)
+    expect(links.size).to eq(1)
+    expect(links.first.confidence).to eq('verified')
+  end
+
   it 'uses byte coordinates after Unicode and tabs' do
     unit['source_code'] = "'雪';\tTarget\r\n"
     record['column'] = 7

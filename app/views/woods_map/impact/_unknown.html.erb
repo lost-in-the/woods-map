@@ -1,12 +1,12 @@
 <%# The Unknown tab: what the index reported it could not resolve, and what each layer proves (E-10). %>
 <section class="sec" aria-labelledby="un">
-  <header><h2 class="t2" id="un">Unknown <%= count_tag("#{v.unknowns.size}, reported, never dropped") %><%= info_tip('E-10: a report never claims completeness. Unresolved renders of the controllers in the radius, dynamic render targets and unresolved partials of their actions, unresolvable routes and volatile dependencies from the graph analysis that name a unit within the depth.') %></h2></header>
+  <header><h2 class="t2" id="un">Missing data <%= count_tag("#{v.unknowns.size}, reported, never dropped") %><%= info_tip('A report never claims completeness. Unresolved renders of the controllers in the radius, dynamic render targets and unresolved partials of their actions, unresolvable routes and volatile dependencies from the graph analysis that name a unit within the depth.') %></h2></header>
   <% if v.unknowns.empty? %>
-    <%= render 'woods_map/components/empty_state', title: 'The index reported nothing unresolved around the focus', text: "Reported by the index within depth #{r.depth} only. Dynamic dispatch and ambiguous names inside method bodies are not recorded until reference spans land (W-1), so this list is the index's own, not a proof." %>
+    <%= render 'woods_map/components/empty_state', title: 'The index reported nothing unresolved around the focus', text: "Reported by the index within depth #{r.depth} only. Dynamic dispatch and ambiguous names inside method bodies are not recorded until reference spans land, so this list is the index's own, not a proof." %>
   <% else %>
     <%= render 'woods_map/components/table', label: 'Unknowns', min_width: '900px',
-               columns: [{ label: 'kind', width: '160px', cell_class: 'id' }, { label: 'where', width: '300px' }, { label: 'why the index stopped', cell_class: 'p' }, { label: 'resolves with', width: '260px', cell_class: 'p' }],
-               rows: v.unknowns.map { |u| { cells: [u.kind, u.where, u.why, u.resolves] } } %>
+               columns: [{ label: 'kind', width: '160px', cell_class: 'id' }, { label: 'where', width: '300px', cell_class: 'wrap-id' }, { label: 'why the index stopped', cell_class: 'p' }, { label: 'resolves with', width: '260px', cell_class: 'p' }],
+               rows: v.unknowns.map { |u| where_node = @repository.graph_node(u.where); { cells: [u.kind, where_node ? unit_link(u.where, where_node['type']) : u.where, u.why, u.resolves] } } %>
   <% end %>
 </section>
 <section class="sec" aria-labelledby="lm">

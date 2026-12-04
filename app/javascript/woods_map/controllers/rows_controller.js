@@ -20,8 +20,23 @@ export default class extends Controller {
   }
 
   toggle(event) {
-    const button = event.currentTarget
+    const button = event.currentTarget.matches(".tgl")
+      ? event.currentTarget
+      : event.currentTarget.closest("tr")?.querySelector(".tgl")
+    if (!button) return
     this.set(button, button.getAttribute("aria-expanded") !== "true")
+  }
+
+  // Jump to and expand a sibling group row by id (used by intra-table links).
+  openTarget(event) {
+    const id = event.currentTarget.dataset.targetId
+    if (!id) return
+    const row = document.getElementById(id)
+    if (!row) return
+    event.preventDefault()
+    const button = row.querySelector(".tgl")
+    if (button) this.set(button, true)
+    row.scrollIntoView({ behavior: "smooth", block: "center" })
   }
 
   // The section's expand-all control: expands every block, or collapses

@@ -105,7 +105,7 @@ module WoodsMap
     # links them into the Code view, whose lines they then address.
     def hunks_row(commit)
       unless commit.line_stats
-        return ['hunks', tag.span('line counts and hunks are not in this commit table (woods#804)', class: 'mut')]
+        return ['hunks', tag.span('line counts and hunks are not in this commit table', class: 'mut')]
       end
 
       lines = commit.files.select { |file| file.hunks.any? }.map { |file| file_hunks(file) }

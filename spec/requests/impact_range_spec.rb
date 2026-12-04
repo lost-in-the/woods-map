@@ -31,7 +31,8 @@ RSpec.describe 'Impact range', type: :request do
                                                                              state: :available, data: data))
     get '/woods/impact', params: { from: 'gen:4', to: 'now' }
     expect(response.body).to include('&lt;old&gt;', 'same-manifest', 'not_computed', 'node_budget')
-    expect(response.body).to include('Removed units belong to From', 'unavailable', 'Unrestricted', '/synthetic')
+    expect(response.body).to include('Removed units belong to the earlier snapshot', 'unavailable', 'Unrestricted',
+                                     '/synthetic')
     expect(response.body).not_to include('/woods/units/model/%3Cold%3E', '/woods/units/controller/Shared')
     expect(data['affected'].pluck('generation')).to eq([4, 5])
   end
@@ -50,7 +51,7 @@ RSpec.describe 'Impact range', type: :request do
     allow(WoodsMap::ImpactRange).to receive(:new).and_return(instance_double(WoodsMap::ImpactRange,
                                                                              state: :available, data: empty))
     get '/woods/impact', params: { from: 'gen:4' }
-    expect(response.body).to include('not a conclusive zero', 'not_computed', 'node_budget')
+    expect(response.body).to include('Read Missing data before you trust a zero', 'not_computed', 'node_budget')
   end
 
   it 'reads a bare generation number as gen:N and leaves a SHA-length number to Woods' do

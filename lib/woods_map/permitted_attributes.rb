@@ -19,7 +19,7 @@ module WoodsMap
     end
 
     # The Woods issue that would let an unmatched key become a flag.
-    WRITERS_ITEM = 'woods#797'
+    WRITERS_ITEM = 'model writers not published'
     # Associations whose collection writer is +<singular>_ids=+.
     COLLECTIONS = %w[has_many has_and_belongs_to_many].freeze
 

@@ -15,7 +15,7 @@ module WoodsMap
         ['templates', 'templates', :templates], ['helpers', 'helpers', :list], ['callbacks', 'callbacks', :count]
       ]],
       'view_template' => ['Template', [
-        ['engine', 'template_engine'], ['partial', 'is_partial'], ['ivar mentions', 'instance_variables', :list],
+        ['engine', 'template_engine'], ['partial', 'is_partial'], ['@variables', 'instance_variables', :list],
         ['helpers', 'helpers_called', :list], ['partials', 'partials_rendered', :list]
       ]],
       'concern' => ['Concern', [
@@ -51,12 +51,50 @@ module WoodsMap
       "#{prefix}#{parameter['name']}#{' (optional)' if parameter['has_default']}"
     end
 
+    # Concise one-line preview of a structural fact tile for collapsed headers.
+    #
+    # @param tile [Hash, nil] a tile with :eyebrow and :rows
+    # @return [String, nil]
+    def self.summary_for(tile)
+      return nil unless tile && tile[:rows].is_a?(Array)
+
+      parts = tile[:rows].filter_map { |label, raw| summary_item(label, raw) }
+      parts.first(3).join(' · ').presence
+    end
+
+    def self.summary_item(label, raw)
+      return nil if ['source', 'not counted'].include?(label)
+
+      text = summary_text(raw)
+      return nil if text.blank? || ['not recorded', 'none recorded', 'none', 'no'].include?(text)
+      return label if text == 'yes'
+
+      if text.include?(', ') && text.length > 26
+        count = text.split(', ').size
+        "#{count} #{label}"
+      else
+        "#{label}: #{text}"
+      end
+    end
+
+    def self.summary_text(raw)
+      case raw
+      when Hash then raw[:link]&.last.to_s
+      when String, Numeric then raw.to_s.strip
+      end
+    end
+    private_class_method :summary_item, :summary_text
+
     # @return [Hash, nil] a facts tile, or nil for types with existing generic tiles
     def tile
       title, fields = FIELDS[@type]
       return nil unless fields
 
-      rows = fields.map { |label, key, format| [label, value(@metadata[key], format)] }
+      rows = fields.map do |label, key, format|
+        raw = @metadata[key]
+        raw = @metadata['columns'].size if raw.nil? && key == 'column_count' && @metadata['columns'].is_a?(Array)
+        [label, value(raw, format)]
+      end
       { eyebrow: title, rows: rows + NOTES.fetch(@type, []) + [['source', { layer: 'published unit metadata' }]] }
     end
 

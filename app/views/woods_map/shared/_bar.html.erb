@@ -1,32 +1,42 @@
-<%# The top bar (C5-Chrome): ☰ files and sections at every width, wordmark, search, primary nav,
-    freshness as ● + words, generation, SHA. Locals: generation (Hash or nil),
-    freshness (Hash or nil), nav (Array of [label, href, current?]),
-    search_path (String or nil), query (String or nil), label (landmark name). %>
-<% nav = local_assigns[:nav] || primary_nav %>
+<%# The top bar (C5-Chrome): one 44px row (48px on a phone). Left, the page's
+    breadcrumbs (content_for :crumbs), or the Woods Map lockup on Home;
+    then the command search (not on Home, whose hero carries it); then the
+    Files opener on pages with a file tree, and the status chip, a native
+    disclosure that holds freshness, the build comparison and the link to
+    the status page. On a phone the mark leads and Aa stays reachable.
+    Locals: generation (Hash or nil), freshness (Hash or nil), query
+    (String or nil), tree (Boolean: a Files opener), search (Boolean),
+    label (landmark name, for the guidelines specimens), crumbs (HTML for
+    a specimen; the page's own crumbs otherwise). %>
+<% bar_label = local_assigns.fetch(:label, 'Primary') %>
+<% primary = bar_label == 'Primary' %>
+<% palette_id = primary ? 'wm-palette' : "wm-palette-#{bar_label.parameterize}" %>
 <% fresh_class, fresh_words = freshness_words(local_assigns[:freshness].to_h['state'].to_s, local_assigns[:freshness]) %>
 <% fresh_detail = freshness_detail(local_assigns[:freshness]) %>
-<% bar_label = local_assigns.fetch(:label, 'Primary') %>
-<% palette_id = bar_label == 'Primary' ? 'wm-palette' : "wm-palette-#{bar_label.parameterize}" %>
+<% differs = primary && @build_comparison&.mismatch? %>
+<% crumbs = local_assigns.fetch(:crumbs) { primary && content_for?(:crumbs) ? content_for(:crumbs) : nil } %>
 <header class="bar">
-  <button class="tool menu-toggle" type="button" aria-label="Files and sections" aria-expanded="false" data-action="sheet#open" data-needs-js>☰</button>
-  <a href="<%= woods_map.root_path %>" class="brand"><%= render 'woods_map/shared/mark' %>woods</a>
-  <% if local_assigns.fetch(:search_path) { woods_map.search_path } %>
-    <form class="bar-search" role="search" aria-label="<%= local_assigns.fetch(:label, 'Primary') == 'Primary' ? 'Search' : "Search, #{local_assigns[:label]}" %>" action="<%= local_assigns.fetch(:search_path) { woods_map.search_path } %>" method="get" data-controller="palette" data-palette-url-value="<%= woods_map.palette_path %>" data-action="submit->palette#submit click->palette#focus"><span aria-hidden="true">⌕</span><input class="q" type="search" name="q" placeholder="Search units, files, routes, tables, code" aria-label="Search units, files, routes, tables, code" value="<%= local_assigns[:query] %>" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="<%= palette_id %>" data-palette-target="input" data-action="input->palette#open focus->palette#open click->palette#reopen keydown->palette#key"><span class="kbd" aria-hidden="true">/</span><div class="palette-wrap" hidden data-palette-target="wrap" data-action="click->palette#outside"><div class="palette" data-palette-target="panel"><div id="<%= palette_id %>" role="listbox" aria-label="Search palette" hidden></div></div></div></form>
-  <% end %>
-  <nav aria-label="<%= local_assigns.fetch(:label, 'Primary') %>"><% nav.each do |label, href, current| %><a href="<%= href %>"<%= ' aria-current="page"'.html_safe if current %>><%= label %></a><% end %></nav>
-  <span class="bar-fresh">
-    <% if generation %>
-      <a class="why" href="<%= woods_map.root_path %>#freshness"<%= " title=\"#{ERB::Util.html_escape(fresh_detail)}\"".html_safe if fresh_detail %>><span class="<%= fresh_class %>">●</span><span class="w"> <%= fresh_words %></span><span class="sr-only"><%= ", #{fresh_detail}" if fresh_detail %></span></a>
-      <span class="w">gen <b class="bright"><%= generation['generation'] %></b></span>
-      <span class="w"><%= short_sha(generation['git_sha']) %></span>
-      <span class="w"><%= generation['git_branch'].presence || 'branch not recorded' %></span>
-    <% else %>
-      <span><span class="dim">○</span><span class="w"> no index</span></span>
-    <% end %>
-  </span>
-  <% if local_assigns.fetch(:label, 'Primary') == 'Primary' && guide_visible? %>
-    <% if guide_status == :ready %><button class="btn guide-toggle" type="button" aria-controls="wm-guide" aria-expanded="false" aria-keyshortcuts="g" data-guide-target="toggle" data-action="guide#toggle" data-needs-js>Guide ▸</button>
-    <% else %><button class="btn guide-toggle" type="button" disabled aria-describedby="wm-guide-why" title="<%= WoodsMap::Guide.notice(woods_map_config) %>">Guide ▸</button><span class="sr-only" id="wm-guide-why"><%= WoodsMap::Guide.notice(woods_map_config) %></span><% end %>
-  <% end %>
-  <% if local_assigns.fetch(:label, 'Primary') == 'Primary' %><button class="tool" type="button" aria-label="Keyboard shortcuts" aria-controls="wm-keyboard-help" aria-haspopup="dialog" aria-keyshortcuts="?" data-action="help#open" data-needs-js>?</button><% end %>
+  <% if local_assigns[:tree] %><button class="tool menu-toggle files-toggle" type="button" aria-label="Files and sections" aria-expanded="false" data-action="sheet#open" data-needs-js><%= woods_map_shell_icon(:files) %><span class="files-word" aria-hidden="true">Files</span></button><% end %>
+  <a href="<%= woods_map.root_path %>" class="brand<%= ' is-home' unless crumbs %>" aria-label="Woods Map Home"><%= woods_map_pigeon_mark %><span class="brand-word" aria-hidden="true">Woods Map</span></a>
+  <% if crumbs %><%= crumbs %><% end %>
+  <% if local_assigns.fetch(:search, true) %><%= render 'woods_map/shared/search', palette_id: palette_id, label: primary ? 'Search' : "Search, #{bar_label}", query: local_assigns[:query] %><% end %>
+  <details class="bar-fresh<%= ' is-differs' if differs %>">
+    <summary class="chip" aria-label="<%= differs ? 'Index build differs, details' : 'Index status' %>">
+      <% if differs && generation %><span class="mod"><%= woods_map_status_icon(:warn, size: 14) %></span><span class="chip-text">gen <b class="bright"><%= generation['generation'] %></b><span class="chip-more"> · <%= short_sha(generation['git_sha']) %></span> · Build differs</span>
+      <% elsif differs %><span class="mod"><%= woods_map_status_icon(:warn, size: 14) %></span><span class="chip-text">Build differs</span>
+      <% elsif generation %><span class="<%= fresh_class %>"><%= woods_map_status_icon(freshness_icon_kind(fresh_class), size: 13) %></span><span class="chip-text">gen <b class="bright"><%= generation['generation'] %></b><span class="chip-more"> · <%= short_sha(generation['git_sha']) %> · <%= generation['git_branch'].presence || 'branch not recorded' %></span></span>
+      <% else %><span class="dim">○</span><span class="chip-text">no index</span><% end %>
+    </summary>
+    <div class="bar-pop">
+      <% if differs %><p class="pop-warn"><b>Index build differs.</b> <%= @build_comparison.message %> Run <code>bin/rails woods:extract</code> to refresh with this Woods build.</p><% end %>
+      <% if generation %>
+        <p><a class="why" href="<%= woods_map.root_path %>#freshness"<%= " title=\"#{ERB::Util.html_escape(fresh_detail)}\"".html_safe if fresh_detail %>><span class="<%= fresh_class %>"><%= woods_map_status_icon(freshness_icon_kind(fresh_class), size: 13) %></span><span class="w"> <%= fresh_words %></span><span class="sr-only"><%= ", #{fresh_detail}" if fresh_detail %></span></a></p>
+        <dl class="pop-facts"><dt>generation</dt><dd><%= generation['generation'] %></dd><dt>HEAD</dt><dd><%= short_sha(generation['git_sha']) %></dd><dt>branch</dt><dd><%= generation['git_branch'].presence || 'branch not recorded' %></dd></dl>
+      <% else %>
+        <p>No index is published yet. Run <code>woods:extract</code> in the host app.</p>
+      <% end %>
+      <p><a href="<%= woods_map.root_path %>#freshness"><%= differs ? 'Build status' : 'Index and host status' %></a></p>
+    </div>
+  </details>
+  <% if primary %><button class="tool bar-aa display-toggle" type="button" aria-label="Accessibility and display" aria-controls="wm-display" aria-haspopup="dialog" aria-keyshortcuts="," data-action="display#open" data-needs-js>Aa</button><% end %>
 </header>

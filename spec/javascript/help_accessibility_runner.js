@@ -52,7 +52,9 @@ async function runHelpRegression() {
     key(close, 'Escape')
     await tick()
     check(!dialog.open && doc.activeElement === outside, 'Escape restores keyboard opener')
-    const button = doc.querySelector('[aria-controls="wm-keyboard-help"]')
+    // The rail's button from 640 up; below, the one in the bottom nav's More.
+    doc.querySelectorAll('details.more-nav').forEach((more) => { more.open = true })
+    const button = [...doc.querySelectorAll('[aria-controls="wm-keyboard-help"]')].find((b) => b.getClientRects().length > 0)
     button.focus(); button.click()
     check(dialog.open && doc.activeElement === close, 'visible help button opens modal')
     close.click(); await tick()

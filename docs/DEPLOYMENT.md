@@ -13,7 +13,9 @@ environments that should have it:
 
 ```ruby
 # config/routes.rb
-mount WoodsMap::Engine => "/woods" if Rails.env.development? || ENV["WOODS_MAP"] == "1"
+if defined?(WoodsMap::Engine) && (Rails.env.development? || ENV["WOODS_MAP"] == "1")
+  mount WoodsMap::Engine => "/woods"
+end
 ```
 
 Publish the index with `bin/rails woods:extract` as part of the deploy or on
@@ -21,47 +23,93 @@ a schedule, and point the map at it:
 
 ```ruby
 # config/initializers/woods_map.rb
-WoodsMap.configure do |config|
-  config.index_dir = Rails.root.join("tmp/woods")
-  config.token = ENV["WOODS_MAP_TOKEN"]
+if defined?(WoodsMap)
+  WoodsMap.configure do |config|
+    config.index_dir = Rails.root.join("tmp/woods")
+    config.token = ENV["WOODS_MAP_TOKEN"]
+  end
 end
 ```
 
 ## 2. Who may connect
 
-| Remote address | Token configured? | Result |
+Woods Map is **fail-closed beyond loopback**: without a configured remote access
+policy, only loopback clients naming a loopback `Host` are served. Pick the
+access method that fits how you deploy:
+
+| Method | Configuration | Best for |
+|---|---|---|
+| **Host app auth** | `config.authorize = ->(req) { ... }` | Staging/internal Rails apps that already have Devise, SSO, or an authenticating proxy |
+| **HTTP Basic** | `WOODS_MAP_BASIC_AUTH="user:password"` (or `config.basic_auth`) | Simple single-env-var deployments; browsers save credentials in their password manager |
+| **Private network CIDR** | `WOODS_MAP_ALLOWED_CIDRS="100.64.0.0/10"` + `WOODS_MAP_ALLOWED_ORIGINS` | Tailscale, WireGuard, or internal Docker networks (still guarded by the raw `Host` DNS-rebinding check) |
+| **Bearer token & cookie** | `WOODS_MAP_TOKEN` (or `config.token`) | Shared secret with bearer-token API clients and a persistent browser cookie |
+
+| Remote address | Remote auth configured? | Result |
 |---|---|---|
 | loopback (`127.0.0.1`, `::1`) and a loopback `Host` | no | Served. The engine logs one warning at boot. |
-| loopback, but `Host` names something else | no | **403**: looks like DNS rebinding. List the name in `config.allowed_origins` if it is yours. |
-| anything else | no | **403** plain panel. The map serves nothing until a token is set. |
-| any | yes | The bearer header, or the cookie the token was exchanged for, is required on every request. |
-| any, with `config.require_token = true` | no | **403** for everyone, loopback included. |
+| loopback or `allowed_cidrs`, but `Host` is untrusted | no credentials | **403**: looks like DNS rebinding. List the origin in `config.allowed_origins` / `WOODS_MAP_ALLOWED_ORIGINS` if it is yours. |
+| anything else | no | **403** plain panel. The map serves nothing until remote access is configured. |
+| any | `config.authorize` (alone) | Served when the hook returns truthy; **403** otherwise. |
+| any | `basic_auth` | HTTP Basic credentials required (`401` + `WWW-Authenticate: Basic`). |
+| any | `token` | Bearer header, or the signed cookie the token was exchanged for, required on every request. |
+| any, with `config.require_token = true` | no token | **403** for everyone, loopback, CIDRs, Basic, and `authorize` included. |
 
 Behind a reverse proxy, the remote address is whatever Rails' `remote_ip`
-resolves (section 5). A non-loopback mount therefore needs `WOODS_MAP_TOKEN`.
+resolves (section 5).
 
-### Generating and using the token
+### HTTP Basic (`WOODS_MAP_BASIC_AUTH`)
+
+```bash
+export WOODS_MAP_BASIC_AUTH="dev:$(openssl rand -hex 16)"
+```
+
+`config.basic_auth` also accepts `{ username: '...', password: '...' }` or
+`['user', 'pass']`. Both username and password are compared in constant time.
+Unauthenticated requests receive `401` with `WWW-Authenticate: Basic realm="Woods Map"`.
+
+### Private networks (`WOODS_MAP_ALLOWED_CIDRS`)
+
+For Tailscale, WireGuard, or a private Docker subnet where the network itself
+authenticates peers, allow the CIDR and list the host origin(s) browsers use:
+
+```bash
+export WOODS_MAP_ALLOWED_CIDRS="100.64.0.0/10"
+export WOODS_MAP_ALLOWED_ORIGINS="http://my-host.tailnet.ts.net:4680"
+```
+
+Comma- and whitespace-separated lists work in both variables. The raw `Host`
+header is still checked against `allowed_origins` so DNS-rebinding pages cannot
+reach the map through a browser on the tailnet.
+
+### Bearer token (`WOODS_MAP_TOKEN`)
 
 ```bash
 export WOODS_MAP_TOKEN=$(openssl rand -hex 32)
 ```
 
 - **Browsers:** open `https://staging.example.com/woods?token=…` once, or
-  paste the token into the form at `/woods/session/new`. The token becomes a
-  signed `HttpOnly`, `SameSite=Strict` cookie holding its SHA-256 digest; on
-  HTTPS it is also `Secure`. The map redirects to the same URL without the
-  token, so the token does not stay in the address bar. Sign out with
-  `DELETE /woods/session`.
+  paste the token into the form at `/woods/session/new`. Opening a deep link
+  redirects to `/woods/session/new` and returns you to the original path after
+  sign-in. The token becomes a signed `HttpOnly`, `SameSite=Lax` cookie holding
+  its SHA-256 digest, lasting `config.session_ttl` (14 days by default; set to
+  `nil` for a browser-session cookie); on HTTPS it is also `Secure`. The map
+  redirects to the same URL without the token, so the token does not stay in
+  the address bar. Sign out with `DELETE /woods/session`.
 - **API clients** (the palette JSON, `graph/neighbourhood`): send
   `Authorization: Bearer $WOODS_MAP_TOKEN`. A missing or wrong token gets
   `401` with `WWW-Authenticate: Bearer`.
 - **Rotation:** change the variable and restart. Old cookies stop matching.
 
-## 3. `config.authorize`: who among the admitted
+## 3. `config.authorize`: host application authorization
 
-The hook is called with the Rack request before any token check. A falsy
-result refuses the request with the 403 panel. **It adds a gate; it does not
-replace the token.** A non-loopback request must pass both.
+The hook is called with the Rack request before any credential check. A falsy
+result refuses the request with the 403 panel.
+
+- **Standalone:** when `config.token`, `config.basic_auth`, and
+  `config.require_token` are unset, a truthy return from `config.authorize`
+  admits non-loopback requests directly — no second shared token is required.
+- **Stacked:** if you also configure `config.token` or `config.basic_auth`, a
+  request must pass both `config.authorize` and the credential check.
 
 ### Devise
 
@@ -70,7 +118,6 @@ Warden for the signed-in user without redirecting:
 
 ```ruby
 WoodsMap.configure do |config|
-  config.token = ENV["WOODS_MAP_TOKEN"]
   config.authorize = lambda do |request|
     user = request.env["warden"]&.authenticate(scope: :user)
     user.present? && user.admin?
@@ -100,7 +147,6 @@ authenticated identity in a request header. Trust such a header only when:
 ALLOWED = %w[platform@example.com].freeze
 
 WoodsMap.configure do |config|
-  config.token = ENV["WOODS_MAP_TOKEN"]
   config.authorize = lambda do |request|
     email = request.get_header("HTTP_X_AUTH_REQUEST_EMAIL").to_s
     email.end_with?("@example.com") || ALLOWED.include?(email)
@@ -114,9 +160,9 @@ Where the proxy can sign its assertion, verify the signature instead of
 reading a plain header. For example, check Cloudflare Access's
 `Cf-Access-Jwt-Assertion` against the team's keys.
 
-**Keeping the token off people's hands.** With SSO in front, the proxy can
-add the bearer header after it has authenticated the user. The token then
-secures only the hop from the proxy to the app:
+**Defense-in-depth on the proxy hop.** If the app could be reached directly by
+other services on the same network, also set `WOODS_MAP_TOKEN` and have the
+proxy inject the bearer header after authenticating the user:
 
 ```nginx
 location /woods/ {
@@ -137,11 +183,14 @@ built from `Host` and `X-Forwarded-Proto`.
   `Origin`. Without `Origin`, the `Referer`'s origin must match; without
   either, `Sec-Fetch-Site` must be `same-origin` or `none`. Anything else
   gets the 403 panel, with a valid token too.
-- **The token-less loopback mode** also requires a loopback `Host`.
+- **Credential-less loopback and `allowed_cidrs` modes** also require a trusted
+  `Host` (`localhost`, `127.0.0.1`, `::1`, or an entry in `allowed_origins`).
 
-`config.allowed_origins` widens both checks. Each entry is a serialized
+`config.allowed_origins` (or comma-/whitespace-separated
+`WOODS_MAP_ALLOWED_ORIGINS`) widens both checks. Each entry is a serialized
 origin, `scheme://host[:port]`, with no path. Use it when the map is served
-under a second name, or locally under a development domain:
+under a second name, on a private network (with `allowed_cidrs`), or locally
+under a development domain:
 
 ```ruby
 config.allowed_origins = ["https://map.staging.example.com", "http://myapp.test"]
@@ -149,7 +198,7 @@ config.allowed_origins = ["https://map.staging.example.com", "http://myapp.test"
 
 ## 5. Reverse proxy
 
-Terminate TLS at the proxy. The map speaks plain HTTP and sends the token
+Terminate TLS at the proxy. The map speaks plain HTTP and receives credentials
 over it.
 
 ```nginx
@@ -175,12 +224,13 @@ server {
 - **Set `X-Forwarded-For`.** A proxy on the same machine connects from
   `127.0.0.1`. Rails' `remote_ip` trusts loopback and private-network proxies
   and reads the client from `X-Forwarded-For`. Without the header, every
-  request looks loopback, and only the `Host` check and the token keep the map
-  closed. Proxies on other addresses must be listed in
+  request looks loopback, and only the `Host` check and your configured remote
+  auth keep the map closed. Proxies on other addresses must be listed in
   `config.action_dispatch.trusted_proxies`.
 - **Bind the app to loopback** (`-b 127.0.0.1`) when the proxy is the public
-  surface. Keep the token set, so the hop from the proxy to the app still
-  needs a credential.
+  surface. Keep remote auth configured (`WOODS_MAP_TOKEN`,
+  `WOODS_MAP_BASIC_AUTH`, or `config.authorize`), so the hop from the proxy to
+  the app still requires authorization.
 
 ### Links reviewers can open: `config.public_url`
 
@@ -209,10 +259,11 @@ end
 - **Refused at boot.** A value with credentials, a query or a fragment, or one
   that is not absolute, raises when the configuration is read. A shared link
   must never carry a secret.
-- **Links only.** It changes no check. The origin guard and the token-less
-  loopback mode still compare against the request and
-  `config.allowed_origins` (§4). If browsers reach the map under this name and
-  the proxy does not forward the `Host`, list it there too.
+- **Links only.** It changes no check. The origin guard and the credential-less
+  loopback / `allowed_cidrs` modes still compare against the request and
+  `config.allowed_origins` (`WOODS_MAP_ALLOWED_ORIGINS`, §4). If browsers reach
+  the map under this name and the proxy does not forward the `Host`, list it
+  there too.
 - **Tokens.** Links never carry one, with or without this setting (D-4).
 
 ## 6. Content-Security-Policy
@@ -266,8 +317,8 @@ has no effect while the engine sends its own header. Use the callable.
 
 ## 7. Rate limits
 
-Search with the palette, the graph JSON and the impact page each have a
-budget per client:
+Search with the palette, the graph JSON, the impact page, and the `.mmd`/`.md`
+diagram text exports each have a budget per client:
 
 ```ruby
 config.rate_limit = 120          # requests per client and group; nil or 0 turns it off
@@ -329,10 +380,10 @@ settings that matter between the browser and Puma:
 ## Checklist
 
 - [ ] The mount is limited to the environments that need it.
-- [ ] `WOODS_MAP_TOKEN` is set from a secret store; the index directory is private to the app user.
+- [ ] Remote access is configured (`config.authorize`, `WOODS_MAP_BASIC_AUTH`, `WOODS_MAP_ALLOWED_CIDRS` + `WOODS_MAP_ALLOWED_ORIGINS`, or `WOODS_MAP_TOKEN`); the index directory is private to the app user.
 - [ ] TLS terminates at a proxy that preserves `Host`, sets `X-Forwarded-Proto` and `X-Forwarded-For`, and strips identity headers clients send.
 - [ ] `config.authorize` names who may read the source.
 - [ ] `config.allowed_origins` lists only names you serve the map under.
 - [ ] Behind a proxy or on a staging host, `config.public_url` (or `WOODS_MAP_PUBLIC_URL`) is the address reviewers open, so shared links and pull-request comments reach the map.
-- [ ] Opening `/woods` from outside without credentials shows the 403 panel; with the token it shows the status page.
+- [ ] Opening `/woods` from outside without remote auth configured shows the 403 panel; with your configured remote auth it prompts or admits and shows the status page.
 - [ ] `curl -sI https://…/woods` shows the engine's `Content-Security-Policy`, and the browser console shows no policy violations.

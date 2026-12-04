@@ -10,19 +10,34 @@ module WoodsMap
     include TrailOperationFlags
 
     # One flag on a typed unit; +line+ and +file+ when an operation has them.
-    Flag = Struct.new(:identity, :severity, :rule, :text, :evidence, :file, :line, :candidates, keyword_init: true)
+    Flag = Struct.new(:identity, :severity, :rule, :text, :evidence, :detail, :file, :line, :candidates,
+                      keyword_init: true)
+
+    # Minimum direct dependents before raising a "Widely used" reach notice (avoids flagging
+    # 2-caller units in small or sparse apps as hubs).
+    MIN_HUB_DEPENDENTS = 5
 
     RULES = {
       retry: 'no retry_on or discard_on',
       rescue: 'no rescue_from',
+      tx_enqueue: 'enqueues inside transaction',
       conditional_callback: 'conditional callback',
       no_else: 'if without else',
       dynamic: 'dynamic dispatch',
       ambiguous: 'ambiguous call',
       cross_db: 'cross-database association',
       hub: 'hub',
-      ivar: 'template reads an unassigned ivar'
+      ivar: 'template reads an unassigned @variable'
     }.freeze
+
+    # Informational rules that render neutrally instead of competing with warning hues.
+    NEUTRAL_RULES = [RULES[:hub], RULES[:no_else], RULES[:conditional_callback]].freeze
+
+    # @param flag [Flag]
+    # @return [Boolean]
+    def self.neutral?(flag)
+      NEUTRAL_RULES.include?(flag.rule)
+    end
 
     # @param repository [WoodsMap::Repository]
     # @param steps [Array<LifecycleBuilder::Step>]
@@ -64,9 +79,21 @@ module WoodsMap
         found = step_flags(step)
         found += unit_flags(step.identity) unless seen[step.identity]
         seen[step.identity] = true
-        @by_step[step.n] = found
+        @by_step[step.n] = sort_flags(found)
       end
-      flags + @pins.reject { |identity| seen[identity] }.flat_map { |identity| unit_flags(identity) }
+      extra = @pins.reject { |identity| seen[identity] }.flat_map { |identity| unit_flags(identity) }
+      sort_flags(flags + extra)
+    end
+
+    def sort_flags(list)
+      list.each_with_index.sort_by { |flag, index| [flag_priority(flag), index] }.map(&:first)
+    end
+
+    def flag_priority(flag)
+      return 0 if flag.severity == :warn
+      return 2 if self.class.neutral?(flag)
+
+      1
     end
 
     def step_flags(step)
@@ -81,6 +108,7 @@ module WoodsMap
       unit = @repository.unit(identity.first, type: identity.last)
       flags = []
       flags.concat(job_flags(identity, unit)) if identity.last == 'job' && unit
+      flags.concat(transaction_enqueue_flags(identity, unit)) if identity.last == 'model' && unit
       flags.concat(cross_db_flags(identity))
       flags.concat(hub_flags(identity))
       flags
@@ -89,7 +117,7 @@ module WoodsMap
     def job_flags(identity, unit)
       meta = unit['metadata'] || {}
       unless meta.key?('resilience_source')
-        @limits << 'job resilience facts (retry_on, discard_on, rescue_from) need Woods W-4: re-extract with it'
+        @limits << 'job resilience facts (retry_on, discard_on, rescue_from) need a newer Woods: re-extract with it'
         return []
       end
 
@@ -97,24 +125,15 @@ module WoodsMap
       flags = []
       if Array(meta['retry_on']).empty? && Array(meta['discard_on']).empty?
         flags << flag(identity, :retry,
-                      'An exception in perform is neither retried nor discarded by a declaration',
-                      "retry_on [], discard_on [] (#{source}, W-4)")
+                      'An exception in perform stops the job. Declares no ActiveJob retry_on or ' \
+                      'discard_on (check your queue backend defaults).',
+                      "job declarations (#{source})", detail: 'retry_on [], discard_on []')
       end
       if Array(meta['rescue_from']).empty?
-        flags << flag(identity, :rescue, 'No rescue_from handler', "rescue_from [] (#{source}, W-4)")
+        flags << flag(identity, :rescue, 'The job declares no rescue_from handler.', "job declarations (#{source})",
+                      detail: 'rescue_from []')
       end
       flags
-    end
-
-    def callback_flags(step)
-      step.operations.filter_map do |op|
-        conditions = (op[:conditions] || {}).transform_keys(&:to_s).slice('if', 'unless')
-        next if conditions.empty? || op[:unexpanded]
-
-        text = conditions.map { |key, values| "#{key} #{Array(values).join(', ')}" }.join('; ')
-        flag([step.unit, 'model'], :conditional_callback, "#{op[:callback]} #{op[:method]} runs only #{text}",
-             'conditions on the published callback')
-      end
     end
 
     def template_flags(step)
@@ -122,14 +141,14 @@ module WoodsMap
       passage = unit && Passage.new(@repository, unit, action: step.method_name)
       flags = passage&.flags
       if flags.nil?
-        @limits << 'unassigned template ivars need per-action facts (Woods W-7)'
+        @limits << 'unassigned template @variables need per-action facts'
         return []
       end
 
       flags.map do |f|
         Flag.new(identity: [f.template, 'view_template'], severity: :note, rule: RULES[:ivar],
                  text: "#{f.template} mentions #{f.ivar}; #{step.label} assigns none", evidence:
-                 'template ivars + per-action facts (advisory: helpers and template locals are not resolved)')
+                 'template @variables + per-action facts (advisory: helpers and template locals are not resolved)')
       end
     end
 
@@ -148,16 +167,22 @@ module WoodsMap
       hub = Array(analysis['hubs']).find { |h| h['identifier'] == identity.first }
       return [] unless hub
 
-      [flag(identity, :hub, "a hub, #{hub['dependent_count']} dependents by identifier", 'graph_analysis hubs')]
+      count = hub['dependent_count'].to_i
+      return [] if count < MIN_HUB_DEPENDENTS
+
+      [flag(identity, :hub,
+            "Used directly by #{count} #{'unit'.pluralize(count)}. Check callers before changing its public interface.",
+            'dependency graph analysis')]
     end
 
     def primary_type(identifier)
       @repository.graph_node(identifier)&.dig('type').to_s
     end
 
-    def flag(identity, rule, text, evidence, operation = nil)
-      Flag.new(identity: identity, severity: rule == :retry ? :warn : :note, rule: RULES.fetch(rule), text: text,
-               evidence: evidence,
+    def flag(identity, rule, text, evidence, operation = nil, detail: nil) # rubocop:disable Metrics/ParameterLists
+      severity = %i[retry tx_enqueue].include?(rule) ? :warn : :note
+      Flag.new(identity: identity, severity: severity, rule: RULES.fetch(rule), text: text,
+               evidence: evidence, detail: detail,
                file: operation&.dig(:file), line: operation&.dig(:line))
     end
 

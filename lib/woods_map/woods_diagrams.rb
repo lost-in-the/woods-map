@@ -29,7 +29,11 @@ module WoodsMap
     # @param unit [Hash] a model or database_table unit
     # @return [String, nil] Woods' ER text at depth 1, the Schema tab's
     def schema(repository, unit)
-      repository && text(repository, kind: 'schema', identifier: unit['identifier'], type: unit['type'], depth: 1)
+      built = repository && text(repository, kind: 'schema', identifier: unit['identifier'], type: unit['type'],
+                                             depth: 1)
+      return nil if built&.match?(/^\s*""\s+\S/)
+
+      built
     end
 
     # @return [Integer, nil] distinct tables in a drawn table-unit ER, nil for the local fallback

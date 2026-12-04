@@ -8,7 +8,7 @@ RSpec.describe 'An action the unit does not have', type: :request do
     expect(page.at_css('.empty-state h2').text).to eq('No action bogus on UsersController')
     expect(page.css('.empty-state a').pluck('href'))
       .to include('/woods/units/controller/UsersController/passage?action_name=create')
-    expect(page.css('[role=tab][aria-selected=true], .tabs [aria-current]').map(&:text).join).to include('Passage')
+    expect(page.css('[role=tab][aria-selected=true], .tabs [aria-current]').map(&:text).join).to include('Request flow')
   end
 
   it 'says so as text on the .mmd route' do

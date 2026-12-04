@@ -24,7 +24,7 @@ RSpec.describe WoodsMap::UnitPage do
   it 'shows a template as published, without treating lexical ivars as runtime values' do
     tile = facts('view_template', { 'template_engine' => 'erb', 'is_partial' => false,
                                     'instance_variables' => ['@user'], 'partials_rendered' => ['users/card'] })
-    expect(tile[:rows]).to include(%w[engine erb], %w[partial no], ['ivar mentions', '@user'],
+    expect(tile[:rows]).to include(%w[engine erb], %w[partial no], ['@variables', '@user'],
                                    ['partials', 'users/card'])
   end
 

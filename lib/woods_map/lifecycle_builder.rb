@@ -29,6 +29,8 @@ module WoodsMap
 
     # The flowchart budget of the lanes diagram (R-4), as the neighbourhood's.
     NODE_BUDGET = 150
+    # Singleton call step label such as `Fulfillment::Dispatch.submit_batch` (never a template filename).
+    SINGLETON_CALL = /\A([A-Z][\w:]*)\.([a-z_]\w*[!?=]?)\z/
 
     # One step of the lifecycle. +via+ says how it was reached: :entry, :call,
     # :async (an enqueue), :delivery (a mail delivery), :graph (a published
@@ -43,9 +45,10 @@ module WoodsMap
       end
 
       # @return [String] `Unit#method` (a job reached by an enqueue reads as
-      #   its `#perform`), `Unit@event`, or the template
+      #   its `#perform`), `Unit.method`, `Unit@event`, or the template
       def title
-        return label if type == 'model_event' || method_name.nil? || label.include?('#')
+        return label if type == 'model_event' || method_name.nil? || label.include?('#') ||
+                        label.match?(SINGLETON_CALL)
 
         "#{unit}##{method_name}"
       end
@@ -137,11 +140,9 @@ module WoodsMap
 
     def build
       capabilities = RepositoryAssembledFlows.capabilities
-      unless capabilities[:mail_deliveries]
-        @limits['this Woods does not follow mail deliveries into the mailer (woods#755)'] += 1
-      end
+      @limits['this Woods does not follow mail deliveries into the mailer'] += 1 unless capabilities[:mail_deliveries]
       if @entry.include?('@') && !capabilities[:model_events]
-        @limits['model event entries need Woods W-5 (woods#755)'] += 1
+        @limits['model event entries need a newer Woods'] += 1
         return
       end
 
@@ -173,19 +174,27 @@ module WoodsMap
 
     # Where a step runs: what an earlier operation recorded for it, else its caller's process.
     def place_for(reach, label, process)
-      reach.delete(label) || reach[label.split('#', 2).first] || [process, :call, nil, nil]
+      base, = split_label(label)
+      reach.delete(label) || reach[base] || [process, :call, nil, nil]
     end
 
     def add_step(raw, label, place, operations)
       process, via, hop, caller = place
-      unit, method_name = label.split(/[#@]/, 2)
       type = raw[:type].to_s
+      unit, method_name = split_label(label, type)
       method_name ||= 'perform' if type == 'job' && %i[async graph].include?(via)
       count_unexpanded(operations) if type == 'model_event'
       @steps << Step.new(label: label, unit: unit, method_name: method_name, type: type, lane: lane_for(type),
                          process: process, file_path: raw[:file_path], operations: operations, via: via, hop: hop,
                          caller: caller)
       add_templates(unit, method_name, process, label) if type == 'mailer' && method_name
+    end
+
+    def split_label(label, type = nil)
+      return label.split(/[#@]/, 2) if label.include?('#') || label.include?('@') || type == 'view_template'
+      return [Regexp.last_match(1), Regexp.last_match(2)] if label.match(SINGLETON_CALL)
+
+      [label, nil]
     end
 
     def seen?(label)

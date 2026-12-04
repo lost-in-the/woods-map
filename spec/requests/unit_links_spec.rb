@@ -53,7 +53,7 @@ RSpec.describe 'Links between unit pages', type: :request do
     it 'keeps the slash in the lens links' do
       get '/woods/units/route/GET%20/?lens=written'
       expect(response).to have_http_status(:ok)
-      expect(html_response_document.css('[aria-label=lens] a').pluck('href'))
+      expect(html_response_document.css('[aria-label="Code view"] a').pluck('href'))
         .to eq(['/woods/units/route/GET%20/?lens=written', '/woods/units/route/GET%20/?lens=effective'])
     end
 

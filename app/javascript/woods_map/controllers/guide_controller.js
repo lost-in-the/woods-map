@@ -50,7 +50,7 @@ export default class extends Controller {
   open(focus) {
     this.panelTarget.hidden = false
     document.body.classList.add("guide-open")
-    if (this.hasToggleTarget) this.toggleTarget.setAttribute("aria-expanded", "true")
+    this.toggleTargets.forEach((toggle) => toggle.setAttribute("aria-expanded", "true"))
     this.remember(true)
     if (focus && this.hasInputTarget && !this.inputTarget.disabled) this.inputTarget.focus()
   }
@@ -58,10 +58,10 @@ export default class extends Controller {
   close() {
     this.panelTarget.hidden = true
     document.body.classList.remove("guide-open")
-    if (this.hasToggleTarget) {
-      this.toggleTarget.setAttribute("aria-expanded", "false")
-      this.toggleTarget.focus()
-    }
+    // The rail and the phone's More both carry a toggle; focus the one in view.
+    this.toggleTargets.forEach((toggle) => toggle.setAttribute("aria-expanded", "false"))
+    const shown = this.toggleTargets.find((toggle) => toggle.getClientRects().length > 0)
+    ;(shown || this.toggleTargets[0])?.focus()
     this.remember(false)
   }
 

@@ -47,7 +47,7 @@ module WoodsMap
       @lifecycle.chains.map do |event, steps|
         items = steps.map do |step|
           own = step.owner == @unit['identifier'] ? nil : "← #{step.owner}"
-          Item.new(key: step.n, text: "#{step.type} #{step.filter}", own: own)
+          Item.new(key: step.n, text: "#{step.type} #{step.filter}", own: own, href: link(:callback, step.filter))
         end
         Group.new(label: "lifecycle, #{event}", count: steps.size, items: items)
       end
@@ -101,11 +101,20 @@ module WoodsMap
 
     def table_item(entry)
       name = entry['kind'] == 'singleton' ? "self.#{entry['name']}" : entry['name']
-      calls = Array(@callers[entry['name']]).size if entry['owner'] == @unit['identifier']
-      own = [(entry['visibility'] if entry['visibility'] && entry['visibility'] != 'public'),
-             (entry['kind'] if entry['kind'] == 'module_function'),
-             ("#{calls} #{calls == 1 ? 'caller' : 'callers'}" if calls&.positive?)].compact.join(', ').presence
-      Item.new(key: '·', text: name, own: own, href: link(:method, entry))
+      Item.new(key: '·', text: name, own: table_item_detail(entry), href: link(:method, entry))
+    end
+
+    def table_item_detail(entry)
+      candidate = entry['candidate']
+      calls = Array(@callers[entry['name']]).size if !candidate && entry['owner'] == @unit['identifier']
+      [non_public_visibility(entry),
+       ('module_function' if entry['kind'] == 'module_function'),
+       ("candidate (#{candidate})" if candidate),
+       ("#{calls} #{calls == 1 ? 'caller' : 'callers'}" if calls&.positive?)].compact.join(', ').presence
+    end
+
+    def non_public_visibility(entry)
+      entry['visibility'] if entry['visibility'] && entry['visibility'] != 'public'
     end
 
     def scopes_group
@@ -113,7 +122,8 @@ module WoodsMap
       return nil if scopes.empty?
 
       Group.new(label: 'scopes', count: scopes.size, items: scopes.map do |s|
-        Item.new(key: '·', text: (s.is_a?(Hash) ? s['name'] : s).to_s)
+        name = (s.is_a?(Hash) ? s['name'] : s).to_s
+        Item.new(key: '·', text: name, href: link(:callback, name))
       end)
     end
 
@@ -139,14 +149,17 @@ module WoodsMap
 
     def template_groups
       [group_of('instance variables', Array(@metadata['instance_variables'])),
-       group_of('partials rendered', Array(@metadata['partials_rendered'])),
-       group_of('helpers called', Array(@metadata['helpers_called']))].compact
+       group_of('partials rendered', Array(@metadata['partials_rendered']), link_kind: :template),
+       group_of('helpers called', Array(@metadata['helpers_called']), link_kind: :helper)].compact
     end
 
-    def group_of(label, names)
+    def group_of(label, names, link_kind: nil)
       return nil if names.empty?
 
-      Group.new(label: label, count: names.size, items: names.map { |name| Item.new(key: '·', text: name.to_s) })
+      Group.new(label: label, count: names.size, items: names.map do |name|
+        text = name.to_s
+        Item.new(key: '·', text: text, href: link_kind ? link(link_kind, text) : nil)
+      end)
     end
   end
 end

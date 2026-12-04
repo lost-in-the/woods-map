@@ -9,7 +9,7 @@ module WoodsMap
     # One line of the composite with where it came from.
     Line = Struct.new(:number, :text, :origin, :label, :concern, keyword_init: true)
 
-    INCLUDED_FROM = /\A# │ Included from: (\S+)/
+    INCLUDED_FROM = /\A# │ Included from: ([^\s│]+)/
     END_BLOCK = /\A# ─+ End (\S+) ─+\z/
     FRAME = /\A# [┌└]─+[┐┘]\z/
     DEFINITION = /\A\s*(class|module)\s/
@@ -87,7 +87,7 @@ module WoodsMap
         Line.new(number: number, text: text, origin: :frame, label: '')
       elsif state[:concern] && !text.match?(FRAME)
         state[:counter] += 1
-        Line.new(number: number, text: text.sub(/\A#\s{0,3}/, ''), origin: :concern, label: "c:#{state[:counter]}",
+        Line.new(number: number, text: text.sub(/\A\s*#\s{0,3}/, ''), origin: :concern, label: "c:#{state[:counter]}",
                  concern: state[:concern])
       else
         origin = state[:concern] || text.match?(FRAME) ? :frame : :header

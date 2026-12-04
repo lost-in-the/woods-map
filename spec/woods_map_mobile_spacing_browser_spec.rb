@@ -14,8 +14,9 @@ RSpec.describe 'Nested mobile content spacing in Chromium', type: :request do
       it "keeps content insets bounded on #{path} at #{width}px" do
         get path
         report = run_page(response.body, width: width, runner: spacing_runner(width))
-        inset = width < 960 ? 8 : 21
-        expect(report.values_at('container', 'outer')).to eq([width, inset])
+        inset = width < 960 ? 16 : 24
+        # Workspace pages run edge to edge (no outer card); sections keep the 4px-scale inset.
+        expect(report.values_at('container', 'outer')).to eq([width, 0])
         expect(report.fetch('sections')).to all(eq(inset))
         expect(report.fetch('sections')).not_to be_empty
         expect(report.fetch('contained')).to be(true)

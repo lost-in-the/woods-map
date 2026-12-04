@@ -31,7 +31,9 @@ module WoodsMap
     private
 
     def methods(unit)
-      Array(unit.dig('metadata', 'methods')).select { |entry| entry.is_a?(Hash) && entry['line'].is_a?(Integer) }
+      Array(unit.dig('metadata', 'methods')).select do |entry|
+        entry.is_a?(Hash) && entry['line'].is_a?(Integer) && !entry['candidate']
+      end
     end
 
     def pick(entries, name, kind)

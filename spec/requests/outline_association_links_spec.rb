@@ -4,7 +4,7 @@ RSpec.describe 'Model outline association links', type: :request do
   def association(name)
     get '/woods/units/model/User?lens=written'
     follow_redirect! if response.redirect?
-    response.parsed_body.css('nav.rail li').find { |li| li.text.squish.match?(/\A·#{name} /) }
+    response.parsed_body.css('nav.rail li').find { |li| li.text.squish.match?(/\A·?#{name} /) }
   end
 
   it 'links an association to its target model and keeps the association kind beside it' do

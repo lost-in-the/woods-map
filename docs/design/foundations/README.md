@@ -13,12 +13,23 @@ the rules; this folder holds what they produce. The boards themselves are in
 | [glyphs.md](glyphs.md) | The Unicode glyph vocabulary (D-20). A glyph outside this table is a review comment. |
 | [components.md](components.md) | The component inventory with the priority score that ordered the work and the board each specimen lives on. |
 
-## Theme switching
+## Theme switching and display preferences
 
-`tokens.css` defines everything on the `.wm` root. `data-theme="light"` on
-that root swaps the surfaces and the six role colours to the true pigeon
-palette; `data-cvd="on"` moves the *modified* role off sun so sun, orange and
-beak stay apart for deuteranopia and protanopia. No other selector changes.
+`tokens.css` defines the base dark and light tokens on the `.wm` root, and
+`map.css` layers the engine's additional themes and accessibility controls onto
+the same root (managed by `display_controller.js`, persisted per browser in
+`localStorage["woods_map.display"]`, opened with `,` and reset with `Shift+,`):
+
+- `data-theme`: `dark` (*Coop at Night*, default), `violet` (*Night Violet*),
+  `hc` (*High contrast (AAA)*), `light` (*Daylight*), or `system` (tracks
+  `prefers-color-scheme`).
+- `data-cvd="on"`: colour-vision safe colours so modified, warning, and risk
+  hues stay apart under deuteranopia and protanopia, with links underlined.
+- `data-underline="on"`: always underline links.
+- `data-text="lg" | "xl"`: 112% and 125% text scaling (100% default).
+- `data-reading="on"`: reading comfort line-height, tracking, word spacing, and
+  `tabular-nums slashed-zero`.
+- `data-motion="reduce" | "full"`: overrides `prefers-reduced-motion`.
 
 ## Diagrams
 
@@ -28,7 +39,10 @@ Pele as a renderer (woods-map#25). D-21 adopts Pele in the browser, vendored
 like every other module, with the Mermaid text kept in the page as the
 fallback. The eight `--pele-*` variables are set from this sheet on `.wm .dia`,
 as on [B9-Pele](../boards/B9-Pele.html), with `--dia-fs` for the diagram text
-size; the Mermaid overrides that used to end `tokens.css` are gone.
+size; the Mermaid overrides that used to end `tokens.css` are gone. Every
+diagram panel's legend follows [../LEGEND_STANDARD.md](../LEGEND_STANDARD.md)
+(uniform `22×12` inline SVG marks via `legend_mark`, separated key and
+note/provenance bands).
 
 ## In the engine
 

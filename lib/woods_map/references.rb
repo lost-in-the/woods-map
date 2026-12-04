@@ -73,7 +73,8 @@ module WoodsMap
     private
 
     def admitted_spans
-      unambiguous(@records.filter_map { |record| span(record) }.uniq.sort_by(&:first))
+      spans = @records.filter_map { |record| span(record) }
+      unambiguous(collapse_same_target(spans).sort_by(&:first))
     end
 
     def span(record)

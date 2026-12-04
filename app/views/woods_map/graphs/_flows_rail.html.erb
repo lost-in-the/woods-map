@@ -19,7 +19,7 @@
 <% when :absent %>
   <p class="cap padx">This generation publishes no flows. Woods precomputes them when <code>precompute_flows</code> is on.</p>
 <% when :unsupported %>
-  <p class="cap padx">Flow membership needs a Woods that publishes it (W-13, <%= link_to 'woods#805', 'https://github.com/lost-in-the/woods/pull/805' %>).</p>
+  <p class="cap padx">Flow membership needs a Woods that publishes it (<%= link_to 'the Woods pull request', 'https://github.com/lost-in-the/woods/pull/805', title: 'woods#805' %>).</p>
 <% else %>
   <p class="cap padx">Woods refused this generation's flow artifacts, so no flow is listed.</p>
 <% end %>

@@ -1,12 +1,13 @@
 # frozen_string_literal: true
 
 module WoodsMap
-  # Exchanges the bearer token for a signed, HttpOnly, SameSite=Strict cookie
+  # Exchanges the bearer token for a signed, HttpOnly, SameSite=Lax cookie
   # so browser navigations can authenticate without a header. The form is the
   # fallback for `GET /woods?token=…`, which exchanges in one step.
   class SessionsController < ApplicationController
     skip_before_action :exchange_query_token!
     skip_before_action :authenticate!, only: %i[new create]
+    woods_map_rate_limit :auth, only: :create
     layout 'woods_map/bare', only: %i[new create]
 
     def new
@@ -16,7 +17,8 @@ module WoodsMap
     def create
       if token_matches?(params[:token].to_s)
         store_session_cookie
-        redirect_to woods_map.root_path
+        target = safe_return_to(session.delete(:woods_map_return_to))
+        redirect_to target || woods_map.root_path
       else
         flash.now[:alert] = REJECTED
         render :new, status: :unauthorized

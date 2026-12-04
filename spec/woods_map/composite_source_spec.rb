@@ -63,4 +63,19 @@ RSpec.describe WoodsMap::CompositeSource do
     expect(mapped.composite_line_for(21)).to eq(3)
     expect(mapped.composite_line_for(23)).to be_nil
   end
+
+  it 'parses concern names of 54 or more characters without absorbing the frame border' do
+    long_name = 'Admin::Billing::Subscriptions::RecurringInvoiceWorkflow'
+    src = <<~RUBY
+      class Order
+      # ┌─────────────────────────────────────────────────────────────────────┐
+      # │ Included from: #{long_name}│
+      # └─────────────────────────────────────────────────────────────────────┘
+      #   def bill; end
+      # ─────────────────────────── End #{long_name} ───────────────────────────
+      end
+    RUBY
+    parsed = described_class.new('source_code' => src, 'metadata' => { 'source_line_map' => [[1, 1, 1], [7, 2, 1]] })
+    expect(parsed.concerns.keys).to eq([long_name])
+  end
 end

@@ -7,7 +7,8 @@
   <pre class="cmd">bin/rails woods:extract</pre>
   <% else %>
   <h1 class="t2">No published index yet</h1>
-  The map reads a published Woods generation and nothing else. Extract one, then reload; the status bar shows the generation and HEAD once it exists.
+  <p class="lead">Woods Map reads a published Woods snapshot, and this app has none yet.</p>
+  <p class="fix-lead">To create one, run this in the host app, then reload:</p>
   <pre class="cmd" role="region" aria-label="Extraction commands" tabindex="0" data-controller="cliff">bin/rails woods:extract        # full run, publishes gen 1
 bin/rails woods:incremental    # after that, changed files only</pre>
   <div class="cap">Looking in <code><%= woods_map_config.index_path %></code> (config.index_dir). <%= woods_map_config.token? ? 'Token configured.' : 'Loopback host, no token required.' %> <a href="https://github.com/lost-in-the/woods#readme">Woods README ↗</a></div>

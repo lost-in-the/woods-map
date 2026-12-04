@@ -16,7 +16,7 @@ RSpec.describe 'The Share menu', type: :request do
       .to eq(['Share ▾', "#{request.base_url}/woods/units/model/User/lifecycle?event=update"])
     expect([copy['data-copy-text-value'], copy.attributes.key?('data-needs-js')])
       .to eq([menu.at_css('.sh-url').text, true])
-    expect(menu.xpath('following-sibling::*').first['class']).to include('primary')
+    expect(menu.xpath('following-sibling::*').first.text).to eq('Code at L1')
   end
 
   it 'offers the focus URL and no Markdown or JSON report on unit and impact pages (D-25)' do

@@ -31,6 +31,7 @@ module WoodsMap
     layout 'woods_map/application'
 
     before_action :apply_content_security_policy
+    before_action :discard_host_profiler
     before_action :authorize_host!
     before_action :check_origin!
     before_action :exchange_query_token!
@@ -66,14 +67,14 @@ module WoodsMap
     end
 
     # The global bar's pages that exist, in the order the boards give them
-    # (coverage.md: Units, Landscape, Graph, ERD, Impact, History), then the Trail.
+    # (coverage.md: Units, Landscape, Graph, Schema (the ERD), Impact, History), then the Trail.
     #
-    # @param current [String, Symbol, nil] the page being shown: its label or :units, :graph, :erd, :impact,
+    # @param current [String, Symbol, nil] the page being shown: its label or :units, :graph, :schema, :impact,
     #   :history, :trail
     # @return [Array<Array(String, String, Boolean)>] label, href, current?
     def primary_nav(current = nil)
       pages = [['Units', woods_map.units_path], ['Landscape', woods_map.landscape_path],
-               ['Graph', woods_map.graph_path], ['ERD', woods_map.erd_path], ['Impact', woods_map.impact_path],
+               ['Graph', woods_map.graph_path], ['Schema', woods_map.erd_path], ['Impact', woods_map.impact_path],
                ['History', woods_map.history_path], ['Trail', woods_map.trail_path]]
       pages.map { |label, href| [label, href, label.casecmp?(current.to_s)] }
     end
@@ -124,6 +125,14 @@ module WoodsMap
       policy = WoodsMap::ContentSecurityPolicy.new(request, nonce: content_security_policy_nonce,
                                                             config: woods_map_config)
       response.headers['Content-Security-Policy'] = policy.header
+    end
+
+    # Keep rack-mini-profiler from injecting its dev script tag into engine
+    # HTML responses, where Woods Map's strict CSP would block it.
+    def discard_host_profiler
+      return unless defined?(::Rack::MiniProfiler) && ::Rack::MiniProfiler.respond_to?(:discard_results)
+
+      ::Rack::MiniProfiler.discard_results
     end
 
     def enforce_rate_limit!(group)
@@ -191,7 +200,7 @@ module WoodsMap
 
       if token_matches?(presented)
         store_session_cookie
-        redirect_to url_without_token
+        redirect_to(safe_return_to(url_without_token) || woods_map.root_path)
       else
         flash[:alert] = REJECTED
         respond_to_unauthenticated
@@ -201,9 +210,9 @@ module WoodsMap
     def authenticate!
       return if authenticated?
 
-      if woods_map_config.token?
+      if woods_map_config.token? || (woods_map_config.basic_auth? && !woods_map_config.require_token)
         respond_to_unauthenticated
-      elsif loopback_request? && !woods_map_config.require_token
+      elsif (loopback_request? || allowed_cidr_request?) && !credentials_required?
         refuse(:rebinding)
       else
         refuse(:token)
@@ -211,12 +220,13 @@ module WoodsMap
     end
 
     def respond_to_unauthenticated
-      if request.format.html? && !mermaid_request?
+      if woods_map_config.basic_auth? && !woods_map_config.token?
+        challenge_http_auth('Basic', 'Send HTTP Basic credentials.')
+      elsif request.format.html? && !mermaid_request?
+        session[:woods_map_return_to] = safe_return_to(url_without_token) if request.get?
         redirect_to woods_map.new_session_path
       else
-        response.headers['WWW-Authenticate'] = 'Bearer realm="Woods Map"'
-        next_step = 'Send the token as an Authorization: Bearer header.'
-        mermaid_request? ? render_text(:unauthorized, next_step) : head(:unauthorized)
+        challenge_http_auth('Bearer', 'Send the token as an Authorization: Bearer header.')
       end
     end
 

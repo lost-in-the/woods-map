@@ -4,6 +4,9 @@ module WoodsMap
   # Bounded JSON projection of Neighbourhood, without another graph traversal.
   # Filters and limits affect the output only, and no retained edge can dangle.
   class NeighbourhoodResponse
+    # Bookkeeping types deprioritized behind runtime code when hitting node/edge budgets.
+    LOW_PRIORITY_TYPES = %w[doc migration factory test_mapping test_support caching].freeze
+
     # @param repository [Repository] held open for the whole response
     # @param query [NeighbourhoodQuery]
     def initialize(repository, query)
@@ -41,7 +44,7 @@ module WoodsMap
       @edges = []
       @omitted = []
       @matched = @neighbourhood.edges.select { |edge| keep_package?(edge) }
-      @matched.each do |edge|
+      prioritized_edges(@matched).each do |edge|
         identities = endpoints(edge)
         added = identities.reject { |identity| @nodes.key?(identity) }
         if @nodes.size + added.size <= @query['node_limit'] && @edges.size < @query['edge_limit']
@@ -51,6 +54,13 @@ module WoodsMap
           @omitted << edge
         end
       end
+    end
+
+    def prioritized_edges(edges)
+      edges.each_with_index.sort_by do |edge, idx|
+        low = endpoints(edge).any? { |id, type| [id, type] != @focus && LOW_PRIORITY_TYPES.include?(type) }
+        [low ? 1 : 0, idx]
+      end.map(&:first)
     end
 
     def endpoints(edge)

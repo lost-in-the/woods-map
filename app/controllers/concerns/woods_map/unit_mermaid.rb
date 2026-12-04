@@ -34,7 +34,7 @@ module WoodsMap
       return render_tab_mermaid(@passage.mermaid, "#{@passage.action} passage") unless params[:view] == 'dynamic'
 
       @dynamic = WoodsMap::DynamicView.new(@repository)
-      return render_text(:not_found, 'This generation has no container attribution (W-9).') unless @dynamic.attributed?
+      return render_text(:not_found, 'This generation has no container attribution.') unless @dynamic.attributed?
 
       text = passage_dynamic
       render_tab_mermaid(text, "#{@passage.action} passage dynamic", refusal: WoodsMap::DynamicView.refusal(text))
@@ -54,6 +54,10 @@ module WoodsMap
     # A tab's Mermaid text; a refused one names the page that lists everything.
     # The Schema tab's ER text, or its class diagram with `?view=class`.
     def render_schema_mermaid
+      if params[:view] != 'class' && @schema.abstract?
+        return render_text(:not_found, "#{@page.identifier} is an abstract base class with no database table.")
+      end
+
       shown = params[:view] == 'class' ? @schema.class_diagram : @schema
       render_tab_mermaid(shown.mermaid, 'schema', refusal: shown.refusal)
     end

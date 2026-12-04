@@ -96,7 +96,7 @@ module WoodsMap
 
     # @return [Array<Affected>] further away
     def transitive
-      affected.select { |a| a.distance > 1 }
+      counted.select { |a| a.distance > 1 }
     end
 
     # @return [Array<String>] the focus and the affected identifiers
@@ -109,7 +109,7 @@ module WoodsMap
     #   A hub's count is graph_analysis', per identifier, and says so.
     def notes(identifier)
       notes = []
-      notes << "hub, #{hubs[identifier]} dependents by identifier" if hubs.key?(identifier)
+      notes << "key unit, #{hubs[identifier]} dependents by identifier" if hubs.key?(identifier)
       notes << 'in a cycle' if cycles.include?(identifier)
       notes << 'bridge' if bridges.include?(identifier)
       notes

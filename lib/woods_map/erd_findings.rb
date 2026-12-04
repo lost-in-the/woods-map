@@ -12,7 +12,8 @@ module WoodsMap
     # @param erd [Erd]
     def initialize(erd)
       @erd = erd
-      @list = unenforced + orphan_keys + cross_database_findings + unmodelled + unresolved + polymorphic_findings
+      @list = unenforced + orphan_keys + unindexed_foreign_keys + cross_database_findings + unmodelled +
+              unresolved + polymorphic_findings
     end
 
     # @yieldparam finding [Finding]
@@ -24,9 +25,15 @@ module WoodsMap
     delegate :size, to: :@list
 
     # @param table [Erd::Table]
+    # @return [Array<Finding>] the findings that name this table, with severity intact
+    def for_table_findings(table)
+      select { |f| f.where.any? { |w| w == table.name || w.start_with?("#{table.name}.") } }
+    end
+
+    # @param table [Erd::Table]
     # @return [Array<String>] the rules of the findings that name this table
     def for_table(table)
-      select { |f| f.where.any? { |w| w == table.name || w.start_with?("#{table.name}.") } }.map(&:rule)
+      for_table_findings(table).map(&:rule)
     end
 
     # @return [Hash{Symbol => Integer}] the facts tiles' numbers
@@ -60,7 +67,7 @@ module WoodsMap
         end
         Finding.new(severity: :blocking, rule: 'association without a foreign key, not polymorphic',
                     where: ["#{model&.dig('identifier')} belongs_to :#{assoc&.dig('name')}", "#{r.from}.#{r.column}"],
-                    evidence: 'associations ∖ foreign_keys')
+                    evidence: 'association with no foreign key')
       end
     end
 
@@ -68,7 +75,28 @@ module WoodsMap
       @erd.relations.select { |r| r.enforced && !r.association && @erd.table_named(r.from)&.model }.map do |r|
         Finding.new(severity: :blocking, rule: 'foreign key without an association',
                     where: ["#{r.from}.#{r.column} → #{r.to}", "no belongs_to on #{@erd.table_named(r.from).model}"],
-                    evidence: 'foreign_keys ∖ associations')
+                    evidence: 'foreign key with no association')
+      end
+    end
+
+    def unindexed_foreign_keys
+      @erd.tables.flat_map do |table|
+        indexed = indexed_leading_columns(table)
+        table.foreign_keys.filter_map do |fk|
+          col = (fk['column'] || fk['from_column']).to_s
+          next if col.empty? || col == table.primary_key.to_s || indexed.include?(col)
+
+          Finding.new(severity: :note, rule: 'foreign key column has no index',
+                      where: ["#{table.name}.#{col} → #{fk['to_table']}", "no index starting with #{col}"],
+                      evidence: 'foreign key without leading index')
+        end
+      end
+    end
+
+    def indexed_leading_columns(table)
+      table.indexes.filter_map do |idx|
+        cols = idx.is_a?(Hash) ? Array(idx['columns'] || idx[:columns]) : []
+        cols.first&.to_s
       end
     end
 
@@ -76,20 +104,20 @@ module WoodsMap
       cross_database.map do |model, a|
         Finding.new(severity: :note, rule: 'cross-database association, no FK, no join',
                     where: ["#{model['identifier']} #{a['type']} :#{a['name']}", "#{a['from_db']} → #{a['to_db']}"],
-                    evidence: 'from_db ≠ to_db')
+                    evidence: 'models on two databases')
       end
     end
 
     def unmodelled
       @erd.unmodelled.map do |name|
-        Finding.new(severity: :note, rule: 'unmodelled table', where: [name], evidence: 'database_table, no model')
+        Finding.new(severity: :note, rule: 'unmodelled table', where: [name], evidence: 'table with no model')
       end
     end
 
     def unresolved
       @erd.unresolved_unmodelled.map do |name|
         Finding.new(severity: :note, rule: 'analysis names a table the index does not publish', where: [name],
-                    evidence: 'graph_analysis.unmodelled_tables')
+                    evidence: 'named by the graph analysis')
       end
     end
 
@@ -98,7 +126,7 @@ module WoodsMap
       return [] if tables.empty?
 
       [Finding.new(severity: :note, rule: 'polymorphic columns without FK, by design', where: tables,
-                   evidence: 'associations, polymorphic')]
+                   evidence: 'polymorphic associations')]
     end
   end
 end

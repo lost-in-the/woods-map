@@ -80,50 +80,104 @@ export default class extends Controller {
 
   filter() {
     const query = this.filterTarget.value.trim().toLowerCase()
-    const rows = this.rowTargets
+    const index = this.ensureIndex()
     const counts = new Map()
     // The folds as they were before the first character, put back on clear.
-    if (query !== "" && !this.folds) this.folds = new Map(rows.filter((row) => row.classList.contains("d")).map((dir) => [dir, dir.getAttribute("aria-expanded")]))
-    rows.forEach((row) => {
-      const name = row.querySelector(".nm")
-      if (!name) return
-      name.textContent = name.dataset.name || name.textContent
-      name.dataset.name = name.textContent
-      if (!row.classList.contains("f")) return
-      const path = (row.dataset.path || "").toLowerCase()
-      const hit = query === "" || path.includes(query)
-      row.dataset.filtered = hit ? "in" : "out"
-      if (hit && query !== "") {
-        const at = name.dataset.name.toLowerCase().indexOf(query)
-        if (at >= 0) name.innerHTML = `${this.escape(name.dataset.name.slice(0, at))}<mark>${this.escape(name.dataset.name.slice(at, at + query.length))}</mark>${this.escape(name.dataset.name.slice(at + query.length))}`
-        const owners = JSON.parse(row.dataset.ownerKeys || "[]")
-        this.ancestors(row).forEach((dir) => {
-          if (!counts.has(dir)) counts.set(dir, new Set())
-          owners.forEach((identity) => counts.get(dir).add(JSON.stringify(identity)))
-        })
+    if (query !== "" && !this.folds) this.folds = new Map(index.dirs.map((entry) => [entry.row, entry.row.getAttribute("aria-expanded")]))
+    let matchedFiles = 0
+    for (let i = 0; i < index.entries.length; i += 1) {
+      const entry = index.entries[i]
+      if (!entry.nameEl) continue
+      if (entry.highlighted) {
+        entry.nameEl.textContent = entry.nameText
+        entry.highlighted = false
       }
-    })
-    rows.filter((row) => row.classList.contains("d")).forEach((dir) => {
-      const count = dir.querySelector(".ct")
-      if (count && !count.dataset.count) count.dataset.count = count.textContent
+      if (!entry.isFile) continue
+      const hit = query === "" || entry.lowerPath.includes(query)
+      entry.row.dataset.filtered = hit ? "in" : "out"
+      if (hit) matchedFiles += 1
+      if (hit && query !== "") {
+        const at = entry.lowerName.indexOf(query)
+        if (at >= 0) {
+          entry.nameEl.innerHTML = `${this.escape(entry.nameText.slice(0, at))}<mark>${this.escape(entry.nameText.slice(at, at + query.length))}</mark>${this.escape(entry.nameText.slice(at + query.length))}`
+          entry.highlighted = true
+        }
+        let parent = entry.parentIndex
+        while (parent !== -1) {
+          const dir = index.entries[parent].row
+          let seen = counts.get(dir)
+          if (!seen) { seen = new Set(); counts.set(dir, seen) }
+          for (let j = 0; j < entry.ownerKeyStrings.length; j += 1) seen.add(entry.ownerKeyStrings[j])
+          parent = index.entries[parent].parentIndex
+        }
+      }
+    }
+    for (let i = 0; i < index.dirs.length; i += 1) {
+      const entry = index.dirs[i]
+      const dir = entry.row
+      const count = entry.countEl
       if (query === "") {
         dir.dataset.filtered = "in"
-        if (count) count.textContent = count.dataset.count
-        return
+        if (count) count.textContent = entry.baseCount
+        continue
       }
       // A matching file with no resolved owners still keeps its branch visible.
       const matched = counts.has(dir)
       const hits = counts.get(dir)?.size || 0
       dir.dataset.filtered = matched ? "in" : "out"
-      if (count) count.textContent = matched ? `${hits} of ${count.dataset.count}` : count.dataset.count
+      if (count) count.textContent = matched ? `${hits} of ${entry.baseCount}` : entry.baseCount
       if (matched) this.markFold(dir, true)
-    })
+    }
     if (query === "" && this.folds) {
       this.folds.forEach((state, dir) => this.markFold(dir, state === "true"))
       this.folds = null
     }
     this.applyFolds()
-    this.announce(query, rows.filter((row) => row.classList.contains("f") && row.dataset.filtered === "in").length)
+    this.announce(query, matchedFiles)
+  }
+
+  ensureIndex() {
+    const rows = this.rowTargets
+    const key = `${rows.length}:${rows[0]?.dataset?.path || ""}:${rows[rows.length - 1]?.dataset?.path || ""}`
+    if (this.treeIndex && this.treeIndex.key === key) return this.treeIndex
+    const entries = []
+    const dirs = []
+    const stack = []
+    for (let i = 0; i < rows.length; i += 1) {
+      const row = rows[i]
+      const level = this.level(row)
+      while (stack.length > 0 && stack[stack.length - 1].level >= level) stack.pop()
+      const parentIndex = stack.length > 0 ? stack[stack.length - 1].index : -1
+      const isFile = row.classList.contains("f")
+      const isDir = row.classList.contains("d")
+      const nameEl = row.querySelector(".nm")
+      const nameText = nameEl ? (nameEl.dataset.name || nameEl.textContent) : ""
+      if (nameEl) nameEl.dataset.name = nameText
+      const countEl = isDir ? row.querySelector(".ct") : null
+      const baseCount = countEl ? (countEl.dataset.count || countEl.textContent) : ""
+      if (countEl && !countEl.dataset.count) countEl.dataset.count = baseCount
+      let ownerKeyStrings = []
+      if (isFile) {
+        try {
+          ownerKeyStrings = JSON.parse(row.dataset.ownerKeys || "[]").map((identity) => JSON.stringify(identity))
+        } catch (_) {
+          ownerKeyStrings = []
+        }
+      }
+      const entry = {
+        row, level, parentIndex, isFile, isDir, nameEl, nameText,
+        lowerName: nameText.toLowerCase(),
+        lowerPath: (row.dataset.path || "").toLowerCase(),
+        countEl, baseCount, ownerKeyStrings, highlighted: false
+      }
+      entries.push(entry)
+      if (isDir) {
+        dirs.push(entry)
+        stack.push({ level, index: i })
+      }
+    }
+    this.treeIndex = { key, entries, dirs }
+    return this.treeIndex
   }
 
   announce(query, files) {

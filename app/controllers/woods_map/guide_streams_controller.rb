@@ -65,7 +65,7 @@ module WoodsMap
 
       failed = store.update_turn(turn['id']) do |record|
         record['state'] = 'failed'
-        record['error'] = "#{e.class.name.split('::').last}: #{e.message}".slice(0, 300)
+        record['error'] = WoodsMap::Guide::Runner.format_error(e)
       end
       emit('failed', failed || turn)
     end

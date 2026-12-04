@@ -67,4 +67,12 @@ RSpec.describe 'Search', type: :request do
     first = html_response_document.at_css('table[aria-label="Search results"] tbody tr a[href^="/woods/units/"]')
     expect(first['href']).to eq('/woods/units/model/User')
   end
+
+  it 'renders upfront type filter pills, namespace grouping, and header submit button' do
+    get '/woods/search', params: { q: 'user', in: 'name', group: 'namespace' }
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include('search-type-pills')
+    expect(response.body).to include('search-ns-head')
+    expect(response.body).to include('button class="search-icon search-submit" type="submit"')
+  end
 end

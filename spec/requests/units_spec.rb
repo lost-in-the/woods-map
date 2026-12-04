@@ -4,17 +4,29 @@ RSpec.describe 'Unit pages', type: :request do
   describe 'the Code tab' do
     before { get '/woods/units/model/User' }
 
-    it 'renders the frame: crumbs, title, tabs with counts, facts tiles' do
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include('<h1 class="t1">User<span class="sub">model, table users</span></h1>')
-      expect(response.body).to include('Schema <span class="cnt">13</span>').and include('class="facts"')
-      expect(response.body).to include('Code at L1')
+    it 'renders the frame: crumbs, title, facts line, tabs with counts, inline facts strip' do
+      facts = html_response_document.at_css('.facts-line').text.squish
+      expect([response.status, facts]).to match([200, start_with('model · users · used by')])
+      expect(response.body).to include('<h1 class="t1">User</h1>', 'Schema <span class="cnt">13</span>',
+                                       'class="facts"')
+      expect([html_response_document.at_css('details#unit-facts .facts'),
+              html_response_document.at_css('details#unit-facts .unit-facts-meta').text,
+              html_response_document.at_css('#unit-references .facts'),
+              html_response_document.at_css('details.relations-pop')])
+        .to match([be_present, include('name: users'), be_present, be_nil])
+      expect(html_response_document.at_css('.ws-dock a.def-link').text).to eq('Definition L1')
+    end
+
+    it 'omits the top structural facts strip on controllers without a structural tile and keeps references below' do
+      get '/woods/units/controller/UsersController'
+      expect([html_response_document.at_css('details#unit-facts'),
+              html_response_document.at_css('#unit-references .facts')]).to match([be_nil, be_present])
     end
 
     it 'renders the file as written with marginalia from the index' do
       expect(response.body).to include('<div class="ln">1</div>')
       expect(response.body).to include('<span class="k">class</span> <span class="const">User</span>')
-      expect(response.body).to include('chain 1 of 2 on create, writes email')
+      expect(response.body).to include('chain 1 of 2 on create &amp; update, writes email')
     end
 
     it 'keeps legacy source highlighted without guessing links from the private cache' do
@@ -25,25 +37,25 @@ RSpec.describe 'Unit pages', type: :request do
 
     it 'shows the outline rail in chain order and the status bar keys' do
       expect(response.body).to include('lifecycle, create').and include('before_save downcase_email')
-      expect(response.body).to include('links: published reference spans; dashed static, dotted ambiguous')
+      expect(response.body).to include('links: published reference spans, dashed static, dotted ambiguous')
     end
   end
 
   it 'shows the lens a URL names, keeps it in the URL and remembers it for the bare URL (D-6)' do
     get '/woods/units/model/User?lens=effective'
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include('<b>Effective class</b>').and include('# schema: users')
+    expect(response.body).to include('<b>With concerns</b>').and include('# schema: users')
     get '/woods/units/model/User'
-    expect(response.body).to include('<b>Effective class</b>')
+    expect(response.body).to include('<b>With concerns</b>')
     get '/woods/units/model/User?lens=written'
-    expect(response.body).not_to include('<b>Effective class</b>')
+    expect(response.body).not_to include('<b>With concerns</b>')
   end
 
   it 'ignores a lens it does not know and keeps the remembered one' do
     get '/woods/units/model/User?lens=effective'
     get '/woods/units/model/User?lens=sideways'
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include('<b>Effective class</b>')
+    expect(response.body).to include('<b>With concerns</b>')
   end
 
   it 'serves the schema, lifecycle and graph tabs' do
@@ -76,7 +88,7 @@ RSpec.describe 'Unit pages', type: :request do
               '/woods/units/model/User/lifecycle?event=update&view=lanes'])
     expect(page.css('[aria-label="entry"] a').first['href'])
       .to eq('/woods/units/model/User/lifecycle?event=create&view=lanes')
-    expect(response.body).to include('no C4-dynamic view: it needs container attribution')
+    expect(response.body).to include('no Container flow view: it needs container attribution')
   end
 
   it 'draws the model\'s published state machine under its steps' do
@@ -149,19 +161,23 @@ RSpec.describe 'Unit pages', type: :request do
 
   it 'renders a controller, a table, a template and a route with their own tabs' do
     get '/woods/units/controller/UsersController'
-    expect(response.body).to include('controller, 9 actions').and include('actions <span class="cnt">9</span>')
+    controller = [html_response_document.at_css('.facts-line').text, response.body]
     get '/woods/units/database_table/table:users/schema'
     expect(response.body).to include('Columns <span class="n">13</span>')
     get '/woods/units/view_template/users/show.html.erb'
-    expect(response.body).to include('view template, erb').and include('<span class="cm">')
+    template = [html_response_document.at_css('.facts-line').text, response.body]
+    expect([*controller, *template])
+      .to match([include('controller · 9 actions'), include('actions <span class="cnt">9</span>'),
+                 include('view template · erb'), include('<span class="cm">')])
     get '/woods/units/route/GET%20/users/:id'
     expect(response).to have_http_status(:ok)
   end
 
   it 'renders the passage of a controller action with its stages, matrix and ladder' do
     get '/woods/units/controller/UsersController/passage?action_name=edit'
-    title = '<h1 class="t1">UsersController#edit<span class="sub">GET /users/:id/edit</span></h1>'
-    expect(response.body).to include(title).and include('Filter matrix')
+    expect([response.body, html_response_document.at_css('.facts-line').text])
+      .to match([include('<h1 class="t1">UsersController#edit</h1>', 'Filter matrix'),
+                 start_with('GET /users/:id/edit · controller')])
     expect(response.body).to include('href="/woods/units/controller/UsersController#L2">logged_in_user</a>')
     expect(html_response_document.at_css('table.matrix th.cur').text).to eq('edit')
     expect(response.body).to include('Related lifecycle, <a href="/woods/units/model/User">User</a>')
@@ -171,20 +187,20 @@ RSpec.describe 'Unit pages', type: :request do
     get '/woods/units/mailer/UserMailer/passage'
     expect(response.body).to include('UserMailer#account_activation')
     expect(response.body).to include('user_mailer/account_activation.html.erb')
-    expect(response.body).to include('not in the index')
+    expect(response.body).to include('not indexed')
   end
 
   it 'flags the seeded instance variable on the mailer passage, with the template it is read in' do
     get '/woods/units/mailer/MailingListMailer/passage?action_name=new_post'
     expect(response.body).to include('<span class="iv bad">@preferences</span>, no recorded assignment')
     template = '/woods/units/view_template/mailing_list_mailer/new_post.html.erb'
-    expect(response.body).to include(%(is mentioned in <a href="#{template}">))
+    expect(response.body).to include(%(is used in <a href="#{template}">))
   end
 
   it 'shows the assigns a filter makes for the action, at their lines' do
     get '/woods/units/controller/UsersController/passage?action_name=edit'
     expect(response.body).to include('correct_user</a> only: edit, update, assigns <span class="iv">@user</span>')
-    expect(response.body).to include('Flag coverage is incomplete')
+    expect(response.body).to include('Woods did not check every template')
   end
 
   it 'sets permitted keys against the model and leaves unmatched ones unverified, not flagged' do
@@ -192,13 +208,14 @@ RSpec.describe 'Unit pages', type: :request do
     expect(response.body).to include('column: <span class="iv">name</span>, <span class="iv">email</span>')
     expect(response.body).to include('unverified: <span class="iv">password</span>, ' \
                                      '<span class="iv">password_confirmation</span>')
-    expect(response.body).to include('Unverified, not flagged', 'woods#797', 'woods#798')
+    expect(response.body).to include('Woods could not verify', 'model writers not published',
+                                     'partial locals not published')
     expect(response.body).not_to include('<span class="iv bad">password</span>')
   end
 
   it 'names partial locals as a limit where partials are shown' do
     get '/woods/units/controller/UsersController/passage?action_name=show'
-    expect(response.body).to include('Partial locals are not checked', 'partial locals passed and read')
+    expect(response.body).to include('Woods did not check partial locals', 'partial locals passed and read')
   end
 
   it 'sends a type without actions from the passage route to its Code tab' do

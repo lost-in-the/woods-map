@@ -53,7 +53,7 @@ RSpec.describe 'Impact Flows and retention pins', type: :request do
       allow_any_instance_of(WoodsMap::Repository).to receive(:flows_state).and_return(:absent) # rubocop:disable RSpec/AnyInstance
       allow_any_instance_of(WoodsMap::Repository).to receive(:flow_entry_points).and_return(nil) # rubocop:disable RSpec/AnyInstance
       get '/woods/impact', params: { focus: 'User', lens: 'flows' }
-      expect(response.body).to include('No flow membership in this generation', 'precompute_flows')
+      expect(response.body).to include('No flow membership in this snapshot', 'precompute_flows')
     end
   end
 
@@ -76,7 +76,7 @@ RSpec.describe 'Impact Flows and retention pins', type: :request do
     it 'names the base generation\'s retention in the rail' do
       allow(WoodsMap::Retention).to receive(:read).and_return(WoodsMap::Retention.new(:available, [1]))
       get '/woods/impact', params: { from: 'gen:1' }
-      expect(doc.css('.rail li').map { |li| li.text.squish }).to include('·base gen 1 pinned kept past retention')
+      expect(doc.css('.rail li').map { |li| li.text.squish }).to include('base gen 1 pinned kept past retention')
     end
   end
 

@@ -21,11 +21,11 @@ RSpec.describe 'ERD, Impact and Passage table readability in Chromium', type: :r
       expect(report).to eq('overlap' => [], 'contained' => true, 'fixed' => true)
     end
 
-    it "keeps ERD headers separated and full identifiers scrollable at #{width}px" do
+    it "keeps ERD headers separated and tables contained at #{width}px" do
       get '/woods/erd'
       report = run_page(response.body, width: width, runner: erd_runner)
-      expect(report).to eq('overlap' => [], 'fullValues' => true, 'contained' => true,
-                           'uniqueLabels' => true, 'cue' => true)
+      expect(report).to eq('overlap' => [], 'tablePresent' => true, 'contained' => true,
+                           'hintsAbsent' => true)
     end
 
     it "reserves readable notes and nonoverlapping headers in Impact at #{width}px" do
@@ -49,35 +49,28 @@ RSpec.describe 'ERD, Impact and Passage table readability in Chromium', type: :r
     JS
   end
 
-  # @return [String] long published identities stay complete in focusable scroll regions
+  # @return [String] ERD table keeps headers separated, contains long names, and avoids hint clutter
   def erd_runner
     <<~JS
       #{table_measurements}
-      const table = document.querySelector('table[aria-label="Tables in this chunk"]')
-      const cells = [table.querySelector('td[data-h="table"]'), table.querySelector('td[data-h="model"]')]
-      let cue = true
-      const fullValues = cells.every((cell) => {
-        const value = cell.querySelector('[role="region"]')
-        if (!value) return false
-        const link = value.querySelector('a')
-        link.textContent = "PublishedIdentifierWithoutBreaks".repeat(8)
-        application.getControllerForElementAndIdentifier(value, "cliff").update()
-        const hint = value.nextElementSibling
-        cue = cue && !!hint && getComputedStyle(hint).display !== "none" && hint.textContent.includes("Scroll value")
-        value.focus()
-        value.scrollLeft = value.scrollWidth
-        application.getControllerForElementAndIdentifier(value, "cliff").update()
-        cue = cue && getComputedStyle(hint).display !== "none"
-        return value.getAttribute("aria-label") && value === document.activeElement && value.scrollLeft > 0 &&
-          value.scrollWidth > value.clientWidth && link.textContent === "PublishedIdentifierWithoutBreaks".repeat(8)
+      const table = document.querySelector('table[aria-label="Tables in this group"]')
+      const cells = table ? [table.querySelector('td[data-h="table"]'), table.querySelector('td[data-h="model"]')] : []
+      let longContained = false
+      if (table && cells[0]) {
+        const link = cells[0].querySelector('a')
+        if (link) {
+          const probe = "PublishedIdentifierWithoutBreaks".repeat(4)
+          link.textContent = probe
+          longContained = link.textContent === probe &&
+            document.documentElement.scrollWidth <= document.documentElement.clientWidth
+        }
+      }
+      report({
+        overlap,
+        tablePresent: !!table && cells.every((cell) => !!cell && cell.textContent.trim().length > 0),
+        contained: contained && longContained,
+        hintsAbsent: table ? table.querySelectorAll('.table-value-hint').length === 0 : false
       })
-      const fitting = cells[0].querySelector('[role="region"]')
-      fitting.querySelector('a').textContent = "x"
-      fitting.scrollLeft = 0
-      application.getControllerForElementAndIdentifier(fitting, "cliff").update()
-      cue = cue && getComputedStyle(fitting.nextElementSibling).display === "none" && !fitting.hasAttribute("tabindex")
-      const labels = [...table.querySelectorAll('[role="region"]')].map((el) => el.getAttribute("aria-label"))
-      report({ overlap, fullValues, contained, cue, uniqueLabels: new Set(labels).size === labels.length })
     JS
   end
 

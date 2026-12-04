@@ -39,10 +39,10 @@ RSpec.describe WoodsMap::Components do
   end
 
   context 'without packages' do
-    it 'groups by namespace by default and names the package limit when asked for packages' do
+    it 'groups by namespace by default, folds views into Views, and names the package limit when asked for packages' do
       plain = components(WoodsMap::LandscapeIndex.path)
       expect(plain.group).to eq('namespace')
-      expect(plain.components.map(&:name)).to include('(top level)')
+      expect(plain.components.map(&:name)).to include('Ungrouped')
       by_package = components(WoodsMap::LandscapeIndex.path, group: 'package')
       expect(by_package.limit).to eq(:no_packages)
       expect(by_package.components).to be_empty

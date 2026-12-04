@@ -16,11 +16,12 @@ export default class extends Controller {
   }
 
   revealCurrent() {
-    const current = this.element.querySelector(':scope > [aria-current="page"]')
+    const current = this.element.querySelector(':scope > [aria-current="page"], :scope > [aria-selected="true"]')
     if (!current) return
     const box = this.element.getBoundingClientRect()
     const link = current.getBoundingClientRect()
     if (link.right > box.right) this.element.scrollLeft += link.right - box.right + 16
+    else if (link.left < box.left) this.element.scrollLeft -= box.left - link.left + 16
   }
 
   disconnect() {

@@ -10,8 +10,16 @@ RSpec.describe 'Table value scroll guidance in Chromium', type: :request do
     get '/woods/erd'
   end
 
+  let(:scroll_table_html) do
+    cell = '<div class="table-value" role="region" aria-label="Sample, row 1: full table" ' \
+           'data-cliff-scroll-label="Sample, row 1: full table" tabindex="0" data-controller="cliff">' \
+           '<a href="#">users</a></div><span class="table-value-hint" aria-hidden="true">' \
+           '↔ Scroll value if clipped</span>'
+    response.body.sub('<td class="id" data-h="table">', "<td class=\"id\" data-h=\"table\">#{cell}")
+  end
+
   it 'keeps conditional guidance visible before the cliff controller runs' do
-    html = response.body.gsub('data-controller="cliff"', '')
+    html = scroll_table_html.gsub('data-controller="cliff"', '')
     report = run_page(html, width: 390, runner: <<~JS)
       const value = document.querySelector('.table-value')
       const hint = value.nextElementSibling
@@ -23,7 +31,7 @@ RSpec.describe 'Table value scroll guidance in Chromium', type: :request do
   end
 
   it 'announces scrolling only while a value overflows, as content changes' do
-    report = run_page(response.body, width: 390, runner: guidance_runner)
+    report = run_page(scroll_table_html, width: 390, runner: guidance_runner)
     expect(report).to eq([{ 'scroll' => true, 'hint' => true, 'focusable' => true },
                           { 'scroll' => false, 'hint' => false, 'focusable' => false },
                           { 'scroll' => true, 'hint' => true, 'focusable' => true }])

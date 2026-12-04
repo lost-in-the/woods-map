@@ -21,5 +21,26 @@ module WoodsMap
         [name, Array(concern&.dig('metadata', 'instance_methods')).map(&:to_s)]
       end
     end
+
+    def load_state_machine_view
+      return unless @page.type == 'state_machine'
+
+      @state_machine = WoodsMap::StateMachineView.new(@unit)
+      candidate = @unit.dig('metadata', 'model') ||
+                  Array(@unit['dependencies']).find { |d| d['type'] == 'model' }&.dig('identifier') ||
+                  @unit['identifier'].to_s.split('::', 2).first
+      @state_machine_owner = @repository.unit(candidate, type: 'model') if candidate.present?
+    end
+
+    def load_code_tab
+      @lifecycle = lifecycle_for(@unit)
+      @callers = WoodsMap::Callers.for(@repository).by_method(@unit['identifier'], @unit['type'])
+      @code = code_view(@unit, lens, @lifecycle, callers: @callers)
+      @heat = @repository.git_commits && WoodsMap::PathHeat.new(@repository.git_commits)
+      @concern_paths = WoodsMap::UnitPaths.concern_files(@repository, @unit)
+      @outline = WoodsMap::Outline.new(@unit, lifecycle: @lifecycle, concern_methods: concern_methods(@unit),
+                                              callers: @callers, links: outline_links(@unit))
+      @cards = WoodsMap::HoverCard.for(@repository, @code.linked_targets)
+    end
   end
 end

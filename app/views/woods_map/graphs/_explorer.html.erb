@@ -28,12 +28,13 @@
 <% pick = guide_status == :ready %>
 <% filters = { types: params[:types].presence, via: params[:via].presence } %>
 <% flow_link = ->(**opts) { link.call(direction: n.direction, depth: n.depth, blast: (blast && !range ? '1' : nil), **filters, **opts) } %>
-<% graph_label = "Neighbourhood of #{identifier} at depth #{n.depth}, #{n.direction}: units and their edges, each edge labelled with its mechanism. Arrow keys move along the edges, Enter opens a unit's graph; the list below has the same edges." %>
+<% graph_label = "Connections of #{identifier} at depth #{n.depth}, #{WoodsMap::PlainWords.direction(n.direction).downcase}: units and their edges, each edge labelled with its mechanism. Arrow keys move along the edges, Enter opens a unit's graph; the list below has the same edges." %>
 <% cache_key = [@repository.generation_number, type, identifier, n.depth, n.direction, Array(filters[:types]).sort.join(','), Array(filters[:via]).sort.join(',')].join('|') %>
 <% blast_units = blast ? blast.affected.map { |a| { 'identifier' => a.identifier, 'type' => a.type, 'distance' => a.distance } } : nil %>
 <div class="body<%= ' graph-page' if page %>" data-controller="trail graph" data-trail-url-value="<%= trail_url %>" data-trail-title-value="<%= identifier %>"
      data-graph-url-value="<%= woods_map.neighbourhood_path(centre: identifier, type: type, depth: n.depth, direction: n.direction, **filters) %>"
      data-graph-unit-url-value="<%= unit_url %>"
+     data-graph-code-url-value="<%= woods_map.unit_path(type: '__type__', identifier: '__identifier__') %>"
      data-graph-generation-value="<%= @repository.generation_number %>"
      data-graph-cache-value="<%= cache_key %>"<% if pick %>
      data-graph-pick-value="true"<% end %><% if blast_units %>
@@ -43,22 +44,26 @@
      data-graph-timeline-value="<%= timeline.payload.to_json %>"<% end %>>
   <nav class="rail" aria-label="Graph filters">
     <form method="get" action="<%= link.call %>">
-      <h2 class="t3 on">Neighbourhood</h2>
-      <div class="grp">direction</div>
-      <div class="pad1"><span class="seg" role="group" aria-label="Direction"><% %w[both dependents dependencies].each do |d| %><a href="<%= link.call(direction: d, depth: n.depth, **keep) %>"<%= ' aria-current="true"'.html_safe if n.direction == d %>><%= d %></a><% end %></span></div>
-      <div class="grp">blast radius</div>
+      <h2 class="t3 on">Connections</h2>
+      <div class="grp">direction <%= info_tip('Choose which side of this unit to draw. Used by shows units that depend on it on the left; Uses shows units it depends on on the right.') %></div>
+      <div class="pad1"><span class="seg" role="group" aria-label="Direction"><% %w[both dependents dependencies].each do |d| %><a href="<%= link.call(direction: d, depth: n.depth, **keep) %>"<%= ' aria-current="true"'.html_safe if n.direction == d %>><%= WoodsMap::PlainWords.direction(d) %></a><% end %></span></div>
+      <div class="grp">Change reach <%= info_tip('Highlight every unit that a change to this unit can reach, directly or through other units.') %></div>
       <% if page %>
-        <div class="pad1"><span class="seg" role="group" aria-label="Blast radius"><% [['off', nil], ['tint', '1']].each do |label, value| %><a href="<%= link.call(direction: n.direction, depth: n.depth, blast: value, **filters, **keep) %>"<%= ' aria-current="true"'.html_safe if blast.nil? == value.nil? %>><%= label %></a><% end %></span></div>
+        <div class="pad1"><span class="seg" role="group" aria-label="Change reach"><% [['off', nil], ['highlight', '1']].each do |label, value| %><a href="<%= link.call(direction: n.direction, depth: n.depth, blast: value, **filters, **keep) %>"<%= ' aria-current="true"'.html_safe if blast.nil? == value.nil? %>><%= label %></a><% end %></span></div>
       <% end %>
-      <ol><li><span class="k">·</span><span><a href="<%= woods_map.impact_path(focus: identifier, depth: 2) %>">what a change here reaches</a> <span class="own">impact, pre-change mode</span></span></li></ol>
-      <div class="grp">depth</div>
+      <ol><li><span class="k">·</span><span><a href="<%= woods_map.impact_path(focus: identifier, depth: 2) %>">what a change here reaches</a> <span class="own">Impact, before you change</span></span></li></ol>
+      <div class="grp">depth <%= info_tip('How many steps away from this unit to draw. Depth 1 shows direct links; depth 2 adds links one step further.') %></div>
       <div class="pad1"><span class="seg" role="group" aria-label="Depth"><% [1, 2].each do |d| %><a href="<%= link.call(direction: n.direction, depth: d, blast: (blast ? '1' : nil), **keep) %>"<%= ' aria-current="true"'.html_safe if n.depth == d %>><%= d %></a><% end %></span></div>
       <input type="hidden" name="direction" value="<%= n.direction %>"><input type="hidden" name="depth" value="<%= n.depth %>"><% if blast && !range %><input type="hidden" name="blast" value="1"><% end %>
       <% local_assigns.fetch(:hidden, {}).each do |name, value| %><input type="hidden" name="<%= name %>" value="<%= value %>"><% end %>
-      <div class="grp">types <span class="cnt"><%= n.type_counts.size %></span></div>
+      <div class="grp">types <%= info_tip('Show or hide units by kind, such as models, controllers, jobs, or database tables.') %> <span class="cnt"><%= n.type_counts.size %></span></div>
       <% n.type_counts.each do |t, count| %><label class="f"><input type="checkbox" name="types[]" value="<%= t %>"<%= ' checked'.html_safe if params[:types].nil? || Array(params[:types]).include?(t) %>> <%= t.to_s.tr('_', ' ') %> <span class="cnt"><%= count %></span></label><% end %>
-      <div class="grp">via <span class="cnt"><%= n.via_counts.values.sum(&:size) %></span></div>
-      <% n.via_counts.each do |family, vias| %><div class="grp flush"><%= family %></div><% vias.each do |via, count| %><label class="f"><input type="checkbox" name="via[]" value="<%= via %>"<%= ' checked'.html_safe if params[:via].nil? || Array(params[:via]).include?(via) %>> <%= via %> <span class="cnt"><%= count %></span></label><% end %><% end %>
+      <% via_total = n.via_counts.values.sum(&:size) %>
+      <details class="rail-fold"<%= ' open' if params[:via].present? && Array(params[:via]).size < via_total %>>
+        <summary class="grp">via <span class="cnt"><%= via_total %></span></summary>
+        <p class="cap padx">Show or hide links by connection type.</p>
+        <% n.via_counts.each do |family, vias| %><div class="grp flush"><%= family %></div><% vias.each do |via, count| %><label class="f"><input type="checkbox" name="via[]" value="<%= via %>"<%= ' checked'.html_safe if params[:via].nil? || Array(params[:via]).include?(via) %>> <%= via_label(via) %> <span class="cnt"><%= count %></span></label><% end %><% end %>
+      </details>
       <div class="pad3"><button class="btn" type="submit">apply filters</button></div>
       <div data-graph-target="positions" hidden>
         <div class="grp">positions</div>
@@ -71,39 +76,48 @@
   <div class="main">
     <section class="sec">
       <div class="dia graph" data-graph-target="panel" hidden>
-        <div class="dh"><b>Neighbourhood</b><span class="gfacts" data-graph-target="facts"></span><span class="tools">
-          <button class="tool" type="button" aria-label="Zoom in" data-action="graph#zoomIn">+</button>
-          <button class="tool" type="button" aria-label="Zoom out" data-action="graph#zoomOut">−</button>
-          <button class="tool" type="button" data-action="graph#fit">fit</button>
-          <a class="tool" href="#edge-list">list</a>
+        <div class="dh"><b>Connections</b><span class="gfacts" data-graph-target="facts"></span><span class="tools">
+          <a class="tool" href="<%= woods_map.unit_path(type: type, identifier: identifier) %>" data-graph-target="openCode" title="Open the selected unit's code">Open code: <%= identifier %></a>
+          <a class="tool" href="#edge-list" title="Jump to the edge list below">Edge list</a>
           <%= render 'woods_map/components/mermaid_tools', text: n.mermaid, name: "#{identifier} neighbourhood depth #{n.depth}", url: local_assigns[:mermaid_url], refused: n.refusal.present? %>
-          <button class="tool" type="button" aria-pressed="false" aria-controls="graph-flowchart" data-graph-target="flowchart" data-action="graph#flowchart">flowchart</button>
+          <button class="tool" type="button" aria-pressed="false" aria-controls="graph-flowchart" data-graph-target="flowchart" data-action="graph#flowchart" title="Switch to the static Mermaid flowchart and source">Mermaid view</button>
         </span></div>
-        <div class="gcanvas" tabindex="0" role="application" aria-roledescription="graph" aria-label="<%= graph_label %>" aria-describedby="graph-status" data-graph-target="canvas"></div>
-        <p class="gstatus" id="graph-status" role="status" data-graph-target="status">Drag to pan to the rest. Tab to the canvas: arrow keys move along the edges, Enter opens a unit's graph, + and − zoom, 0 fits this unit in view.<% if pick %> Space or Shift+click adds a unit to the guide's context.<% end %></p>
+        <div class="gcanvas-stage">
+          <div class="gcanvas" tabindex="0" role="application" aria-roledescription="graph" aria-label="<%= graph_label %>" aria-describedby="graph-status" data-graph-target="canvas"></div>
+          <div class="gcanvas-hud" aria-label="Canvas controls">
+            <span class="seg dia-zoom" role="group" aria-label="Zoom">
+              <button type="button" aria-label="Zoom out" title="Zoom out (−)" data-action="graph#zoomOut">−</button>
+              <button type="button" title="Fit graph in view (0)" data-action="graph#fit">Fit</button>
+              <button type="button" aria-label="Zoom in" title="Zoom in (+)" data-action="graph#zoomIn">+</button>
+            </span>
+            <button class="tool hud-reset" type="button" hidden data-graph-target="resetLayout" data-action="graph#forget" title="Undo dragged node positions and restore automatic layout">Reset layout</button>
+          </div>
+        </div>
+        <p class="gstatus" id="graph-status" role="status" data-graph-target="status">Drag to pan, drag a unit to move it, click a unit to open. Keyboard: Tab to canvas, arrow keys move, Enter opens graph, o opens code, + / − zoom, 0 fits.<% if pick %> Space or Shift+click adds a unit to the guide's context.<% end %></p>
         <% legend = n.type_counts.keys.map { |t| [tag.i(class: 'sw gsw', data: { gtype: t }), t.to_s.tr('_', ' ')] } +
-                    [[tag.span('──', class: 'ar'), 'association'], [tag.span('┄┄', class: 'ar'), 'other mechanisms'],
+                    [[legend_mark(:solid), 'association'], [legend_mark(:dashed), 'other mechanisms'],
                      [tag.i(class: 'sw self'), 'this unit']] %>
-        <% legend << [tag.i(class: 'sw gflow'), 'a step of the flow, the edge that reached it'] if flow&.found? %>
-        <% legend << [tag.i(class: 'sw gtl'), 'changed in the timeline window'] if timeline&.commits&.any? %>
+        <% legend << [tag.i(class: 'sw gflow'), 'step of the flow'] if flow&.found? %>
+        <% legend << [tag.i(class: 'sw gtl'), 'changed in timeline window'] if timeline&.commits&.any? %>
         <% if blast %><% legend += blast_legend.map { |text, distance| [tag.i(class: 'sw gblast', data: { distance: distance }), text] } %><% end %>
-        <%= render 'woods_map/components/legend', entries: legend + [['', 'hub, cycle: graph_analysis, per identifier']],
+        <%= render 'woods_map/components/legend', entries: legend,
+                                                     note: 'key unit: many units depend on it · cycle: part of a dependency cycle',
                                                      provenance: ['typed edges', 'weight = pagerank', "gen #{@repository.generation_number}"] %>
       </div>
       <p class="cap refusal" role="status" data-graph-target="message" hidden></p>
       <div id="graph-flowchart" data-graph-target="fallback">
-      <%= render 'woods_map/components/diagram', title: 'Neighbourhood', facts: ["#{identifier}, depth #{n.depth}, #{n.direction}", "#{n.node_count} #{'unit'.pluralize(n.node_count)}", "#{n.edges.size} #{'edge'.pluralize(n.edges.size)}"],
+      <%= render 'woods_map/components/diagram', title: 'Connections', facts: ["#{identifier}, depth #{n.depth}, #{WoodsMap::PlainWords.direction(n.direction).downcase}", "#{n.node_count} #{'unit'.pluralize(n.node_count)}", "#{n.edges.size} #{'edge'.pluralize(n.edges.size)}"],
             name: "#{identifier} neighbourhood depth #{n.depth}", mermaid_url: local_assigns[:mermaid_url],
-            mermaid: n.mermaid, label: "Neighbourhood of #{identifier} at depth #{n.depth}: #{n.edges.size} edges, each labelled with its mechanism; the list below has the same edges",
+            mermaid: n.mermaid, label: "Connections of #{identifier} at depth #{n.depth}: #{n.edges.size} edges, each labelled with its mechanism; the list below has the same edges",
             refusal: (n.refusal && "#{n.refusal}. The list below has every edge."),
-            legend: [[tag.i(class: 'sw self'), 'this unit'], [tag.span('→', class: 'ar'), 'edge, labelled with its mechanism']], provenance: ['typed edges', "gen #{@repository.generation_number}"] %>
+            legend: [[tag.i(class: 'sw self'), 'this unit'], [legend_mark(:arrow), 'edge labelled with mechanism']], provenance: ['typed edges', "gen #{@repository.generation_number}"] %>
       </div>
     </section>
     <% if flow %><%= render 'woods_map/graphs/flow', flow: flow, n: n %><% end %>
     <% if timeline %><%= render 'woods_map/graphs/timeline', timeline: timeline %><% end %>
     <% edge_list = WoodsMap::ListPage.new(n.edges, params[:page], per: WoodsMap::Neighbourhood::LIST_PER_PAGE) %>
     <section class="sec" id="edge-list" data-controller="rows" data-graph-target="list">
-      <header><h2 class="t2">List equivalent <%= count_tag("#{n.edges.size} of #{n.all_edges.size} edges") %><%= info_tip('The same edges the canvas and the flowchart draw; dependents point at this unit, dependencies away from it. Notes come from graph_analysis.json, per identifier. Arrow keys move between rows; a row in focus lights its edge on the canvas.') %></h2></header>
+      <header><h2 class="t2">List equivalent <%= count_tag("#{n.edges.size} of #{n.all_edges.size} edges") %><%= info_tip('The same edges the canvas and the flowchart draw; dependents point at this unit, dependencies away from it. Notes come from the graph analysis, per identifier. Arrow keys move between rows; a row in focus lights its edge on the canvas.') %></h2></header>
       <% reached = blast ? blast.affected.to_h { |a| [[a.identifier, a.type], a.distance] } : {} %>
       <%= render 'woods_map/components/table', label: 'Edges', min_width: '720px', columns: [{ label: 'from', width: '30%' }, { label: 'via', width: '160px', cell_class: 'nw' }, { label: 'to', width: '30%', cell_class: 'id' }, { label: 'notes' }],
             rows: edge_list.items.map { |e|
@@ -115,10 +129,10 @@
                          end
               end
               { data: { edge: WoodsMap::GraphElements.edge_id(e) },
-                cells: [n.focus?(e.from, e.from_type) ? e.from : unit_link(e.from, e.from_type), e.via, n.focus?(e.to, e.to_type) ? e.to : unit_link(e.to, e.to_type), notes.join(', ').presence || empty_value(applicable: false)] }
+                cells: [n.focus?(e.from, e.from_type) ? e.from : unit_link(e.from, e.from_type), via_label(e.via), n.focus?(e.to, e.to_type) ? e.to : unit_link(e.to, e.to_type), notes.join(', ').presence || empty_value(applicable: false)] }
             } %>
       <%= render 'woods_map/components/pager', list: edge_list, noun: 'edges', anchor: 'edge-list' %>
     </section>
-    <%= render 'woods_map/shared/status', items: ['typed edges', 'graph_analysis', "gen #{@repository.generation_number}"], keys: [[%w[← ↑ → ↓], 'move'], [%w[↵], 'open'], [%w[1 2], 'depth'], [%w[/], 'search']] %>
+    <%= render 'woods_map/shared/status', items: ['typed edges', 'hubs and cycles from graph analysis', "gen #{@repository.generation_number}"], keys: [[%w[← ↑ → ↓], 'move'], [%w[↵], 'open'], [%w[1 2], 'depth'], [%w[/], 'search']] %>
   </div>
 </div>

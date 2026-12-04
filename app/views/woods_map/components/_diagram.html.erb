@@ -17,8 +17,8 @@
 <% refusal = local_assigns[:refusal] %>
 <% drawn = mermaid && !refusal %>
 <% export = mermaid && local_assigns.fetch(:export, true) %>
-<div class="dia"<% if drawn %> data-controller="diagram" data-diagram-label-value="<%= local_assigns[:label] || title %>"<% end %>>
-  <div class="dh"><b><%= title %></b><% facts.each do |fact| %><span><%= fact %></span><% end %><% if local_assigns[:tools] || drawn || export %><span class="tools"><%= local_assigns[:tools] %><% if export %><%= render 'woods_map/components/mermaid_tools', text: mermaid, name: local_assigns[:name] || title, url: local_assigns[:mermaid_url], key: local_assigns[:key], refused: refusal.present? %><% end %><% if drawn %><button class="tool" type="button" hidden data-diagram-target="toggle" data-action="diagram#toggle" aria-pressed="false">Mermaid text</button><% end %></span><% end %></div>
+<div class="dia"<% if drawn %> data-controller="diagram" data-diagram-label-value="<%= local_assigns[:label] || title %>"<% if local_assigns[:node_target_prefix] %> data-diagram-node-target-prefix-value="<%= local_assigns[:node_target_prefix] %>"<% end %><% end %>>
+  <div class="dh"><b><%= title %></b><% facts.each do |fact| %><span><%= fact %></span><% end %><% if local_assigns[:tools] || drawn || export %><span class="tools"><%= local_assigns[:tools] %><% if drawn %><span class="seg dia-fit-seg" role="group" aria-label="Diagram size" hidden data-diagram-target="fitGroup"><button type="button" data-diagram-target="fitBtn" data-action="diagram#fitWidth" aria-pressed="false">Fit width</button><button type="button" data-diagram-target="fullBtn" data-action="diagram#fullSize" aria-pressed="true">Full size</button></span><% end %><% if export %><%= render 'woods_map/components/mermaid_tools', text: mermaid, name: local_assigns[:name] || title, url: local_assigns[:mermaid_url], key: local_assigns[:key], refused: refusal.present?, mmd_export: local_assigns[:mmd_export], extra_exports: local_assigns[:extra_exports] %><% end %><% if drawn %><button class="tool" type="button" hidden data-diagram-target="toggle" data-action="diagram#toggle" aria-pressed="false" title="Switch between the rendered diagram and raw Mermaid source">Mermaid source</button><% end %></span><% end %></div>
   <% if mermaid %>
     <div class="dw hscroll" data-controller="cliff" data-diagram-target="scroller">
       <% if refusal %><p class="cap refusal"><%= refusal %></p><% else %><p class="cap refusal" role="status" data-diagram-target="message" hidden></p><% end %>
@@ -34,5 +34,5 @@
   <% else %>
     <div class="dw hscroll" data-controller="cliff"><%= body %></div>
   <% end %>
-  <% if local_assigns[:legend] %><%= render 'woods_map/components/legend', entries: legend, provenance: local_assigns[:provenance] %><% end %>
+  <% if local_assigns[:legend] %><%= render 'woods_map/components/legend', entries: legend, note: local_assigns[:legend_note], provenance: local_assigns[:provenance] %><% end %>
 </div>

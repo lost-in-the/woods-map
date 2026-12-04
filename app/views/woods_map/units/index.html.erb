@@ -1,28 +1,61 @@
 <% content_for :title, @units_index.type ? "#{@units_index.type.tr('_', ' ')} units · Woods Map" : 'Units · Woods Map' %>
 <% content_for :banner, render('woods_map/shared/freshness', freshness: @freshness) %>
-<%= render 'woods_map/shared/crumbs', crumbs: @units_index.type ? [['units', woods_map.units_path], [@units_index.type.tr('_', ' '), nil]] : [['units', nil]] %>
-<% subtitle = @units_index.type ? "#{pluralize(@units_index.type_counts[@units_index.type], 'unit')}#{", page #{@units_index.list.number} of #{@units_index.list.pages}" if @units_index.list.paged?}, gen #{@repository.generation_number}" : "#{@units_index.unit_count} units, #{@units_index.type_counts.size} types, gen #{@repository.generation_number}" %>
-<%= render 'woods_map/shared/ident', title: @units_index.type ? "#{@units_index.type.tr('_', ' ').capitalize} units" : 'Units', subtitle: subtitle %>
-<div class="body gap-top">
+<%= render 'woods_map/shared/crumbs', crumbs: @units_index.type ? [['units', woods_map.units_path], [@units_index.type.tr('_', ' '), nil]] : [['units', nil]], mobile_title: 'Units' %>
+<%# The Units Explorer (Pillar 5, workspace mode): one hairline table, one tbody per type (#type-<type>, the
+    anchors other pages link to) under a sticky column header and rowgroup head. Clicking any type in the
+    rail (960 up) or pills (below 960) filters via ?type= to show only that type; All types clears the filter. %>
+<% total = @units_index.type_counts.values.sum %>
+<% facts = @units_index.type ? "#{pluralize(@units_index.type_counts[@units_index.type], 'unit')}#{", page #{@units_index.list.number} of #{@units_index.list.pages}" if @units_index.list.paged?} · gen #{@repository.generation_number}" : "#{@units_index.unit_count} units · #{@units_index.type_counts.size} types · gen #{@repository.generation_number}" %>
+<header class="ident ws-head">
+  <div class="ws-title">
+    <h1 class="t1"><%= @units_index.type ? "#{@units_index.type.tr('_', ' ').capitalize} units" : 'Units' %></h1>
+    <p class="facts-line"><%= facts %></p>
+  </div>
+  <form class="units-search" action="<%= woods_map.search_path %>" method="get" role="search">
+    <% if @units_index.type %><input type="hidden" name="types[]" value="<%= @units_index.type %>"><% end %>
+    <input type="hidden" name="in" value="name">
+    <label class="sr-only" for="units-search-q">Search <%= @units_index.type ? "#{@units_index.type.tr('_', ' ')} units" : 'units' %></label>
+    <input id="units-search-q" type="search" name="q" placeholder="Filter <%= @units_index.type ? type_label(@units_index.type, count: 2) : 'units' %> by name…" autocomplete="off">
+    <button class="btn" type="submit">Find</button>
+  </form>
+</header>
+<nav class="type-pills hscroll" aria-label="Filter by unit type" data-controller="cliff">
+  <%= link_to(woods_map.units_path, class: 'pill', 'aria-current': (@units_index.type ? nil : 'page')) do %>All <span class="cnt"><%= total %></span><% end %>
+  <% @units_index.type_counts.each do |type, count| %>
+    <%= link_to(woods_map.units_path(type: type), class: 'pill', 'aria-current': (@units_index.type == type ? 'page' : nil)) do %><%= type_label(type, count: count).upcase_first %> <span class="cnt"><%= count %></span><% end %>
+  <% end %>
+</nav>
+<div class="body">
   <nav class="rail" aria-label="Unit types">
     <h2 class="t3 on">Types</h2>
-    <% @units_index.type_counts.each do |type, count| %>
-      <%= link_to(@units_index.type ? woods_map.units_path(type: type) : woods_map.units_path(anchor: "type-#{type}"), class: 'f', 'aria-current': (@units_index.type == type ? 'page' : nil)) do %><%= type.tr('_', ' ') %><span class="cnt"><%= count %></span><% end %>
+    <%= link_to(woods_map.units_path, class: 'f', 'aria-current': (@units_index.type ? nil : 'page')) do %>All types<span class="cnt"><%= total %></span><% end %>
+    <% @units_index.type_sections.each do |heading, entries| %>
+      <div class="grp"><%= heading %> <span class="cnt"><%= entries.sum(&:last) %></span></div>
+      <% entries.each do |type, count| %>
+        <%= link_to(woods_map.units_path(type: type), class: 'f', 'aria-current': (@units_index.type == type ? 'page' : nil)) do %><%= type_label(type, count: count).upcase_first %><span class="cnt"><%= count %></span><% end %>
+      <% end %>
     <% end %>
   </nav>
   <div class="main">
     <% if @units_index.groups.empty? %>
       <%= render 'woods_map/components/empty_state', title: 'No indexed units', text: 'This published generation contains no units.' %>
-    <% end %>
-    <% @units_index.groups.each do |type, units| %>
-      <% total = @units_index.type_counts[type] %>
-      <section class="sec" aria-labelledby="type-<%= type %>">
-        <header><h2 class="t2" id="type-<%= type %>"><%= type.tr('_', ' ') %> <%= count_tag(total) %></h2></header>
-        <% caption = if !@units_index.type && units.size < total
-                       safe_join(["The first #{units.size} of #{total}, by name. ", link_to("All #{total} #{type.tr('_', ' ')} units", woods_map.units_path(type: type))])
-                     end %>
-        <%= render 'woods_map/components/table', label: "#{type.tr('_', ' ')} units", min_width: '640px', columns: [{ label: 'unit', width: '300px', cell_class: 'id' }, { label: 'indexed file' }], rows: units.map { |unit| { cells: [unit_link(unit['identifier'], type, listed: true), unit['file_path'].presence || tag.span('No indexed file', class: 'dim')] } }, caption: caption %>
-        <% if @units_index.list %><%= render 'woods_map/components/pager', list: @units_index.list, noun: "#{type.tr('_', ' ')} units" %><% end %>
+    <% else %>
+      <section class="units-list" aria-label="Indexed units">
+        <table class="tbl units-table" aria-label="Indexed units">
+          <thead><tr><th scope="col">unit</th><th scope="col">indexed file</th></tr></thead>
+          <% @units_index.groups.each do |type, units| %>
+            <% count = @units_index.type_counts[type] %>
+            <tbody id="type-<%= type %>" aria-labelledby="type-<%= type %>-head">
+              <tr class="grp-head">
+                <th scope="rowgroup" colspan="2" id="type-<%= type %>-head"><span class="grp-name"><%= type_label(type, count: count).upcase_first %></span> <span class="cnt"><%= count %></span><% if !@units_index.type && units.size < count %> <span class="cap">The first <%= units.size %> of <%= count %>, by name. <%= link_to("All #{count} #{type.tr('_', ' ')} units", woods_map.units_path(type: type)) %></span><% end %></th>
+              </tr>
+              <% units.each do |unit| %>
+                <tr><td class="id" data-h="unit"><%= unit_link(unit['identifier'], type, listed: true) %></td><td class="path" data-h="indexed file"><%= unit['file_path'].presence || tag.span('No indexed file', class: 'dim') %></td></tr>
+              <% end %>
+            </tbody>
+          <% end %>
+        </table>
+        <% if @units_index.list %><%= render 'woods_map/components/pager', list: @units_index.list, noun: "#{@units_index.type.to_s.tr('_', ' ')} units" %><% end %>
       </section>
     <% end %>
   </div>

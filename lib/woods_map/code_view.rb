@@ -21,9 +21,11 @@ module WoodsMap
     # @param marginalia [WoodsMap::Marginalia]
     # @param unit_path [#call] identifier, type => URL
     # @param callers [Hash{String, nil => Array<Callers::Call>}] calls into this unit by method (B-13)
-    def initialize(unit, lens:, references:, marginalia:, unit_path:, callers: {}) # rubocop:disable Metrics/ParameterLists
+    # @param repository [WoodsMap::Repository, nil] pinned generation for linking fold headers
+    def initialize(unit, lens:, references:, marginalia:, unit_path:, callers: {}, repository: nil) # rubocop:disable Metrics/ParameterLists
       @unit = unit
       @callers = callers
+      @repository = repository
       @definitions = definition_lines
       @lens = LENSES.include?(lens.to_s) ? lens.to_s : 'effective'
       @composite = CompositeSource.new(unit)
@@ -87,7 +89,7 @@ module WoodsMap
       rows << Row.new(kind: :fold, html: header_summary(header), fold: :header) if header.any?
       rows.concat(written_rows)
       @composite.concerns.each do |name, lines|
-        rows << Row.new(kind: :fold, html: "included from #{ERB::Util.html_escape(name)}, #{lines.size} lines",
+        rows << Row.new(kind: :fold, html: "included from #{fold_unit_link(name, 'concern')}, #{lines.size} lines",
                         fold: :concern, concern: name)
         rows.concat(concern_rows(name, lines))
       end
@@ -95,16 +97,18 @@ module WoodsMap
     end
 
     def concern_rows(name, lines)
-      highlight(lines).zip(lines).map do |html, line|
+      links = ConcernReferences.for_lines(@repository, name, lines)
+      highlight(lines, links).zip(lines).map do |html, line|
         Row.new(kind: :line, label: line.label, html: html, composite: line.number,
                 note: @marginalia.for_line(line.text), concern: name)
       end
     end
 
-    # file line => method name, for the unit's own definitions (W-2)
+    # file line => method name, for the unit's own definite definitions (W-2)
     def definition_lines
       Array(@unit.dig('metadata', 'methods')).each_with_object({}) do |entry, lines|
-        next unless entry.is_a?(Hash) && entry['owner'] == @unit['identifier'] && entry['line'].is_a?(Integer)
+        next unless entry.is_a?(Hash) && !entry['candidate'] &&
+                    entry['owner'] == @unit['identifier'] && entry['line'].is_a?(Integer)
 
         line = References.file_line(@unit, entry['line'])
         lines[line] ||= entry['name'] if line
@@ -116,10 +120,18 @@ module WoodsMap
       calls = @callers[@definitions[file_line]] if @definitions.key?(file_line)
       return unless calls&.any?
 
-      names = calls.map(&:caller).uniq
-      shown = names.first(2).join(', ')
-      more = names.size > 2 ? " +#{names.size - 2}" : ''
-      Marginalia::Note.new(text: "called from #{calls.size}: #{shown}#{more}", layer: 'reference spans')
+      first_calls = calls.uniq(&:caller)
+      shown = first_calls.first(2)
+      links = shown.filter_map do |call|
+        next unless @unit_path
+
+        href = @unit_path.call(call.caller, call.caller_type)
+        href = "#{href}#L#{call.line}" if call.line
+        [call.caller, href]
+      end
+      more = first_calls.size > 2 ? " +#{first_calls.size - 2}" : ''
+      Marginalia::Note.new(text: "called from #{calls.size}: #{shown.map(&:caller).join(', ')}#{more}",
+                           layer: 'reference spans', links: links)
     end
 
     def header_summary(header)
@@ -128,7 +140,18 @@ module WoodsMap
       shown = columns.first(6)
       rest = columns.size - shown.size
       more = rest.positive? ? ", #{rest} more" : ''
-      ERB::Util.html_escape("# schema: #{table}, #{shown.join(', ')}#{more}")
+      summary = ERB::Util.html_escape("# schema: #{table}, #{shown.join(', ')}#{more}")
+      table_link = table.empty? ? nil : fold_unit_link("table:#{table}", 'database_table', label: 'open table')
+      table_link&.include?('<a ') ? "#{summary} · #{table_link}" : summary
+    end
+
+    def fold_unit_link(identifier, type, label: identifier)
+      escaped = ERB::Util.html_escape(label)
+      return escaped unless @repository && @unit_path
+      return escaped unless @repository.graph_node(identifier, type: type) || @repository.unit(identifier, type: type)
+
+      href = ERB::Util.html_escape(@unit_path.call(identifier, type))
+      "<a href=\"#{href}\">#{escaped}</a>"
     end
 
     def highlight(lines, links = {})

@@ -17,10 +17,30 @@ module WoodsMap
     attr_accessor :token
 
     # @return [Proc, nil] host gate called with the Rack request; a falsy
-    #   result refuses the request with 403 before any token check.
+    #   result refuses the request with 403 before any credential check. When
+    #   no token or basic_auth is configured (and require_token is false), a
+    #   truthy result admits non-loopback requests without a second static token.
     attr_accessor :authorize
 
-    # @return [Boolean] refuse unauthenticated loopback requests too. Off by
+    # @return [String, Hash, Array<String>, nil] HTTP Basic credentials
+    #   (`"user:password"`, `{ username:, password: }`, or `["user", "pass"]`).
+    #   Defaults to `WOODS_MAP_BASIC_AUTH`. Useful when a browser password
+    #   manager or `curl -u` is simpler than token exchange.
+    attr_accessor :basic_auth
+
+    # @return [Array<String>] trusted IP/CIDR ranges (e.g. `["100.64.0.0/10"]`
+    #   for Tailscale or Docker bridges) allowed without a token when paired
+    #   with a trusted Host (`allowed_origins`). Defaults to comma-separated
+    #   `WOODS_MAP_ALLOWED_CIDRS`.
+    attr_accessor :allowed_cidrs
+
+    # @return [Numeric, ActiveSupport::Duration, nil] signed session cookie
+    #   lifetime in seconds for token sign-in (default 14 days). Set to `nil`
+    #   for a browser-session cookie.
+    attr_accessor :session_ttl
+
+    # @return [Boolean] refuse unauthenticated loopback requests too, and
+    #   require a token even when {#authorize} or {#basic_auth} is set. Off by
     #   default so a development mount needs no token.
     attr_accessor :require_token
 
@@ -134,12 +154,17 @@ module WoodsMap
       @public_url = PublicUrl.normalize(value)
     end
 
+    # Default signed cookie lifetime for browser token sessions (14 days).
+    DEFAULT_SESSION_TTL = 14 * 24 * 60 * 60
+
     def initialize
       @index_dir = default_index_dir
       @rate_limiter_mutex = Mutex.new
       @token = ENV.fetch('WOODS_MAP_TOKEN', nil)
+      @basic_auth = ENV.fetch('WOODS_MAP_BASIC_AUTH', nil)
       @authorize = nil
       @require_token = false
+      @session_ttl = DEFAULT_SESSION_TTL
       @guide_enabled = false
       initialize_guide
       @cookie_name = 'woods_map_session'
@@ -149,7 +174,8 @@ module WoodsMap
       @rate_limit = 120
       @rate_limit_period = 60
       @rate_limit_key = ->(request) { request.remote_ip }
-      @allowed_origins = []
+      @allowed_origins = parse_env_list('WOODS_MAP_ALLOWED_ORIGINS')
+      @allowed_cidrs = parse_env_list('WOODS_MAP_ALLOWED_CIDRS')
       self.public_url = ENV.fetch('WOODS_MAP_PUBLIC_URL', nil)
     end
 
@@ -176,6 +202,22 @@ module WoodsMap
       !token.nil? && !token.to_s.strip.empty?
     end
 
+    # @return [Array(String, String), nil] normalized [username, password] pair
+    def basic_auth_credentials
+      pair = raw_basic_auth_pair
+      return nil unless pair.is_a?(Array) && pair.size == 2
+
+      user, pass = pair.map { |v| v.to_s.strip }
+      return nil if user.empty? || pass.empty?
+
+      [user, pass]
+    end
+
+    # @return [Boolean] whether HTTP Basic credentials are configured
+    def basic_auth?
+      !basic_auth_credentials.nil?
+    end
+
     # @return [Pathname] where guide conversations are kept
     def guide_chats_path
       guide_chats_dir ? Pathname.new(guide_chats_dir.to_s) : index_path.join('explorer', 'chats')
@@ -187,7 +229,7 @@ module WoodsMap
     end
 
     # The one-line warning the engine logs after the host has initialized, or
-    # nil when the mount is gated by a token.
+    # nil when the mount has a remote access policy configured.
     #
     # @return [String, nil]
     def boot_warning
@@ -196,13 +238,27 @@ module WoodsMap
       if require_token
         'Woods Map refuses every request: config.require_token is set and no token is configured ' \
           '(config.token or WOODS_MAP_TOKEN).'
+      elsif basic_auth? || authorize || Array(allowed_cidrs).any?
+        nil
       else
-        'Woods Map serves loopback requests only: no token is configured (config.token or ' \
-          'WOODS_MAP_TOKEN). Set one, or config.authorize, before exposing the mount beyond this machine.'
+        'Woods Map serves loopback requests only: no remote auth is configured (WOODS_MAP_TOKEN, ' \
+          'WOODS_MAP_BASIC_AUTH, WOODS_MAP_ALLOWED_CIDRS, or config.authorize).'
       end
     end
 
     private
+
+    def raw_basic_auth_pair
+      case basic_auth
+      when String then basic_auth.split(':', 2)
+      when Hash then basic_auth.transform_keys(&:to_s).values_at('username', 'password')
+      when Array then basic_auth.first(2)
+      end
+    end
+
+    def parse_env_list(var)
+      ENV.fetch(var, '').split(/[,\s]+/).reject(&:empty?)
+    end
 
     def initialize_guide
       @guide_chat_options = {}

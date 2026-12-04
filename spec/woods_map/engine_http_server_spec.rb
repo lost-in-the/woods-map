@@ -90,9 +90,19 @@ RSpec.describe WoodsMap::Engine, :http_server do
                                                              form: { token: 'puma-token' })
       expect(response.code).to eq('302')
       cookie = response['Set-Cookie'].to_s
-      expect(cookie).to include('woods_map_session=').and match(/httponly/i).and match(/samesite=strict/i)
+      expect(cookie).to include('woods_map_session=').and match(/httponly/i).and match(/samesite=lax/i)
       page = request(:get, remote_ip, '/woods', headers: { 'Cookie' => cookie.split(';').first })
       expect(page.code).to eq('200')
+    end
+
+    it 'keeps the session cookie on an inbound cross-site GET navigation' do
+      response = request(:post, remote_ip, '/woods/session', headers: { 'Origin' => origin },
+                                                             form: { token: 'puma-token' })
+      cookie = response['Set-Cookie'].to_s.split(';').first
+      inbound = request(:get, remote_ip, '/woods',
+                        headers: { 'Cookie' => cookie, 'Sec-Fetch-Site' => 'cross-site',
+                                   'Sec-Fetch-Mode' => 'navigate' })
+      expect(inbound.code).to eq('200')
     end
 
     {

@@ -165,10 +165,8 @@ module WoodsMap
       list = []
       list << table_limit unless table?
       if table?
-        list << 'line counts and hunks are not in this commit table (woods#804)' unless @table.try(:line_stats?)
-        if ledger.generations.size >= 2 && !facets.available?
-          list << 'facets moved need Woods::Impact::UnitDiff (woods#802)'
-        end
+        list << 'line counts and hunks are not in this commit table' unless @table.try(:line_stats?)
+        list << 'facets moved need Woods::Impact::UnitDiff' if ledger.generations.size >= 2 && !facets.available?
         list << 'heat is per file, not per line'
         list << "the table keeps the latest #{@table.max_commits} commits" if @table.truncated?
       end

@@ -1,0 +1,21 @@
+<%# The activity rail (C5-Chrome, from 640 up): the mark home, three groups
+    of destinations as plain links with an icon and a full label, and the
+    utilities at the foot. Locals: items (from shell_nav). %>
+<nav class="activity-rail" aria-label="Primary">
+  <a class="rail-mark" href="<%= woods_map.root_path %>" aria-label="Woods Map Home"><%= woods_map_pigeon_mark %></a>
+  <% shell_nav_groups(items).each do |group, links| %>
+    <ul class="rail-group" aria-label="<%= group %>">
+      <% links.each do |label, href, current| %>
+        <li><%= link_to href, class: 'rail-link', 'aria-current': (current ? 'page' : nil) do %><%= woods_map_shell_icon(label) %><span><%= label %></span><% end %></li>
+      <% end %>
+    </ul>
+  <% end %>
+  <div class="rail-foot">
+    <% if guide_visible? %>
+      <% if guide_status == :ready %><button class="tool rail-tool guide-toggle" type="button" aria-controls="wm-guide" aria-expanded="false" aria-keyshortcuts="g" data-guide-target="toggle" data-action="guide#toggle" data-needs-js><%= woods_map_shell_icon(:guide) %><span>Guide</span></button>
+      <% else %><button class="tool rail-tool guide-toggle" type="button" disabled aria-describedby="wm-guide-why" title="<%= WoodsMap::Guide.notice(woods_map_config) %>"><%= woods_map_shell_icon(:guide) %><span>Guide</span></button><span class="sr-only" id="wm-guide-why"><%= WoodsMap::Guide.notice(woods_map_config) %></span><% end %>
+    <% end %>
+    <button class="tool rail-tool" type="button" aria-label="Keyboard shortcuts" aria-controls="wm-keyboard-help" aria-haspopup="dialog" aria-keyshortcuts="?" data-action="help#open" data-needs-js><%= woods_map_shell_icon(:help) %><span aria-hidden="true">Keys</span></button>
+    <button class="tool rail-tool display-toggle" type="button" aria-label="Accessibility and display" aria-controls="wm-display" aria-haspopup="dialog" aria-keyshortcuts="," data-action="display#open" data-needs-js><span class="aa" aria-hidden="true">Aa</span><span aria-hidden="true">Display</span></button>
+  </div>
+</nav>

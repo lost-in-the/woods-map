@@ -47,7 +47,8 @@ RSpec.describe 'Keyboard help focus and shortcuts', type: :request do
       get "#{mount}/units/model/User", params: { lens: 'written' }
       follow_redirect! if response.redirect?
       document = html_response_document
-      { mount: mount, html: document.at_css('.bar').to_html + document.at_css('#wm-keyboard-help').to_html }
+      shell = %w[.activity-rail .bar .bottom-nav].map { |css| document.at_css(css).to_html }.join
+      { mount: mount, html: shell + document.at_css('#wm-keyboard-help').to_html }
     end
   end
 end

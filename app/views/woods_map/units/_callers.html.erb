@@ -6,9 +6,15 @@
 <section class="sec" aria-labelledby="callers-h">
   <header><h2 class="t2" id="callers-h">Callers <%= count_tag(calls.empty? ? 'none published' : "#{calls.size} #{'reference'.pluralize(calls.size)} from #{calls.map(&:caller).uniq.size} #{'unit'.pluralize(calls.map(&:caller).uniq.size)}") %><%= info_tip('Published reference spans that name this unit, with the method each one names when the source names one. A reference with no method is a reference to the class itself, which may be a mixin reference. Newer indexes can tag include, prepend and extend references; this panel groups them as class references. Dynamic dispatch, receiverless calls and ambiguous names publish no caller here, so an empty list does not prove the code is unused.') %></h2></header>
   <% if calls.empty? %>
-    <p class="cap">No published reference names <%= page.identifier %> in this generation.</p>
+    <% dispatch = page.unit.dig('metadata', 'dynamic_dispatch') %>
+    <% dispatch_roles = dispatch.is_a?(Hash) ? Array(dispatch['roles']).map(&:to_s) : [] %>
+    <% if dispatch_roles.any? { |role| role.include?('handler') } %>
+      <p class="cap">No static reference names <%= page.identifier %> here. Woods marked it as a dynamically dispatched handler (<%= dispatch_roles.join(', ').tr('_', ' ') %>). String, webhook, and event lookups do not appear in static caller scans.</p>
+    <% else %>
+      <p class="cap">No static reference names <%= page.identifier %> here. Dynamic dispatch (<code>const_get</code>, <code>safe_constantize</code>, <code>send</code>), callbacks, and indirect worker calls are omitted from static scans.</p>
+    <% end %>
   <% else %>
     <%= render 'woods_map/components/table', label: "Callers of #{page.identifier}", min_width: '640px', columns: [{ label: 'method', width: '200px', cell_class: 'nw id' }, { label: 'caller' }, { label: 'line', width: '80px' }, { label: 'evidence', width: '170px' }],
-          rows: callers.sort_by { |method, _| method.to_s }.flat_map { |method, list| list.map { |call| { cells: [method ? ".#{method}" : tag.span('class reference', class: 'dim'), link_to(call.caller, woods_map.unit_path(type: call.caller_type, identifier: call.caller, anchor: (call.line ? "L#{call.line}" : nil))), call.line || empty_value(applicable: false), layer_chip(call.confidence == 'static' ? 'static span' : 'verified span')] } } } %>
+          rows: callers.sort_by { |method, _| method.to_s }.flat_map { |method, list| list.map { |call| { cells: [method ? ".#{method}" : tag.span('class reference', class: 'dim'), link_to(call.caller, woods_map.unit_path(type: call.caller_type, identifier: call.caller, anchor: (call.line ? "L#{call.line}" : nil)), class: 'caller-link'), call.line || empty_value(applicable: false), layer_chip(call.confidence == 'static' ? 'static span' : 'verified span')] } } } %>
   <% end %>
 </section>

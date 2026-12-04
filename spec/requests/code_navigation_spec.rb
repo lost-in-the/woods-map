@@ -63,6 +63,6 @@ RSpec.describe 'Code navigation from reference spans and method tables', type: :
 
   it 'says when no published reference names the unit' do
     expect(code('/woods/units/model/Author').at_css('#callers-h').parent.parent.text)
-      .to include('No published reference names Author in this generation.')
+      .to include('No static reference names Author here.')
   end
 end

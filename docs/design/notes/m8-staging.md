@@ -27,18 +27,19 @@ The limit runs after the gate, so a refused client is never counted. It also run
 - An HTML request gets the 403 panel's plain page: eyebrow `HTTP 429`, "Woods Map is pacing requests", the group, the budget, the wait and the configuration snippet. It carries a `Retry-After` header.
 - A JSON request gets `{error, retry_after, message}`. The palette shows the message in its status line.
 
-## Origin guard and loopback Host
+## Origin guard, remote auth and loopback Host
 
-- **Writes:** the session create and destroy routes, and any later POST, must come from the map's own origin or from `config.allowed_origins`.
+- **Writes:** the session create and destroy routes, and any later POST, must come from the map's own origin or from `config.allowed_origins` (`WOODS_MAP_ALLOWED_ORIGINS`).
   - The `Origin` header decides when it is present. `null` never matches.
   - Without `Origin`, the `Referer`'s origin decides.
   - Without either, `Sec-Fetch-Site` must be `same-origin` or `none`.
-  - A request with none of the three is a non-browser client. The token check still gates it.
-- **Token-less loopback mode:** the request must also name a loopback `Host` (`Woods::MCP::OriginPolicy`), or a host listed in `config.allowed_origins`. Otherwise it gets a 403 panel that names DNS rebinding. Token holders are unaffected, because a rebound page has neither the token nor the cookie.
+  - A request with none of the three is a non-browser client. The auth gate still checks it.
+- **Credential-less loopback and `allowed_cidrs` modes:** besides arriving from loopback or a CIDR in `config.allowed_cidrs` (`WOODS_MAP_ALLOWED_CIDRS`), the request must name a loopback `Host` (`Woods::MCP::OriginPolicy`) or a host listed in `config.allowed_origins` (`WOODS_MAP_ALLOWED_ORIGINS`). Otherwise it gets a 403 panel that names DNS rebinding. Credential holders (token, cookie, or HTTP Basic) are unaffected, because a rebound page carries no credentials.
+- **Remote auth options (D-4 amended):** beyond loopback, hosts can configure standalone `config.authorize` (admits non-loopback requests when `token`, `basic_auth`, and `require_token` are unset, or stacks when paired with credentials), HTTP Basic (`config.basic_auth` / `WOODS_MAP_BASIC_AUTH`, constant-time compared, `401` + `WWW-Authenticate: Basic`), private-network CIDRs (`config.allowed_cidrs` + `config.allowed_origins`), or a bearer token (`config.token` / `WOODS_MAP_TOKEN`). Token sign-in sets a signed `HttpOnly`, `SameSite=Lax` cookie (`Secure` on HTTPS) lasting `config.session_ttl` (14 days by default; `nil` for a browser-session cookie) and redirects back to the original `return_to` path. `config.require_token = true` requires a token everywhere (loopback, CIDRs, Basic, and `authorize` included).
 
 ## Copy
 
-The non-loopback 403 panel's last sentence on B8-States read "Or let the host gate it with `config.authorize`". The hook runs before the token check and can refuse, but it does not admit a non-loopback request without the token (D-4, the exit criterion of M8). The panel now says the hook puts the host's sign-in in front of the token and does not replace it.
+The non-loopback 403 panel (`app/views/woods_map/refusals/show.html.erb`) explains that the host is not loopback and no remote access method is configured, then lists the three ways to configure remote access (`config.authorize`, `WOODS_MAP_BASIC_AUTH` / `WOODS_MAP_TOKEN`, or `WOODS_MAP_ALLOWED_CIDRS` + `WOODS_MAP_ALLOWED_ORIGINS`). The `:rebinding` panel explains that a trusted address used an untrusted Host name and points to `localhost`/`127.0.0.1`, `config.allowed_origins` / `WOODS_MAP_ALLOWED_ORIGINS`, or credentialed access.
 
 ## Validation
 

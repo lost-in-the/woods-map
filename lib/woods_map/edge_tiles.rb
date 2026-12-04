@@ -14,9 +14,11 @@ module WoodsMap
 
     # @param dependents [Array<Hash>] reverse edges (source, source_type, via)
     # @param dependencies [Array<Hash>] forward edges (target, type, via)
-    def initialize(dependents:, dependencies:)
+    # @param owner_type [String, nil] unit type of the owning unit
+    def initialize(dependents:, dependencies:, owner_type: nil)
       @dependents = dependents
       @dependencies = dependencies
+      @owner_type = owner_type.to_s
     end
 
     # @return [Hash, nil] eyebrow and rows, nil without dependents
@@ -40,10 +42,8 @@ module WoodsMap
       return nil if groups.empty?
 
       links = groups.transform_values { |list| list.map { |d| [d['target'], d['type']] }.uniq }
-      rows = in_reading_order(capped(ranked(links, DEPENDENCY_RANK), DEPENDS_ON_ROWS)).map do |label, list|
-        [label, { links: list }]
-      end
-      { eyebrow: "Depends on #{@dependencies.pluck('target').uniq.size}", rows: rows }
+      kept = in_reading_order(capped(ranked(links, DEPENDENCY_RANK), DEPENDS_ON_ROWS))
+      { eyebrow: depends_on_label(kept), rows: kept.map { |label, list| [label, { links: list }] } }
     end
 
     DEPENDENCY_RANK = UnitPage::DEPENDENCY_GROUPS.values.uniq.freeze
@@ -55,8 +55,14 @@ module WoodsMap
     # @return [Array<Array(String, Array<Array(String, String)>)>] row label and its links, documentation last
     def used_by_groups(groups)
       limit = groups.key?('doc') ? USED_BY_ROWS - 1 : USED_BY_ROWS
-      code = ranked(groups.except('doc'), Landscape::TYPE_ORDER)
-      rows = capped(code.map { |type, list| [type.pluralize.tr('_', ' '), list] }, limit)
+      rows = []
+      remaining = groups.except('doc')
+      if @owner_type == 'controller' && remaining.key?('controller')
+        rows << ['related controllers', remaining.delete('controller')]
+        limit = [limit - 1, 1].max
+      end
+      code = ranked(remaining, Landscape::TYPE_ORDER)
+      rows.concat(capped(code.map { |type, list| [type.pluralize.tr('_', ' '), list] }, limit))
       rows << ['documentation', groups['doc']] if groups.key?('doc')
       rows
     end
@@ -94,6 +100,12 @@ module WoodsMap
       count = groups.except('doc').values.flatten.pluck('source').uniq.size
       docs = groups.fetch('doc', []).pluck('source').uniq.size
       ["Used by #{count}", ("#{docs} documentation" if docs.positive?)].compact.join(', ')
+    end
+
+    def depends_on_label(kept)
+      distinct = @dependencies.pluck('target').uniq.size
+      repeated = kept.sum { |_, list| list.size } > distinct
+      repeated ? "Depends on #{distinct}, some in more than one row" : "Depends on #{distinct}"
     end
   end
 end

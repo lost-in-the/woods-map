@@ -15,11 +15,24 @@ module WoodsMap
     def initialize(repository, pins)
       @cards = pins.first(TrailBoard::MAX_PINS).map do |pin|
         unit = repository.unit(pin.identifier, type: pin.type)
-        source = unit && unit['source_code'].to_s
+        source = file_source(unit)
         excerpt = source && source.each_line.first(MAX_LINES).join[0, MAX_CHARACTERS]
-        { pin: pin, present: !unit.nil?, excerpt: excerpt,
+        { pin: pin, unit: unit, present: !unit.nil?, excerpt: excerpt,
           truncated: source && excerpt.length < source.length }
       end
+    end
+
+    private
+
+    def file_source(unit)
+      return nil unless unit
+
+      raw = unit['source_code'].to_s
+      file_lines = CompositeSource.new(unit).file_lines
+      return raw if file_lines.empty?
+
+      text = file_lines.map(&:text).join("\n")
+      raw.end_with?("\n") ? "#{text}\n" : text
     end
   end
 end

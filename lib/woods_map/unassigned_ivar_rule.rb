@@ -6,7 +6,7 @@ module WoodsMap
   # Advisory comparison of template ivar mentions with recorded action/filter
   # assignments. Missing action bodies and template facts remain explicit limits.
   class UnassignedIvarRule
-    NAME = 'template reads unassigned ivar'
+    NAME = 'template reads an unassigned @variable'
     OWNER_TYPES = %w[controller mailer].freeze
 
     # What the impact page reads from a rule run: its findings, unknowns and result.
@@ -43,7 +43,7 @@ module WoodsMap
     # @return [Integer, String] finding count, or an explicit incomplete-coverage result
     def result
       return findings.size if runnable?
-      return 'needs W-7' if passages.empty?
+      return 'needs per-action facts' if passages.empty?
 
       "#{findings.size} #{'finding'.pluralize(findings.size)}; incomplete: #{incomplete_parts.join(', ')}"
     end
@@ -142,7 +142,7 @@ module WoodsMap
         evidence: "#{flag.template} mentions #{flag.ivar}; #{passage.identifier}##{passage.action} and its analyzed " \
                   'filter bodies have no recorded assignment. Helpers, conditions and template-local assignments ' \
                   'are not resolved.',
-        layer: 'template ivars + per-action facts', rule: NAME
+        layer: 'template @variables + per-action facts', rule: NAME
       )
     end
   end

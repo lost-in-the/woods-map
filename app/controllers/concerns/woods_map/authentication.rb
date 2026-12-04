@@ -2,42 +2,24 @@
 
 require 'rack/utils'
 require 'digest'
-require 'ipaddr'
-require 'uri'
-require 'woods/mcp/origin_policy'
 
 module WoodsMap
-  # The token gate (D-4): a bearer header, the signed cookie the token was
-  # exchanged for, or a loopback request while no token is configured. The
-  # cookie holds a digest of the token, never the token itself.
-  #
-  # Two origin checks sit beside it (M8). The token-less loopback mode also
-  # requires a loopback Host header, which is what stops a DNS-rebinding page
-  # from reading the map through the developer's browser; Host names come
-  # from `Woods::MCP::OriginPolicy`, the policy `woods-mcp-http` enforces.
-  # State-changing requests must come from the map's own origin, judged by
-  # Origin, then Referer, then Sec-Fetch-Site.
+  # The access gate (D-4): bearer token / signed cookie, HTTP Basic auth,
+  # host `config.authorize`, or a trusted local/CIDR request when no credentials
+  # are configured. The session cookie holds a SHA-256 digest of the token,
+  # never the token itself.
   module Authentication
     extend ActiveSupport::Concern
+    include OriginProtection
 
     # Shown when a presented token does not match the configured one.
     REJECTED = 'That token was not accepted.'
 
-    included do
-      helper_method :loopback_request?
-    end
-
     private
 
-    # @return [Boolean] whether the request arrived from a loopback address
-    def loopback_request?
-      IPAddr.new(request.remote_ip.to_s).loopback?
-    rescue IPAddr::InvalidAddressError
-      false
-    end
-
     def authenticated?
-      authenticated_by_token? || authenticated_by_cookie? || loopback_without_token?
+      authenticated_by_token? || authenticated_by_cookie? || authenticated_by_basic_auth? ||
+        authorized_by_host? || trusted_network_without_credentials?
     end
 
     def authenticated_by_token?
@@ -52,75 +34,57 @@ module WoodsMap
       !stored.empty? && Rack::Utils.secure_compare(token_digest, stored)
     end
 
-    def loopback_without_token?
-      return false if woods_map_config.token? || woods_map_config.require_token
+    def authenticated_by_basic_auth?
+      return false if woods_map_config.require_token
 
-      loopback_request? && loopback_host?
+      expected = woods_map_config.basic_auth_credentials
+      return false unless expected && request.authorization.to_s.match?(/\ABasic\s+/i)
+
+      user, pass = ActionController::HttpAuthentication::Basic.user_name_and_password(request)
+      secure_equal?(user, expected[0]) && secure_equal?(pass, expected[1])
     end
 
-    # The raw Host header, never X-Forwarded-Host (a page can set that on a
-    # same-origin fetch once it has rebound a name to 127.0.0.1).
-    #
-    # @return [Boolean] whether the request named a loopback or allowed host
-    def loopback_host?
-      origin_policy.host_allowed?(request.get_header('HTTP_HOST'))
+    def authorized_by_host?
+      woods_map_config.authorize.present? && !credentials_required?
     end
 
-    # @return [Woods::MCP::OriginPolicy] loopback names plus the configured origins
-    def origin_policy
-      Woods::MCP::OriginPolicy.new(allowed_origins: Array(woods_map_config.allowed_origins))
+    def trusted_network_without_credentials?
+      return false if credentials_required?
+
+      (loopback_request? || allowed_cidr_request?) && loopback_host?
     end
 
-    # Whether a state-changing request came from the map's own origin. A
-    # present Origin decides (`null` never matches); without one the Referer's
-    # origin decides; without either, a browser's Sec-Fetch-Site must say
-    # same-origin. A request with none of the three is a non-browser client,
-    # which the token check still gates.
-    #
-    # @return [Boolean]
-    def same_origin_write?
-      origin = request.get_header('HTTP_ORIGIN')
-      return trusted_origin?(origin) unless origin.nil?
-
-      referer = request.get_header('HTTP_REFERER').to_s
-      return trusted_origin?(origin_of(referer)) unless referer.empty?
-
-      site = request.get_header('HTTP_SEC_FETCH_SITE')
-      site.nil? || %w[same-origin none].include?(site)
+    def credentials_required?
+      woods_map_config.token? || woods_map_config.basic_auth? || woods_map_config.require_token
     end
 
-    # @param origin [String, nil] a serialized origin
-    # @return [Boolean] the request's own origin or a configured one
-    def trusted_origin?(origin)
-      return false if origin.blank?
-
-      normalized = origin.downcase.chomp('/')
-      normalized == request.base_url.downcase ||
-        Array(woods_map_config.allowed_origins).any? { |allowed| allowed.to_s.downcase.chomp('/') == normalized }
-    end
-
-    # @param url [String]
-    # @return [String, nil] the URL's origin, without a default port
-    def origin_of(url)
-      uri = URI.parse(url)
-      return nil unless %w[http https].include?(uri.scheme) && uri.host
-
-      default = uri.scheme == 'https' ? 443 : 80
-      "#{uri.scheme}://#{uri.host}#{":#{uri.port}" unless uri.port == default}"
-    rescue URI::InvalidURIError
-      nil
+    def secure_equal?(actual, expected)
+      Rack::Utils.secure_compare(Digest::SHA256.hexdigest(actual.to_s), Digest::SHA256.hexdigest(expected.to_s))
     end
 
     # @param presented [String]
     # @return [Boolean]
     def token_matches?(presented)
-      woods_map_config.token? && Rack::Utils.secure_compare(woods_map_config.token, presented)
+      woods_map_config.token? && secure_equal?(woods_map_config.token, presented)
     end
 
     def store_session_cookie
-      cookies.signed[woods_map_config.cookie_name] = {
-        value: token_digest, httponly: true, same_site: :strict, secure: request.ssl?
-      }
+      cookie = { value: token_digest, httponly: true, same_site: :lax, secure: request.ssl? }
+      cookie[:expires] = Time.current + woods_map_config.session_ttl if woods_map_config.session_ttl
+      cookies.signed[woods_map_config.cookie_name] = cookie
+    end
+
+    def safe_return_to(path)
+      value = path.to_s
+      return nil unless value.start_with?('/') && !value.start_with?('//', '/\\') && !value.match?(/[\r\n]/)
+      return nil if value.split('?', 2).first == woods_map.new_session_path
+
+      value
+    end
+
+    def challenge_http_auth(scheme, message)
+      response.headers['WWW-Authenticate'] = %(#{scheme} realm="Woods Map")
+      mermaid_request? ? render_text(:unauthorized, message) : head(:unauthorized)
     end
 
     # @return [String] SHA-256 of the configured token; what the cookie holds

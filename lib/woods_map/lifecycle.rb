@@ -32,11 +32,11 @@ module WoodsMap
 
     # Chain order per event: the callback types that fire, in sequence.
     ORDER = {
-      'create' => %w[before_validation after_validation before_save before_create after_create after_save
-                     after_commit after_create_commit after_save_commit],
-      'update' => %w[before_validation after_validation before_save before_update after_update after_save
-                     after_commit after_update_commit after_save_commit],
-      'destroy' => %w[before_destroy after_destroy after_commit after_destroy_commit]
+      'create' => %w[before_validation after_validation before_save around_save before_create around_create
+                     after_create after_save after_commit after_create_commit after_save_commit after_rollback],
+      'update' => %w[before_validation after_validation before_save around_save before_update around_update
+                     after_update after_save after_commit after_update_commit after_save_commit after_rollback],
+      'destroy' => %w[before_destroy around_destroy after_destroy after_commit after_destroy_commit after_rollback]
     }.freeze
 
     # Callbacks never drawn as steps: Rails' internal methods and every proc.

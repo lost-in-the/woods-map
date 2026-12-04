@@ -3,7 +3,7 @@
 require_relative '../support/landscape_index'
 
 # A diagram as a GitHub pull-request comment (D-25 as amended, woods-map#76):
-# the panel's ⎘ copy for PR comment, the Share menu's rows and the `.md`
+# the panel's ⎘ Copy PR comment, the Share menu's rows and the `.md`
 # routes beside every `.mmd` route.
 RSpec.describe 'Diagrams as pull-request comments', type: :request do
   before { WoodsMap::Erd.reset! }
@@ -41,8 +41,8 @@ RSpec.describe 'Diagrams as pull-request comments', type: :request do
       .to eq(expected_comment(drawn, 'User lifecycle update sequence', "#{base}?event=update",
                               "#{base}.mmd?event=update"))
     expect([panel_comment.text, panel_comment['data-needs-js'], panel_comment['aria-label']])
-      .to eq(['⎘ copy for PR comment', 'true',
-              'copy for PR comment: User lifecycle update sequence as a GitHub pull-request comment, ' \
+      .to eq(['⎘ Copy PR comment', 'true',
+              'Copy PR comment: User lifecycle update sequence as a GitHub pull-request comment, ' \
               'with a link to this view'])
   end
 

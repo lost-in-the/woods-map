@@ -32,17 +32,11 @@ module WoodsMap
     def show
       remember_lens
       with_unit do
-        @lifecycle = lifecycle_for(@unit)
-        @callers = WoodsMap::Callers.for(@repository).by_method(@unit['identifier'], @unit['type'])
-        @code = code_view(@unit, lens, @lifecycle, callers: @callers)
-        @heat = @repository.git_commits && WoodsMap::PathHeat.new(@repository.git_commits)
-        @concern_paths = WoodsMap::UnitPaths.concern_files(@repository, @unit)
-        @outline = WoodsMap::Outline.new(@unit, lifecycle: @lifecycle, concern_methods: concern_methods(@unit),
-                                                callers: @callers,
-                                                links: { method: method_href(@unit),
-                                                         definition: definition_href(@unit),
-                                                         association: association_href })
-        @cards = WoodsMap::HoverCard.for(@repository, @code.linked_targets)
+        next redirect_to(schema_redirect_path) if @page.type == 'database_table'
+
+        load_code_tab
+        load_state_machine_view
+        @triggers = WoodsMap::DownstreamTriggers.for(@repository, @unit)
         render :show
       end
     end
@@ -131,6 +125,7 @@ module WoodsMap
         unless mermaid_request?
           @files_sheet = true
           @freshness = repository.freshness
+          @nav = primary_nav(:units)
         end
         yield
       end
@@ -194,6 +189,11 @@ module WoodsMap
 
       requested = params[:event] if WoodsMap::Lifecycle::EVENTS.include?(params[:event])
       requested || @passage.ladder_event || ladder.chains.keys.first || 'create'
+    end
+
+    def schema_redirect_path
+      since = { since: params[:since].presence }.compact
+      woods_map.unit_schema_path(type: @page.type, identifier: @page.identifier, **since)
     end
   end
 end

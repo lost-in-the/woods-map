@@ -25,7 +25,7 @@
     <div id="trail-graph-flowchart" data-graph-target="fallback">
       <%= render 'woods_map/components/diagram', title: 'Graph of pinned', facts: ["#{pinned.identities.size} units", "#{edges.size} edges"], name: 'trail pinned graph', mermaid_url: mermaid_url,
             mermaid: pinned.graph_mermaid, label: "The pinned units and #{edges.size} edges between them, each labelled with its mechanism; the list below has the same edges",
-            refusal: pinned.graph_refusal, legend: [[tag.span('→', class: 'ar'), 'edge, labelled with its mechanism']], provenance: ['typed edges', "gen #{gen}"] %>
+            refusal: pinned.graph_refusal, legend: [[legend_mark(:arrow), 'edge labelled with mechanism']], provenance: ['typed edges', "gen #{gen}"] %>
     </div>
     <div data-controller="rows" data-graph-target="list">
       <% if edges.any? %>

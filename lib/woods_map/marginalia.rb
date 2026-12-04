@@ -9,7 +9,7 @@ module WoodsMap
   class Marginalia
     # area names the metadata a note reads (a key of WoodsMap::Since::KEYS), so
     # ?since= can mark notes whose metadata moved.
-    Note = Struct.new(:text, :layer, :link, :area, keyword_init: true)
+    Note = Struct.new(:text, :layer, :link, :links, :area, keyword_init: true)
 
     ASSOCIATION = /\A\s*(belongs_to|has_many|has_one|has_and_belongs_to_many)\s+:(\w+)/
     CALLBACK = /\A\s*((?:before|after|around)_\w+)\s+:(\w+)/
@@ -20,11 +20,13 @@ module WoodsMap
     # @param unit [Hash]
     # @param lifecycle [WoodsMap::Lifecycle]
     # @param table [Hash, nil] the unit's database_table unit, when one exists
-    def initialize(unit, lifecycle:, table: nil)
+    # @param repository [WoodsMap::Repository, nil] pinned generation for resolving indexed concerns
+    def initialize(unit, lifecycle:, table: nil, repository: nil)
       @unit = unit
       @metadata = unit['metadata'] || {}
       @lifecycle = lifecycle
       @table = table
+      @repository = repository
       @validation_count = Array(@metadata['validations']).size
       @seen_validations = 0
     end
@@ -78,13 +80,14 @@ module WoodsMap
     end
 
     def callback_note(type, filter)
-      event = Lifecycle::EVENTS.find { |e| Lifecycle::ORDER[e].include?(type) && chain_position(e, filter) }
-      return Note.new(text: "#{type} #{filter}", layer: 'resolved chain', area: :callbacks) unless event
+      events = Lifecycle::EVENTS.select { |e| Lifecycle::ORDER[e].include?(type) && chain_position(e, filter) }
+      return Note.new(text: "#{type} #{filter}", layer: 'resolved chain', area: :callbacks) if events.empty?
 
-      position, step = chain_position(event, filter)
-      total = @lifecycle.steps(event).size
+      primary = events.first
+      position, step = chain_position(primary, filter)
+      total = @lifecycle.steps(primary).size
       effects = step.effects.any? ? ", #{step.effects.join(', ')}" : ''
-      Note.new(text: "chain #{position} of #{total} on #{event}#{effects}", layer: 'resolved chain',
+      Note.new(text: "chain #{position} of #{total} on #{events.join(' & ')}#{effects}", layer: 'resolved chain',
                link: step.side_effects&.dig('jobs_enqueued')&.first, area: :callbacks)
     end
 
@@ -100,31 +103,86 @@ module WoodsMap
     end
 
     def include_note(name)
-      inlined = inlined_concern?(name)
-      Note.new(text: inlined ? "concern #{name}, inlined below" : "concern #{name}, not in the index",
-               layer: inlined ? 'resolved ancestors' : nil, link: name.delete_prefix('::'), area: :concerns)
+      written = name.delete_prefix('::')
+      if (resolved = resolve_inlined_concern(name, written))
+        display = resolved == written ? name : resolved
+        return Note.new(text: "concern #{display}, inlined below", layer: 'resolved ancestors',
+                        link: resolved, area: :concerns)
+      end
+
+      if (resolved = resolve_indexed_concern(name, written))
+        display = resolved == written ? name : resolved
+        return Note.new(text: "concern #{display}", layer: 'resolved ancestors',
+                        link: resolved, area: :concerns)
+      end
+
+      Note.new(text: "concern #{name}, not in the index", layer: nil, link: written, area: :concerns)
     end
 
-    # Whether +name+, the constant as an `include` line writes it, is one of
-    # the unit's inlined concerns, which Woods records by full name.
+    # Match +name+, the constant as an `include` line writes it, against the
+    # unit's inlined concerns, which Woods records by full name.
     #
     # - A rooted name (`::Canopy::MoneyColumns`) is absolute: only that exact
     #   full name matches.
-    # - A relative name (`MoneyColumns` inside `module Canopy`) matches a full
-    #   entry it is the trailing part of.
-    #
-    # An index written before Woods recorded full names carries short entries;
-    # a namespaced include reads "not in the index" there until it is rebuilt.
+    # - A relative name (`MoneyColumns` inside `module Canopy`) checks enclosing
+    #   lexical namespaces first, then a trailing `::Name` match.
     #
     # @param name [String]
-    # @return [Boolean]
-    def inlined_concern?(name)
+    # @param written [String] +name+ without a leading `::`
+    # @return [String, nil] the resolved full name, or nil
+    def resolve_inlined_concern(name, written)
       entries = Array(@metadata['inlined_concerns'])
-      written = name.delete_prefix('::')
-      return true if entries.include?(written)
-      return false if name.start_with?('::')
+      return (entries.include?(written) ? written : nil) if name.start_with?('::')
 
-      entries.any? { |entry| entry.end_with?("::#{written}") }
+      lexical_match = lexical_candidates(written).find { |candidate| entries.include?(candidate) }
+      return lexical_match if lexical_match
+
+      suffix = entries.select { |entry| entry.end_with?("::#{written}") }
+      suffix.one? ? suffix.first : nil
+    end
+
+    # Resolve a non-inlined `include` target against lexical enclosing namespaces
+    # in the unit's recorded dependencies and the pinned generation's index.
+    #
+    # @param name [String]
+    # @param written [String] +name+ without a leading `::`
+    # @return [String, nil] the resolved indexed identifier, or nil
+    def resolve_indexed_concern(name, written)
+      candidates = name.start_with?('::') ? [written] : lexical_candidates(written)
+      from_dependency(candidates, name, written) || from_repository(candidates)
+    end
+
+    def lexical_candidates(written)
+      parts = @unit['identifier'].to_s.split('::')
+      parts.pop
+      candidates = []
+      while parts.any?
+        candidates << "#{parts.join('::')}::#{written}"
+        parts.pop
+      end
+      candidates << written
+    end
+
+    def from_dependency(candidates, name, written)
+      deps = Array(@unit['dependencies']).select do |dep|
+        dep.is_a?(Hash) && %w[include extend prepend].include?(dep['via'].to_s)
+      end
+      targets = deps.filter_map { |d| d['target'].to_s.presence }.uniq
+      match = candidates.find { |candidate| targets.include?(candidate) }
+      return match if match
+      return nil if name.start_with?('::')
+
+      suffix = targets.select { |target| target.end_with?("::#{written}") }
+      suffix.one? ? suffix.first : nil
+    end
+
+    def from_repository(candidates)
+      return nil unless @repository
+
+      candidates.find do |candidate|
+        (@repository.respond_to?(:identifier_types) && Array(@repository.identifier_types(candidate)).any?) ||
+          (@repository.respond_to?(:graph_node) && @repository.graph_node(candidate))
+      end
     end
   end
 end

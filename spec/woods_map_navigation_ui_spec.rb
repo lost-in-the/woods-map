@@ -4,11 +4,13 @@ require_relative 'support/browser_page'
 
 # Navigation and keyboard details in Chromium, on pages the engine renders
 # from the fixture index, with the shipped CSS and controllers: the files
-# sheet (fetched on first open, folds, filter status, scroll), the bar below
-# 960 and 640, the status bar, the trail, the peek, j / k, expand all,
+# sheet (fetched on first open, folds, filter status, scroll), the activity
+# rail at 900 and the phone bar and bottom nav at 390, the status bar, the trail, the peek, j / k, expand all,
 # Shift+Slash, the passage's filter matrix and the timeline at 390.
 RSpec.describe 'Navigation in Chromium', type: :request do
   include WoodsMap::BrowserPage
+
+  let(:destinations) { %w[Home Units Landscape Graph Schema Impact History Trail] }
 
   before do
     skip 'Set WOODS_MAP_BROWSER to run the Chromium DOM/CSS regression' unless ENV['WOODS_MAP_BROWSER']
@@ -47,21 +49,30 @@ RSpec.describe 'Navigation in Chromium', type: :request do
     end
   end
 
+  it 'keeps the page sidebar on the page when opening Files at desktop width' do
+    html = page_html('/woods/units')
+    result = run_page(html, runner: desktop_files_only_runner, width: 1280,
+                            fetches: { '/woods/tree' => tree_fragment })
+    expect(result).to eq('sheetRails' => 0, 'pageRails' => 1, 'asideHidden' => true)
+  end
+
   it 'keeps search, the primary nav, the status bar and the sheet header usable at 390' do
     html = page_html('/woods/units/model/User')
     runner = phone_runner
     result = run_page(html, runner: runner, width: 390, height: 740, fetches: { '/woods/tree' => tree_fragment })
     expect(result['search']).to include('tap' => true, 'slash' => true)
-    expect(result.dig('search', 'width')).to be > 100
-    expect(result).to include('clipped' => 0, 'toggle' => [32, 32], 'nav' => 7, 'closeInView' => true,
-                              'filterInView' => true, 'focus' => true)
+    expect(result.dig('search', 'width')).to be > 300
+    expect(result).to include('clipped' => 0, 'toggle' => [44, 44], 'aa' => [44, 44], 'closeInView' => true,
+                              'filterInView' => true, 'focus' => true, 'sheetNav' => 0)
+    expect(result['nav']).to match_array(%w[Home Units Landscape Graph Schema Impact History Trail])
   end
 
-  it 'puts the primary nav in the sheet below 960, where the bar hides it' do
+  it 'keeps every destination in the activity rail at 900, and only files and sections in the sheet' do
     html = page_html('/woods/units/model/User')
     runner = tablet_runner
     result = run_page(html, runner: runner, width: 900, fetches: { '/woods/tree' => tree_fragment })
-    expect(result).to eq('bar' => 0, 'sheet' => %w[Units Landscape Graph ERD Impact History Trail])
+    expect(result).to eq('rail' => %w[Home Units Landscape Graph Schema Impact History Trail], 'current' => ['Units'],
+                         'bottom' => 0, 'sheet' => 0)
   end
 
   it 'keeps one trail entry per title, never an empty one, and opens help on Shift+Slash' do
@@ -118,6 +129,18 @@ RSpec.describe 'Navigation in Chromium', type: :request do
     JS
   end
 
+  def desktop_files_only_runner
+    <<~JS
+      document.querySelector(".bar .menu-toggle").click()
+      await settle(100)
+      report({
+        sheetRails: document.querySelectorAll(".sheet nav.rail").length,
+        pageRails: document.querySelectorAll(".body > nav.rail").length,
+        asideHidden: document.querySelector(".sheet .eyebrow.aside").hidden
+      })
+    JS
+  end
+
   def sheet_focus_runner
     <<~JS
       const toggle = document.querySelector('.bar .menu-toggle')
@@ -139,10 +162,10 @@ RSpec.describe 'Navigation in Chromium', type: :request do
 
   def phone_runner
     <<~JS
+      const destinations = #{destinations.to_json}
       const input = document.querySelector(".bar-search input.q")
-      const search = { width: Math.round(input.getBoundingClientRect().width) }
       document.querySelector(".bar-search > span[aria-hidden]").click()
-      search.tap = document.activeElement === input
+      const search = { tap: document.activeElement === input, width: Math.round(input.getBoundingClientRect().width) }
       document.body.focus(); input.blur()
       const slash = key(document.body, { key: "/", code: "Slash" })
       search.slash = document.activeElement === input && slash.defaultPrevented
@@ -150,14 +173,21 @@ RSpec.describe 'Navigation in Chromium', type: :request do
       const status = [...document.querySelectorAll(".status")].pop()
       const right = status.getBoundingClientRect().right
       const clipped = [...status.children].filter((item) => item.getBoundingClientRect().right > right + 1).length
-      const toggle = document.querySelector(".bar .menu-toggle").getBoundingClientRect()
+      const more = document.querySelector(".bottom-nav details.more-nav")
+      more.querySelector("summary").click()
+      const nav = [...document.querySelectorAll(".bottom-nav a")].filter(shown).map((a) => a.textContent.trim())
+        .filter((name) => destinations.includes(name))
+      more.open = false
+      const size = (el) => { const r = el.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)] }
+      const toggle = size(document.querySelector(".bar .menu-toggle"))
+      const aa = size([...document.querySelectorAll(".display-toggle")].find(shown))
       document.querySelector(".bar .menu-toggle").click()
       await settle(100)
       const close = document.querySelector(".sheet [data-sheet-target=close]").getBoundingClientRect()
       const filter = document.querySelector(".sheet nav.tree input.filter").getBoundingClientRect()
       report({
-        search, clipped, toggle: [Math.round(toggle.width), Math.round(toggle.height)],
-        nav: [...document.querySelectorAll(".sheet .sheet-nav a")].filter(shown).length,
+        search, clipped, toggle, aa, nav,
+        sheetNav: [...document.querySelectorAll(".sheet a")].filter((a) => destinations.includes(a.textContent.trim())).length,
         closeInView: close.top >= 0 && close.bottom <= innerHeight, filterInView: filter.top >= 0 && filter.bottom <= innerHeight,
         focus: document.activeElement === document.querySelector(".sheet [data-sheet-target=close]")
       })
@@ -166,10 +196,14 @@ RSpec.describe 'Navigation in Chromium', type: :request do
 
   def tablet_runner
     <<~JS
-      const bar = [...document.querySelectorAll("header.bar nav a")].filter(shown).length
+      const destinations = #{destinations.to_json}
+      const rail = [...document.querySelectorAll("nav.activity-rail a.rail-link")].filter(shown)
+      const bottom = [...document.querySelectorAll("nav.bottom-nav a")].filter(shown).length
       document.querySelector(".bar .menu-toggle").click()
       await settle(100)
-      report({ bar, sheet: [...document.querySelectorAll(".sheet .sheet-nav a")].filter(shown).map((a) => a.textContent) })
+      report({ rail: rail.map((a) => a.textContent.trim()), bottom,
+        current: rail.filter((a) => a.getAttribute("aria-current") === "page").map((a) => a.textContent.trim()),
+        sheet: [...document.querySelectorAll(".sheet a")].filter((a) => destinations.includes(a.textContent.trim())).length })
     JS
   end
 

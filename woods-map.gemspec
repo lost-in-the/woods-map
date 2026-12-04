@@ -28,9 +28,12 @@ Gem::Specification.new do |spec|
 
   spec.files = Dir[
     'lib/**/*', 'app/**/*', 'config/**/*', 'vendor/javascript/**/*', 'vendor/fonts/**/*',
-    'docs/*.md', 'docs/design/*.md', 'docs/design/notes/*.md',
+    'docs/*.md',
+    'docs/design/plan.md', 'docs/design/LEGEND_STANDARD.md',
+    'docs/design/notes/keyboard-help.md', 'docs/design/notes/published-type-facts.md',
+    'docs/design/notes/neighbourhood-json.md',
     'LICENSE.txt', 'README.md', 'CHANGELOG.md', 'CONTRIBUTING.md'
-  ]
+  ].select { |path| File.file?(path) }
   spec.require_paths = ['lib']
 
   # Floors match Woods (railties >= 6.0, Ruby >= 3.0). The engine serves its
@@ -39,7 +42,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency 'railties', '>= 6.0', '< 9'
   # Server-side highlighting; the reference spans are injected after rouge runs.
   spec.add_dependency 'rouge', '>= 4.0', '< 6'
-  # The M0 extraction additions (reference spans, method table, commit table,
-  # impact report) land in Woods 2.2.
-  spec.add_dependency 'woods', '>= 2.2.0.alpha', '< 3'
+  # Constrain Woods to the 2.2 minor release line this version was tested
+  # against (woods-map#195); the `.a` ceiling excludes 2.3.0.alpha.
+  spec.add_dependency 'woods', '>= 2.2.0', '< 2.3.0.a'
 end
