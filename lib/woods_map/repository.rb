@@ -227,11 +227,8 @@ module WoodsMap
     #
     # @return [Hash] with 'state' (current, drifted, unknown, unavailable)
     def freshness
-      key = [@index.index_dir.to_s, @index.payload_dir.to_s, generation_number]
-      @freshness ||= FreshnessCache.fetch(key) do
-        Woods::SourceInputs::Status.new(output_dir: @index.index_dir, payload_dir: @index.payload_dir,
-                                        generation: generation_number, mode: 'quick').call
-      end
+      @freshness ||= FreshnessCache.check(index_dir: @index.index_dir, payload_dir: @index.payload_dir,
+                                          generation: generation_number)
     rescue StandardError => e
       @freshness = { 'state' => 'unknown', 'reasons' => [e.class.name] }
     end

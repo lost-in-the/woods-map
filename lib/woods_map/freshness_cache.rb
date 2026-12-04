@@ -33,11 +33,49 @@ module WoodsMap
         report
       end
 
+      # Run or return the cached quick freshness check for a served generation,
+      # honoring +WOODS_SOURCE_ROOT+ and Woods' relocated-root re-resolution.
+      #
+      # @param index_dir [Pathname, String]
+      # @param payload_dir [Pathname, String]
+      # @param generation [Integer]
+      # @return [Hash]
+      def check(index_dir:, payload_dir:, generation:)
+        explicit = explicit_source_root
+        fetch([index_dir.to_s, payload_dir.to_s, generation, explicit]) do
+          options = status_options(index_dir: index_dir, payload_dir: payload_dir,
+                                   generation: generation, explicit: explicit)
+          Woods::SourceInputs::Status.new(**options).call
+        end
+      end
+
       # Forget every answer (specs, and a host that wants a check now).
       #
       # @return [void]
       def reset!
         @mutex.synchronize { @entries.clear }
+      end
+
+      private
+
+      def explicit_source_root
+        value = ENV.fetch('WOODS_SOURCE_ROOT', '').to_s
+        value.strip.empty? ? nil : value
+      end
+
+      def status_options(index_dir:, payload_dir:, generation:, explicit:)
+        options = { output_dir: index_dir, payload_dir: payload_dir,
+                    generation: generation, mode: 'quick', root: explicit }
+        if supports_relocated_root? && explicit.nil? && defined?(Woods::MCP::ServedIdentity)
+          options[:relocated_root] = Woods::MCP::ServedIdentity.app_root(index_dir.to_s)
+        end
+        options
+      end
+
+      def supports_relocated_root?
+        Woods::SourceInputs::Status.instance_method(:initialize).parameters.any? do |_kind, name|
+          name == :relocated_root
+        end
       end
     end
   end
