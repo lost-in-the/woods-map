@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-01  
 **Reviewed against:** `ux/legibility-and-polish` (`413642f` + live Chromium captures)  
-**Methodology:** [`rails-council`](file:///home/leah/.claude/skills/rails-council/SKILL.md) (6 Opus experts + 4-persona Junior/Mid/Senior/Primeagen practitioner panel, followed by Phase 3.5 code verification and ranked-choice vote).
+**Methodology:** `rails-council` review (6 Opus experts + 4-persona Junior/Mid/Senior/Primeagen practitioner panel, followed by Phase 3.5 code verification and ranked-choice vote).
 
 Raw individual reports are archived locally in `/tmp/wm-panel/council-{dhh,sandi,nate,eileen,avdi,tenderlove,practitioners}.md`.
 
@@ -76,12 +76,12 @@ Raw individual reports are archived locally in `/tmp/wm-panel/council-{dhh,sandi
 
 | Claim | Source | Status | Exact Code Evidence |
 |---|---|---|---|
-| `"Widely used"` has no minimum caller floor (fires on 2 callers) | Sandi, Nate, Avdi, tenderlove, Practitioners | **`[VERIFIED]`** | [`lib/woods_map/trail_flags.rb:158-168`](file:///home/leah/lost-in-the/woods-map/lib/woods_map/trail_flags.rb#L158-L168) checks only membership in `analysis['hubs']` with zero minimum `dependent_count` threshold. |
-| Impact Warnings tab sorts `"Widely used"` first, burying callbacks | Nate, Audit 2 | **`[VERIFIED]`** | [`lib/woods_map/impact_risks.rb:12`](file:///home/leah/lost-in-the/woods-map/lib/woods_map/impact_risks.rb#L12) has `KIND_PRIORITY = %w[hub callback migration schema security]`, whereas `TRIAGE_ORDER` (line 17) puts `hub` last. |
-| `before_save` Code margin prints `"on create"` only, dropping `update` | tenderlove | **`[VERIFIED]`** | [`lib/woods_map/marginalia.rb:81`](file:///home/leah/lost-in-the/woods-map/lib/woods_map/marginalia.rb#L81) uses `Lifecycle::EVENTS.find` (first match only). |
-| `has_many` omits FK status in Code margin while `belongs_to` includes it | Eileen | **`[VERIFIED]`** | [`lib/woods_map/marginalia.rb:56-64`](file:///home/leah/lost-in-the/woods-map/lib/woods_map/marginalia.rb#L56-L64) checks `foreign_key_enforced?` only in `when 'belongs_to'`. |
-| `Lifecycle::ORDER` omits `around_*` callbacks and `after_rollback` | tenderlove | **`[VERIFIED]`** | [`lib/woods_map/lifecycle.rb:34-40`](file:///home/leah/lost-in-the/woods-map/lib/woods_map/lifecycle.rb#L34-L40). |
-| `"1 model events"` pluralization bug + `"Passage ladder"` / `"trace_flow assembler"` leaks | Avdi | **`[VERIFIED]`** | [`lib/woods_map/lifecycle_stitching.rb:29`](file:///home/leah/lost-in-the/woods-map/lib/woods_map/lifecycle_stitching.rb#L29) and `entry_lifecycle.html.erb` / `trails/show.html.erb` info tips (fixed in this pass). |
+| `"Widely used"` has no minimum caller floor (fires on 2 callers) | Sandi, Nate, Avdi, tenderlove, Practitioners | **`[VERIFIED]`** | [`lib/woods_map/trail_flags.rb:158-168`](../../../lib/woods_map/trail_flags.rb#L158-L168) checks only membership in `analysis['hubs']` with zero minimum `dependent_count` threshold. |
+| Impact Warnings tab sorts `"Widely used"` first, burying callbacks | Nate, Audit 2 | **`[VERIFIED]`** | [`lib/woods_map/impact_risks.rb:12`](../../../lib/woods_map/impact_risks.rb#L12) has `KIND_PRIORITY = %w[hub callback migration schema security]`, whereas `TRIAGE_ORDER` (line 17) puts `hub` last. |
+| `before_save` Code margin prints `"on create"` only, dropping `update` | tenderlove | **`[VERIFIED]`** | [`lib/woods_map/marginalia.rb:81`](../../../lib/woods_map/marginalia.rb#L81) uses `Lifecycle::EVENTS.find` (first match only). |
+| `has_many` omits FK status in Code margin while `belongs_to` includes it | Eileen | **`[VERIFIED]`** | [`lib/woods_map/marginalia.rb:56-64`](../../../lib/woods_map/marginalia.rb#L56-L64) checks `foreign_key_enforced?` only in `when 'belongs_to'`. |
+| `Lifecycle::ORDER` omits `around_*` callbacks and `after_rollback` | tenderlove | **`[VERIFIED]`** | [`lib/woods_map/lifecycle.rb:34-40`](../../../lib/woods_map/lifecycle.rb#L34-L40). |
+| `"1 model events"` pluralization bug + `"Passage ladder"` / `"trace_flow assembler"` leaks | Avdi | **`[VERIFIED]`** | [`lib/woods_map/lifecycle_stitching.rb:29`](../../../lib/woods_map/lifecycle_stitching.rb#L29) and `entry_lifecycle.html.erb` / `trails/show.html.erb` info tips (fixed in this pass). |
 
 ---
 

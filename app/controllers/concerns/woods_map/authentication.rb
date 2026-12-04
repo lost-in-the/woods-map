@@ -65,7 +65,7 @@ module WoodsMap
     # @param presented [String]
     # @return [Boolean]
     def token_matches?(presented)
-      woods_map_config.token? && Rack::Utils.secure_compare(woods_map_config.token, presented)
+      woods_map_config.token? && secure_equal?(woods_map_config.token, presented)
     end
 
     def store_session_cookie
@@ -76,7 +76,7 @@ module WoodsMap
 
     def safe_return_to(path)
       value = path.to_s
-      return nil unless value.start_with?('/') && !value.start_with?('//')
+      return nil unless value.start_with?('/') && !value.start_with?('//', '/\\') && !value.match?(/[\r\n]/)
       return nil if value.split('?', 2).first == woods_map.new_session_path
 
       value

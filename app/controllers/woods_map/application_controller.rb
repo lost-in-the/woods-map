@@ -200,7 +200,7 @@ module WoodsMap
 
       if token_matches?(presented)
         store_session_cookie
-        redirect_to url_without_token
+        redirect_to(safe_return_to(url_without_token) || woods_map.root_path)
       else
         flash[:alert] = REJECTED
         respond_to_unauthenticated

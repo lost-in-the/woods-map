@@ -95,6 +95,16 @@ RSpec.describe WoodsMap::Engine, :http_server do
       expect(page.code).to eq('200')
     end
 
+    it 'keeps the session cookie on an inbound cross-site GET navigation' do
+      response = request(:post, remote_ip, '/woods/session', headers: { 'Origin' => origin },
+                                                             form: { token: 'puma-token' })
+      cookie = response['Set-Cookie'].to_s.split(';').first
+      inbound = request(:get, remote_ip, '/woods',
+                        headers: { 'Cookie' => cookie, 'Sec-Fetch-Site' => 'cross-site',
+                                   'Sec-Fetch-Mode' => 'navigate' })
+      expect(inbound.code).to eq('200')
+    end
+
     {
       'a foreign Origin' => { 'Origin' => 'https://evil.example' },
       'a foreign Referer' => { 'Referer' => 'https://evil.example/form' },

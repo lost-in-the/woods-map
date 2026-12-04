@@ -2,7 +2,7 @@
 <div class="empty-state refusal-panel">
   <div class="eyebrow">HTTP 429</div>
   <h1 class="t2">Woods Map is pacing requests</h1>
-  <p class="lead"><%= { search: 'Search and the palette', graph: 'The graph', impact: 'The impact page' }.fetch(@rate_group, 'This page') %> answered <%= pluralize(@rate_decision.limit, 'request') %> from this client in the last <%= woods_map_config.rate_limit_period.to_i %> seconds. That is the budget that the host set.</p>
+  <p class="lead"><%= { auth: 'Sign-in', search: 'Search and the palette', graph: 'The graph', impact: 'The impact page' }.fetch(@rate_group, 'This page') %> answered <%= pluralize(@rate_decision.limit, 'request') %> from this client in the last <%= woods_map_config.rate_limit_period.to_i %> seconds. That is the budget that the host set.</p>
   <p class="fix-lead">To continue:</p>
   <ol class="fix-steps">
     <li>Wait <%= @rate_decision.retry_after %> <%= @rate_decision.retry_after == 1 ? 'second' : 'seconds' %>, then try again.</li>

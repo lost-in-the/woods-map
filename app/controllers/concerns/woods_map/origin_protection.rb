@@ -50,7 +50,10 @@ module WoodsMap
     #
     # @return [Boolean] whether the request named a loopback or allowed host
     def loopback_host?
-      origin_policy.host_allowed?(request.get_header('HTTP_HOST'))
+      host = request.get_header('HTTP_HOST')
+      return false if host.blank?
+
+      origin_policy.host_allowed?(host)
     end
 
     # @return [Woods::MCP::OriginPolicy] loopback names plus the configured origins

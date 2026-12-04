@@ -28,9 +28,12 @@ Gem::Specification.new do |spec|
 
   spec.files = Dir[
     'lib/**/*', 'app/**/*', 'config/**/*', 'vendor/javascript/**/*', 'vendor/fonts/**/*',
-    'docs/*.md', 'docs/design/*.md', 'docs/design/notes/*.md',
+    'docs/*.md',
+    'docs/design/plan.md', 'docs/design/LEGEND_STANDARD.md',
+    'docs/design/notes/keyboard-help.md', 'docs/design/notes/published-type-facts.md',
+    'docs/design/notes/neighbourhood-json.md',
     'LICENSE.txt', 'README.md', 'CHANGELOG.md', 'CONTRIBUTING.md'
-  ]
+  ].select { |path| File.file?(path) }
   spec.require_paths = ['lib']
 
   # Floors match Woods (railties >= 6.0, Ruby >= 3.0). The engine serves its

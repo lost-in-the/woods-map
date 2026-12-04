@@ -22,10 +22,14 @@ module WoodsMap
       # @return [Callers]
       def for(repository)
         key = repository.generation_key
+        cached = @mutex.synchronize { @cache[key] }
+        return cached if cached
+
+        built = build(repository)
         @mutex.synchronize do
           @cache.fetch(key) do
             @cache.shift while @cache.size >= CACHE_SIZE
-            @cache[key] = build(repository)
+            @cache[key] = built
           end
         end
       end
@@ -35,15 +39,14 @@ module WoodsMap
         @mutex.synchronize { @cache.clear }
       end
 
-      # Read every unit of the generation once, uncached.
+      # Read eligible caller units of the generation once, uncached.
       #
       # @param repository [WoodsMap::Repository]
       # @return [Callers]
       def build(repository)
         index = Hash.new { |hash, key| hash[key] = [] }
-        repository.units.each do |entry|
-          unit = repository.unit(entry['identifier'], type: entry['type'])
-          calls_in(unit).each { |target, call| index[target] << call } if unit.is_a?(Hash)
+        eligible_entries(repository).each do |entry|
+          record_unit_calls(index, read_unit(repository, entry))
         rescue IOError
           next
         end
@@ -51,6 +54,31 @@ module WoodsMap
       end
 
       private
+
+      def eligible_entries(repository)
+        allowed = caller_types
+        return repository.units unless allowed
+
+        repository.units.select { |entry| allowed.include?(entry['type'].to_s) }
+      end
+
+      def record_unit_calls(index, unit)
+        calls_in(unit).each { |target, call| index[target] << call } if unit.is_a?(Hash)
+      end
+
+      def caller_types
+        return unless defined?(Woods::SourceReferences::Registry::TYPES)
+
+        @caller_types ||= Woods::SourceReferences::Registry::TYPES.to_set(&:to_s).freeze
+      end
+
+      def read_unit(repository, entry)
+        if repository.respond_to?(:read_unit_uncached)
+          repository.read_unit_uncached(entry['identifier'], type: entry['type'])
+        else
+          repository.unit(entry['identifier'], type: entry['type'])
+        end
+      end
 
       def calls_in(unit)
         Array(unit.dig('metadata', 'references')).filter_map do |record|

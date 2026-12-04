@@ -12,7 +12,7 @@ RSpec.describe 'The source-first budget in Chromium', type: :request do
     skip 'Set WOODS_MAP_BROWSER to run the Chromium DOM/CSS regression' unless ENV['WOODS_MAP_BROWSER']
   end
 
-  [[1440, 240], [960, 280], [390, 410]].each do |width, budget|
+  [[1440, 240], [960, 280], [390, 340]].each do |width, budget|
     it "starts line 1 of the source within #{budget}px at #{width}, with the build mismatch chip" do
       comparison = Woods::BuildComparison.new(state: 'version_mismatch', message: 'Index written by 2.1.0.',
                                               writer_version: '2.1.0', reader_version: '2.2.0.alpha')

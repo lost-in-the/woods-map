@@ -121,8 +121,17 @@ module WoodsMap
     # @return [Hash, nil]
     def unit(identifier, type: nil)
       @units.fetch([identifier, type]) do
-        @units[[identifier, type]] = typed_read { @index.unit(identifier, type: type) }
+        @units[[identifier, type]] = read_unit_uncached(identifier, type: type)
       end
+    end
+
+    # Read a unit without retaining it in the per-request cache.
+    #
+    # @param identifier [String]
+    # @param type [String, nil]
+    # @return [Hash, nil]
+    def read_unit_uncached(identifier, type: nil)
+      typed_read { @index.unit(identifier, type: type) }
     end
 
     # Resolve a constant or identifier to the unit types that own it, from

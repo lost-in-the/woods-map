@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require 'woods/credential_scanner'
+require 'woods/diagnostic_redaction'
+
 module WoodsMap
   module Guide
     # Runs one turn of a conversation and reports what happens as events:
@@ -20,6 +23,17 @@ module WoodsMap
 
       # Raised by the emitter when the browser has gone; the answer stops.
       class Disconnected < StandardError; end
+
+      # Redact connection strings, tokens, and known credential shapes before
+      # storing or streaming an upstream exception message.
+      #
+      # @param error [Exception]
+      # @return [String]
+      def self.format_error(error)
+        redacted = Woods::DiagnosticRedaction.redact(error.message.to_s)
+        scanned, = Woods::CredentialScanner.new.scan(redacted)
+        "#{error.class.name.split('::').last}: #{scanned}".slice(0, 300)
+      end
 
       # @param store [WoodsMap::Guide::Store]
       # @param turn [Hash] the claimed (running) turn
@@ -52,7 +66,7 @@ module WoodsMap
         @chat.cancel if @chat.respond_to?(:cancel)
         finish('cancelled')
       rescue StandardError => e
-        finish('failed', error: "#{e.class.name.split('::').last}: #{e.message}".slice(0, 300))
+        finish('failed', error: self.class.format_error(e))
       ensure
         # A clean answer hands its Index MCP server back for the next one;
         # any other end stops it.

@@ -1872,11 +1872,15 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .wm .bar .crumbs:has(.mobile-crumb-title) .crumb-list{display:none}
   .wm .bar .crumbs .mobile-crumb-title{display:inline-block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 
-  .wm .ws-head{display:flex;flex-direction:column;align-items:stretch;gap:var(--s2);padding:var(--s3) var(--s4) var(--s2)}
+  .wm .ws-head{display:flex;flex-direction:column;align-items:stretch;gap:var(--s1);padding:var(--s2) var(--s4) var(--s1)}
   .wm .ws-head > .ws-title{display:flex;flex:0 0 auto;flex-direction:column;gap:2px;min-width:0;max-width:100%}
-  .wm .ws-head .facts-line{min-width:0;max-width:100%;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.5}
-  .wm .ws-head .t1{font-size:19px;line-height:26px}
-  .wm .ws-head .ws-actions{margin-left:0;flex-wrap:wrap;gap:var(--s2)}
+  .wm .ws-head .facts-line{min-width:0;max-width:100%;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}
+  .wm .ws-head .t1{font-size:19px;line-height:24px}
+  .wm .ws-head .ws-actions{margin-left:0;flex-wrap:wrap;gap:var(--s1)}
+  .wm .ws-dock{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:var(--s1);padding:var(--s1) var(--s4)}
+  .wm .ws-dock::-webkit-scrollbar{display:none}
+  .wm .ws-dock > *{flex:0 0 auto;white-space:nowrap}
+  .wm .ws-dock:has(.ws-pop[open]){overflow:visible}
   .wm .ws-dock .notes-toggle{display:none}
 
   .wm .psg{grid-template-columns:1fr}

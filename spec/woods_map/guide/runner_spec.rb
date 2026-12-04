@@ -118,6 +118,13 @@ RSpec.describe WoodsMap::Guide::Runner do
     expect(events.last.first).to eq('failed')
   end
 
+  it 'redacts credentials and connection secrets in provider error messages' do
+    secret = "failed against https://user:topsecret@api.example.com with sk-ant-api03-#{'a' * 85}"
+    chat = WoodsMap::FakeGuideChat.new([{ text: 'x' }], on_step: ->(_) { raise StandardError, secret })
+    record = run(nil, chat: chat)
+    expect(record['error']).not_to match(/topsecret|sk-ant-api03-/)
+  end
+
   it 'replays earlier answered turns as messages before the new prompt' do
     first = store.add_turn('question' => 'a', 'prompt' => 'first prompt')
     store.update_turn(first['id']) do |turn|

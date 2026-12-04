@@ -304,4 +304,32 @@ RSpec.describe 'Authentication', type: :request do
       expect(response).to have_http_status(:found)
     end
   end
+
+  describe 'redirect, host, and sign-in hardening' do
+    before { WoodsMap.configuration.token = 'secret-token' }
+
+    it 'rejects backslash-prefixed return paths and falls back to the mount root' do
+      get '/woods', env: remote.merge('REQUEST_URI' => '/\\evil.example')
+      post '/woods/session', params: { token: 'secret-token' }, env: remote
+      expect(response).to redirect_to('/woods')
+    end
+
+    it 'refuses off-site paths during query-token exchange' do
+      get '/woods?token=secret-token', env: remote.merge('REQUEST_URI' => '//evil.example/?token=secret-token')
+      expect(response).to redirect_to('/woods')
+    end
+
+    it 'rate-limits sign-in attempts once the configured budget is spent' do
+      WoodsMap.configuration.rate_limit = 1
+      post '/woods/session', params: { token: 'wrong' }, env: remote
+      post '/woods/session', params: { token: 'wrong' }, env: remote
+      expect(response).to have_http_status(:too_many_requests)
+    end
+
+    it 'refuses loopback access when HTTP_HOST is absent' do
+      WoodsMap.configuration.token = nil
+      get '/woods', env: { 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_HOST' => '' }
+      expect(response).to have_http_status(:forbidden)
+    end
+  end
 end
