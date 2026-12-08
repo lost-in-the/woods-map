@@ -347,12 +347,16 @@ function ladderHtml(u) {
   const shown = all.filter(e => (S.plumb || !U[e.id].plumbing) && U[e.id].kind !== 'caching' && U[e.id].kind !== 'state_machine');
   const cell = (list, key, dir) => {
     if (!list.length) return '<span class="faint small">—</span>';
-    list.sort((x, y) => byImp(U[x.id], U[y.id]));
+    list = [...list]; list.sort((x, y) => byImp(U[x.id], U[y.id]));
+    // Migrations touch a table once and teach little about the part: one quiet line, after the real links.
+    const isMig = e => U[e.id].kind === 'migration' && u.kind !== 'database_table' && u.kind !== 'migration';
+    const migs = list.filter(isMig); list = list.filter(e => !isMig(e));
     const strong = list.filter(e => e.f !== 'reference'), ment = list.filter(e => e.f === 'reference');
     const open = S.expanded[key], cap = open ? 999 : 6, mcap = open ? 999 : 3;
     let h = strong.length ? `<ul class="links">${strong.slice(0, cap).map(e => `<li><i class="dot" style="background:${FAM_COLOR(e.f)}" title="${esc(D.families.find(x => x.id === e.f).name)}"></i>${ulink(e.id)}${chgPill(e.id)} <span class="via">${esc(D.viaWords[e.via] || e.via)}</span></li>`).join('')}</ul>` : '';
     if (ment.length) h += `<div class="ment"><span class="faint">${dir === 'in' ? 'Also named in' : 'Also names'}</span> ${ment.slice(0, mcap).map(e => ulink(e.id) + chgPill(e.id)).join('<span class="faint">, </span>')}</div>`;
-    const more = Math.max(0, strong.length - cap) + Math.max(0, ment.length - mcap);
+    if (migs.length) h += `<div class="ment"><span class="faint">${migs.length === 1 ? 'Migration' : migs.length + ' migrations'}</span> ${migs.slice(0, open ? 999 : 2).map(e => ulink(e.id)).join('<span class="faint">, </span>')}</div>`;
+    const more = Math.max(0, strong.length - cap) + Math.max(0, ment.length - mcap) + (open ? 0 : Math.max(0, migs.length - 2));
     if (more) h += `<button class="small" data-expand="${esc(key)}">Show ${more} more</button>`;
     return h;
   };
