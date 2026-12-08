@@ -419,7 +419,7 @@ function viewFlow() {
   const VORD = {GET: 0, POST: 1, PATCH: 2, PUT: 3, DELETE: 4};
   const sortKey = e => { const r = D.flows[e].route; return r ? `1 ${r.path} ${VORD[r.verb] ?? 9}` : `0 ${e}`; };
   const item = e => { const r = D.flows[e].route, on = e === S.flow;
-    return `<li><button class="fitem${on ? ' on' : ''}" data-flow="${esc(e)}" data-q="${esc((flowTitle(e) + ' ' + e).toLowerCase())}"${on ? ' aria-current="true"' : ''}>${r ? `<span class="verb">${esc(r.verb)}</span>${esc(r.path)}` : `<span class="verb">JOB</span>${esc(e.replace('#perform', ''))}`}${U[e.split('#')[0]]?.changed && S.marks ? ' <i class="cdot" title="Changed"></i>' : ''}</button></li>`; };
+    return `<li><button class="fitem${on ? ' on' : ''}" data-flow="${esc(e)}" data-q="${esc((flowTitle(e) + ' ' + e).toLowerCase())}" title="${esc(flowTitle(e))}"${on ? ' aria-current="true"' : ''}>${r ? `<span class="verb">${esc(r.verb)}</span>${esc(r.path)}` : `<span class="verb">JOB</span>${esc(e.replace('#perform', ''))}`}${U[e.split('#')[0]]?.changed && S.marks ? ' <i class="cdot" title="Changed"></i>' : ''}</button></li>`; };
   const here = flowArea(S.flow);
   const list = D.areas.filter(a => groups[a.id]).map(a => `<details class="fgroup"${a.id === here ? ' open' : ''}><summary>${esc(a.name)} <span class="faint">${groups[a.id].length}</span></summary><ul>${groups[a.id].sort((x, y) => sortKey(x) < sortKey(y) ? -1 : 1).map(item).join('')}</ul></details>`).join('');
   const HOW = {entry: 'Starts here', call: 'Calls', async: 'Later, in the background', mail: 'Sends an email, later', filter: 'Check before the action', callbacks: 'Runs automatically'};
