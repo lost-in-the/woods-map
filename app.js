@@ -351,6 +351,9 @@ function ladderHtml(u) {
   const fam = relations(u.id), all = [];
   for (const [f, m] of Object.entries(fam)) if (f !== 'tests') for (const e of m.values()) all.push({...e, f});
   const shown = all.filter(e => (S.plumb || !U[e.id].plumbing) && U[e.id].kind !== 'caching' && U[e.id].kind !== 'state_machine');
+  // A name mention adds nothing when a real link to the same part is already shown, in either column.
+  const strongIds = new Set(shown.filter(e => e.f !== 'reference').map(e => e.id));
+  for (let i = shown.length - 1; i >= 0; i--) if (shown[i].f === 'reference' && strongIds.has(shown[i].id)) shown.splice(i, 1);
   const cell = (list, key, dir) => {
     if (!list.length) return '<span class="faint small">—</span>';
     // Ownership first (belongs to, then has one/many), so a part's direct children are never behind "Show more".
@@ -463,11 +466,11 @@ function viewFlow() {
   }).join('');
   const gone = cmp ? before.stops.filter(s => !f.stops.some(x => stopKey(x) === stopKey(s))) : [];
   return `<section><h1>What happens when…</h1>
-    <div class="flowwrap"><nav class="flowlist" aria-label="Requests and jobs"><input id="flowfilter" type="search" placeholder="Filter, e.g. cards or POST" aria-label="Filter requests and jobs" value="${esc(S.flowq || '')}"><p class="small faint fcount">${Object.keys(D.flows).length} requests and jobs, by area</p>${list}</nav><div class="flowmain">
+    <div class="flowwrap"><div class="flowmain">
     <h2 style="margin-top:0">${esc(flowTitle(S.flow))}</h2><div class="mono small muted">${esc(S.flow)} · ${f.stops.length} stops</div>
     ${chap ? `<div class="note warn" style="margin-top:12px">Changed by “${esc(chap.commit.message)}”. <button class="small" data-toggle="compare" aria-pressed="${S.compare}">Compare with before</button> <button class="small" data-chapter="${D.changes.chapters.indexOf(chap)}">Read that change</button></div>` : ''}
     <div class="line">${stops}${gone.map(s => `<div class="stop gone"><div class="rail"><i></i></div><div class="body"><div class="title"><b>${esc(s.label)}</b><span class="pill chg">no longer here</span></div></div></div>`).join('')}</div>
-    <p class="small faint" style="margin-top:10px">Solid line: runs now, in order. Dashed purple: runs later in the background. Square stops are checks that run before the action.</p></div></div></section>`;
+    <p class="small faint" style="margin-top:10px">Solid line: runs now, in order. Dashed purple: runs later in the background. Square stops are checks that run before the action.</p></div><nav class="flowlist" aria-label="Other requests and jobs"><h2 class="sr">Other requests and jobs</h2><input id="flowfilter" type="search" placeholder="Filter, e.g. cards or POST" aria-label="Filter requests and jobs" value="${esc(S.flowq || '')}"><p class="small faint fcount">${Object.keys(D.flows).length} requests and jobs, by area</p>${list}</nav></div></section>`;
 }
 
 /* ---------- Changes: a story, riskiest first ---------- */
