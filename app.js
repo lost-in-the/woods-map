@@ -313,7 +313,8 @@ function factsHtml(u) {
   } else if (u.kind === 'concern') {
     out.push(`<p class="small">A ${esc(f.scope || '')} concern. Adds methods ${(f.methods || []).map(m => `<code>${esc(m)}</code>`).join(', ') || '—'}${f.callbacks?.length ? `, callbacks ${f.callbacks.map(c => `<code>${esc(c)}</code>`).join(', ')}` : ''}${f.scopes?.length ? `, scopes ${f.scopes.map(c => `<code>${esc(c)}</code>`).join(', ')}` : ''}.</p>`);
   }
-  if (f.git?.recent?.length) out.push(`<div class="grouphead">Recent history</div><div class="rows">${f.git.recent.map(c => `<div class="row"><div>${esc(c[1])}</div><span class="mono small faint">${esc(c[0])}</span></div>`).join('')}</div>`);
+  const recent = (f.git?.recent || []).filter(c => !/^Merge (remote-tracking branch|branch|pull request)\b/.test(c[1]));
+  if (recent.length) out.push(`<div class="grouphead">Recent history</div><div class="rows">${recent.map(c => `<div class="row"><div>${esc(c[1])}</div><span class="mono small faint">${esc(c[0])}</span></div>`).join('')}</div>`);
   return out.join('');
 }
 function relations(id) {
