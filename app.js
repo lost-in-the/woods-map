@@ -20,10 +20,13 @@ const VIEWS = ['home', 'map', 'area', 'unit', 'flow', 'changes'];
 /* ---------- helpers ---------- */
 const unitName = id => U[id] ? U[id].label : id;
 const ulink = (id, text) => U[id]
-  ? `<a href="#unit" data-unit="${esc(id)}" data-open="${esc(id)}">${esc(text ?? U[id].label)}</a>`
+  ? `<a href="#unit" data-unit="${esc(id)}" data-open="${esc(id)}"${dead(id) ? ' class="deadlink"' : ''}>${esc(text ?? U[id].label)}</a>${deadPill(id)}`
   : `<span>${esc(text ?? id)}</span>`;
 // A callback or check written as a bare block shows its code, then where it lives.
 const codeName = (s, mono = true) => { const m = /^(.*) \(block, ([^)]*)\)$/.exec(s ?? ''); const w = t => mono ? `<span class="mono">${esc(t)}</span>` : esc(t); return m ? `${w(m[1])} <span class="small faint">block in ${esc(m[2])}</span>` : w(s); };
+// A route that `resource :x` draws but no action or template answers: a request there fails.
+const dead = id => !!U[id]?.facts?.noAction;
+const deadPill = id => dead(id) ? '<span class="pill dead" title="No controller action or template answers this route">no action</span>' : '';
 const kindPill = id => U[id] ? `<span class="pill">${esc(U[id].kindLabel)}</span>` : '';
 const chgPill = id => !U[id] || !S.marks ? '' : U[id].new ? '<span class="pill new">new</span>' : U[id].changed ? '<span class="pill chg">changed</span>' : '';
 const areaOf = id => D.areas.find(a => a.id === U[id]?.area);
@@ -234,15 +237,17 @@ function viewArea() {
     let list = us.filter(u => u.layer === l.id).sort(byImp);
     const key = a.id + '|' + l.id, cap = S.expanded[key] ? 999 : 12;
     // Routes collapse into one chip per resource path, with its verbs: 177 routes read as ~40 places
-    const res = l.id === 'entry' ? routeResources(list) : [];
-    if (res.length) list = [...res, ...list.filter(u => u.kind !== 'route')];
+    const deadN = l.id === 'entry' ? list.filter(u => dead(u.id)).length : 0;
+    const res = l.id === 'entry' ? routeResources(list.filter(u => !dead(u.id))) : [];
+    if (res.length || deadN) list = [...res, ...list.filter(u => u.kind !== 'route')];
     // Views sit behind their own button, so the controllers that own them come first
     const views = l.id === 'web' ? list.filter(u => u.kind === 'view_template') : [];
     const vkey = key + '|views';
     if (views.length) list = list.filter(u => u.kind !== 'view_template').concat(S.expanded[vkey] ? views : []);
     const chips = list.slice(0, cap).map(u => u.resource ? resourceChip(u) : `<button class="chip ${u.plumbing ? 'plumb' : ''} ${S.marks && (u.changed || u.new) ? 'chg' : ''}" data-open="${esc(u.id)}" data-unit="${esc(u.id)}"><span class="nm">${chipName(u)}</span>${chgPill(u.id)}</button>`).join('');
+    const deadNote = deadN ? `<p class="small faint" style="margin:8px 0 0">${deadN} more route${deadN > 1 ? 's are' : ' is'} drawn in the routes file but no action answers ${deadN > 1 ? 'them' : 'it'}, so ${deadN > 1 ? 'they are' : 'it is'} left out.</p>` : '';
     return `<tr><th scope="row">${esc(l.name)}<div class="small faint" style="font-weight:400">${esc(l.note)}</div></th>
-      <td>${list.length ? `<div class="chips">${chips}</div>${list.length > cap ? `<button class="small" style="margin-top:8px" data-expand="${esc(key)}">Show ${list.length - cap} more</button> ` : ''}${views.length && !S.expanded[vkey] ? `<button class="small" style="margin-top:8px" data-expand="${esc(vkey)}">Show its ${views.length} view${views.length > 1 ? 's' : ''}</button>` : ''}` : '<span class="faint small">Nothing in this layer</span>'}</td></tr>`;
+      <td>${deadNote ? '' : ''}${list.length ? `<div class="chips">${chips}</div>${list.length > cap ? `<button class="small" style="margin-top:8px" data-expand="${esc(key)}">Show ${list.length - cap} more</button> ` : ''}${views.length && !S.expanded[vkey] ? `<button class="small" style="margin-top:8px" data-expand="${esc(vkey)}">Show its ${views.length} view${views.length > 1 ? 's' : ''}</button>` : ''}` : '<span class="faint small">Nothing in this layer</span>'}${deadNote}</td></tr>`;
   }).join('');
   const links = areaLinks(a.id);
   const linkRows = links.map(([other, list]) => `<tr><td><button class="small" data-area="${esc(other)}">${esc(areaName(other))}</button></td><td class="num">${list.length}</td>
@@ -299,7 +304,7 @@ function factsHtml(u) {
     out.push(`<div class="grouphead">Callbacks written in this app, in run order</div>`);
     out.push(f.callbacks.length ? tbl(['When', 'Runs', 'Effect'], f.callbacks.map(c => `<tr><td class="mono">${esc(c.event)}</td><td>${codeName(c.name)}${c.if ? `<div class="small muted">${esc(c.if)}</div>` : ''}</td><td class="small">${esc(c.effects.join('; ') || '—')}</td></tr>`)) : '<p class="small muted">None.</p>');
     if (f.framework_callbacks) out.push(`<p class="small faint">${f.framework_callbacks} more callbacks come from Rails itself and are hidden.</p>`);
-    out.push(`<div class="grouphead">Associations</div>` + tbl(['Kind', 'Name', 'Model'], f.associations.map(a => `<tr><td class="mono small">${esc(a[0])}</td><td class="mono">${esc(a[1])}</td><td>${ulink(a[2], a[2])}</td></tr>`)));
+    out.push(`<div class="grouphead">Associations</div>` + tbl(['Kind', 'Name', 'Model'], f.associations.map(a => `<tr><td class="mono small">${esc(a[0])}</td><td class="mono">${esc(a[1])}</td><td>${ulink(a[2], a[2])}${a[3] ? ` <span class="faint small">through ${esc(a[3])}</span>` : ''}</td></tr>`)));
     if (f.scopes.length) out.push(`<div class="grouphead">Scopes</div><div class="badges">${f.scopes.map(s => `<span class="beacon">${esc(s)}</span>`).join('')}</div>`);
     out.push(`<details><summary>${f.columns.length} columns</summary>${tbl(['Column', 'Type'], f.columns.map(c => `<tr><td class="mono">${esc(c[0])}</td><td class="small muted">${esc(c[1])}</td></tr>`))}</details>`);
   } else if (u.kind === 'controller') {
@@ -317,6 +322,7 @@ function factsHtml(u) {
   } else if (u.kind === 'route') {
     const ctl = f.to?.split('#')[0]; const cid = Object.keys(U).find(k => U[k].kind === 'controller' && k.toLowerCase().replace(/::/g, '/') === (ctl + 'controller').replace(/_/g, '')) ;
     out.push(`<p>Sends <code>${esc(f.verb)} ${esc(f.path)}</code> to <code>${esc(f.to)}</code>.</p>`);
+    if (f.noAction) out.push(`<div class="callout"><b>Nothing answers this route.</b> The controller has no <code>${esc(f.to.split('#')[1])}</code> action and there is no template for it, so a request here fails. A line like <code>resource :${esc(f.to.split('#')[0].split('/').pop().replace(/s$/, ''))}</code> in <code>config/routes.rb</code> draws all seven routes unless it says <code>only:</code>.</div>`);
     const fl = Object.keys(D.flows).find(e => D.flows[e].route && D.flows[e].route.path === f.path && D.flows[e].route.verb === f.verb);
     if (fl) out.push(`<p><button class="primary" data-flow="${esc(fl)}">Follow this request</button></p>`);
   } else if (u.kind === 'database_table' || u.kind === 'database_view') {
@@ -336,14 +342,14 @@ function relations(id) {
     const f = D.families.find(x => x.id === (FAMV[via] || 'reference')).id;
     (fam[f] ||= new Map());
     // One line per part and direction; when two links join the same pair, keep the stronger (belongs to beats has many).
-    const k = other + '|' + dir, had = fam[f].get(k), R = {belongs_to: 0, has_one: 1, has_many: 2, has_and_belongs_to_many: 3, inheritance: 4};
+    const k = other + '|' + dir, had = fam[f].get(k), R = {belongs_to: 0, belongs_to_poly: 0.5, has_one: 1, has_many: 2, has_and_belongs_to_many: 3, inheritance: 4};
     if (!had || (R[via] ?? 9) < (R[had.via] ?? 9)) fam[f].set(k, e);
   };
   // Incoming links first: when B belongs to A and A has many B, B depends on A,
   // so B belongs under "Uses A", not under "A uses".
   const owns = v => v === 'has_many' || v === 'has_one';
-  const ownerOf = new Set((OUT[id] || []).filter(e => e.via === 'belongs_to').map(e => e.to));   // id belongs to these
-  const ownedBy = new Set((IN[id] || []).filter(e => e.via === 'belongs_to').map(e => e.from));  // these belong to id
+  const ownerOf = new Set((OUT[id] || []).filter(e => e.via === 'belongs_to' || e.via === 'belongs_to_poly').map(e => e.to));   // id belongs to these
+  const ownedBy = new Set((IN[id] || []).filter(e => e.via === 'belongs_to' || e.via === 'belongs_to_poly').map(e => e.from));  // these belong to id
   for (const e of IN[id] || []) if (!(owns(e.via) && ownerOf.has(e.from))) add(e.from, e.via, 'in');
   for (const e of OUT[id] || []) if (!(owns(e.via) && ownedBy.has(e.to))) add(e.to, e.via, 'out');
   return fam;
@@ -366,25 +372,28 @@ function ladderHtml(u) {
   // Plain mentions (a name in the code) go on one quiet line under the real links.
   const fam = relations(u.id), all = [];
   for (const [f, m] of Object.entries(fam)) if (f !== 'tests') for (const e of m.values()) all.push({...e, f});
-  const shown = all.filter(e => (S.plumb || !U[e.id].plumbing) && U[e.id].kind !== 'caching' && U[e.id].kind !== 'state_machine');
+  const deadKey = u.id + '|dead', deadAll = all.filter(e => dead(e.id) && !dead(u.id));
+  const shown = all.filter(e => (S.plumb || !U[e.id].plumbing) && U[e.id].kind !== 'caching' && U[e.id].kind !== 'state_machine' && (S.expanded[deadKey] || dead(u.id) || !dead(e.id)));
   // A name mention adds nothing when a real link to the same part is already shown, in either column.
   const strongIds = new Set(shown.filter(e => e.f !== 'reference').map(e => e.id));
   for (let i = shown.length - 1; i >= 0; i--) if (shown[i].f === 'reference' && strongIds.has(shown[i].id)) shown.splice(i, 1);
   const cell = (list, key, dir) => {
     if (!list.length) return '<span class="faint small">—</span>';
     // Ownership first (belongs to, then has one/many), so a part's direct children are never behind "Show more".
-    const VR = {belongs_to: 0, has_one: 1, has_many: 2, has_and_belongs_to_many: 3, inheritance: 4};
+    const VR = {belongs_to: 0, belongs_to_poly: 0.5, has_one: 1, has_many: 2, has_and_belongs_to_many: 3, inheritance: 4};
     list = [...list]; list.sort((x, y) => (VR[x.via] ?? 9) - (VR[y.via] ?? 9) || byImp(U[x.id], U[y.id]));
     // Migrations touch a table once and teach little about the part: one quiet line, after the real links.
     const isMig = e => U[e.id].kind === 'migration' && u.kind !== 'database_table' && u.kind !== 'migration';
     const migs = list.filter(isMig); list = list.filter(e => !isMig(e));
     const strong = list.filter(e => e.f !== 'reference'), ment = list.filter(e => e.f === 'reference');
-    const open = S.expanded[key], cap = open ? 999 : Math.max(6, list.filter(e => e.via === 'belongs_to').length), mcap = open ? 999 : 3;
+    const open = S.expanded[key], cap = open ? 999 : Math.max(6, list.filter(e => e.via === 'belongs_to' || e.via === 'belongs_to_poly').length), mcap = open ? 999 : 3;
     // Each link reads as a sentence, so its direction never depends on the column: "Card belongs to Board", "Board belongs to Account".
     const me = `<span class="via">${esc(u.label)}</span>`;
     const line = e => { const w = `<span class="via">${esc(D.viaWords[e.via] || e.via)}</span>`, it = ulink(e.id) + chgPill(e.id);
       const role = assocRole(dir === 'in' ? e.id : u.id, dir === 'in' ? u.id : e.id, e.via);
-      return `<li><i class="dot" style="background:${FAM_COLOR(e.f)}" title="${esc(D.families.find(x => x.id === e.f).name)}"></i>${dir === 'in' ? `${it} ${w} ${me}` : `${me} ${w} ${it}`}${role ? ` <span class="faint">as ${esc(role)}</span>` : ''}</li>`; };
+      const src = dir === 'in' ? e.id : u.id, tgt = dir === 'in' ? u.id : e.id;
+      const th = [...new Set((U[src]?.facts?.associations || []).filter(a => a[0] === e.via && a[2] === tgt && a[3]).map(a => a[3].replace(/_/g, ' ')))];
+      return `<li><i class="dot" style="background:${FAM_COLOR(e.f)}" title="${esc(D.families.find(x => x.id === e.f).name)}"></i>${dir === 'in' ? `${it} ${w} ${me}` : `${me} ${w} ${it}`}${role ? ` <span class="faint">as ${esc(role)}</span>` : ''}${th.length ? ` <span class="faint">through its ${esc(th.join(', '))}</span>` : ''}</li>`; };
     const btn = (n, what) => n > 0 ? `<button class="small" data-expand="${esc(key)}">Show ${n} more${what}</button>` : '';
     let h = strong.length ? `<ul class="links">${strong.slice(0, cap).map(line).join('')}</ul>${btn(strong.length - cap, '')}` : '';
     if (ment.length) h += `<div class="ment"><span class="faint">${dir === 'in' ? 'Its name also appears in the code of' : 'Also mentions by name'}</span> ${ment.slice(0, mcap).map(e => ulink(e.id) + chgPill(e.id)).join('<span class="faint">, </span>')}${btn(ment.length - mcap, ' names')}</div>`;
@@ -398,8 +407,42 @@ function ladderHtml(u) {
     return `<tr class="${here ? 'here' : ''}"><th scope="row">${esc(l.name)}${here ? `<span class="herebadge">${esc(u.label)} is here</span>` : ''}</th>
       <td class="${ins.length ? '' : 'none'}" data-label="Uses ${esc(u.label)}">${cell(ins, u.id + '|in|' + l.id, 'in')}</td><td class="${outs.length ? '' : 'none'}" data-label="${esc(u.label)} uses">${cell(outs, u.id + '|out|' + l.id, 'out')}</td></tr>`;
   }).join('');
-  return `<div class="tablebox"><table class="ladder bfly"><thead><tr><th>Layer</th><th>Uses ${esc(u.label)}</th><th>${esc(u.label)} uses</th></tr></thead><tbody>${rows}</tbody></table></div>
+  const deadNote = deadAll.length ? `<p class="small faint" style="margin:8px 0 0">${S.expanded[deadKey] ? `Showing ${deadAll.length} route${deadAll.length > 1 ? 's' : ''} that no action answers, marked <span class="pill dead">no action</span>.` : `${deadAll.length} route${deadAll.length > 1 ? 's' : ''} to ${esc(u.label)} ${deadAll.length > 1 ? 'are' : 'is'} drawn in the routes file but no action answers ${deadAll.length > 1 ? 'them' : 'it'}, so ${deadAll.length > 1 ? 'they are' : 'it is'} hidden.`} <button class="small" data-expand="${esc(deadKey)}">${S.expanded[deadKey] ? 'Hide them' : 'Show them'}</button></p>` : '';
+  return `${deadNote}<div class="tablebox"><table class="ladder bfly"><thead><tr><th>Layer</th><th>Uses ${esc(u.label)}</th><th>${esc(u.label)} uses</th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="legend small" style="margin-top:8px">${D.families.filter(f => f.id !== 'tests' && f.id !== 'reference').map(f => `<span><i class="dot" style="background:${FAM_COLOR(f.id)}"></i>${esc(f.name)} <span class="faint">${esc(f.note)}</span></span>`).join('')}</div>`;
+}
+/* What a change here can reach: everything that depends on it, then everything that depends on those.
+   One table with counts by kind answers "what would changing Card affect?" before the long lists below. */
+const REACH_GROUPS = [
+  ['Screens and JSON', k => k === 'view_template'],
+  ['Controllers', k => k === 'controller'],
+  ['Routes', k => k === 'route'],
+  ['Models', k => k === 'model'],
+  ['Background jobs', k => k === 'job' || k === 'scheduled_job'],
+  ['Emails', k => k === 'mailer'],
+  ['Other code', () => true],
+];
+function reachOf(id) {
+  const skip = x => !U[x] || x === id || U[x].plumbing || dead(x) || ['migration', 'database_table', 'caching', 'state_machine'].includes(U[x].kind);
+  const d1 = new Set(), d2 = new Set();
+  for (const e of IN[id] || []) if (e.fam !== 'tests' && !skip(e.from)) d1.add(e.from);
+  for (const a of d1) for (const e of IN[a] || []) if (e.fam !== 'tests' && e.fam !== 'reference' && !skip(e.from) && !d1.has(e.from)) d2.add(e.from);
+  const group = set => { const g = REACH_GROUPS.map(() => []); for (const x of set) g[REACH_GROUPS.findIndex(([, t]) => t(U[x].kind))].push(x); return g; };
+  return {g1: group(d1), g2: group(d2), n1: d1.size, n2: d2.size};
+}
+function reachHtml(u) {
+  const r = reachOf(u.id); if (r.n1 + r.n2 < 3) return '';
+  const tests = (IN[u.id] || []).filter(e => e.fam === 'tests').length;
+  const reqs = new Set([...flowsThrough(u.id), ...flowsLoading(u.id)]).size;
+  const open = S.reachOpen && S.reachOpen.startsWith(u.id + '|') ? S.reachOpen.slice(u.id.length + 1) : null;
+  const cell = (list, key) => list.length ? `<button class="small cnt" data-reach="${esc(u.id + '|' + key)}" aria-expanded="${open === key}">${list.length}</button>` : '<span class="faint">—</span>';
+  const rows = REACH_GROUPS.map(([name], i) => (r.g1[i].length || r.g2[i].length) ? `<tr><th scope="row">${esc(name)}</th><td>${cell(r.g1[i], '1|' + i)}</td><td>${cell(r.g2[i], '2|' + i)}</td></tr>` : '').join('');
+  let list = '';
+  if (open) { const [d, i] = open.split('|'), items = (d === '1' ? r.g1 : r.g2)[+i].map(x => U[x]).sort(byImp);
+    list = `<div class="reachlist"><p class="small muted" style="margin:0 0 6px">${esc(REACH_GROUPS[+i][0])}, ${d === '1' ? `linked to ${esc(u.label)} directly` : 'one step further out'}:</p><div class="chips">${items.slice(0, S.expanded['reach|' + open] ? 999 : 40).map(x => ulink(x.id) + chgPill(x.id)).join('')}</div>${items.length > 40 && !S.expanded['reach|' + open] ? `<button class="small" data-expand="reach|${esc(open)}">Show all ${items.length}</button>` : ''}</div>`; }
+  return `<h2>If it changes</h2><p class="small muted" style="margin-top:-4px">What depends on ${esc(u.label)}, and what depends on those. Press a number to list them.</p>
+    <div class="reach"><div class="tablebox"><table class="facts reachtbl"><thead><tr><th></th><th>Directly</th><th>One step further</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="reachside small">${reqs ? `<p><b>${reqs}</b> traced request${reqs > 1 ? 's' : ''} run or load it <a href="#reqs" data-scroll="reqs">see below</a></p>` : ''}<p><b>${tests}</b> test file${tests === 1 ? '' : 's'} cover it directly${tests ? '' : ', so a change here is not caught by its own tests'}</p></div></div>${list}`;
 }
 function viewUnit() {
   const u = U[S.unit]; if (!u) return '<div class="empty">Pick something first.</div>';
@@ -411,11 +454,12 @@ function viewUnit() {
     <div class="badges"><span class="pill">${esc(u.kindLabel)}</span>${chgPill(u.id)}${u.beacons.map(b => `<span class="beacon">${esc(b)}</span>`).join('')}</div>
     ${u.purpose ? `<p class="lead">${esc(u.purpose)}</p>` : ''}
     ${u.areaGuessed && u.area !== 'Shared' ? `<p class="small faint">Area guessed from the name; it has no namespace.</p>` : ''}
+    ${reachHtml(u)}
     <h2>Where it sits</h2>${ladderHtml(u)}
     <div class="cols" style="margin-top:28px"><div><h2>Details</h2>${factsHtml(u) || '<p class="muted">No extra facts for this kind yet.</p>'}</div>
-      <div>${fl.length ? `<h2>Requests and jobs through it (${fl.length})</h2><div class="rows">${fl.slice(0, 8).map(e => `<div class="row"><div><a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a></div><span class="small muted">${D.flows[e].stops.length} stops</span></div>`).join('')}</div>${fl.length > 8 ? `<p class="small faint">and ${fl.length - 8} more</p>` : ''}` : ''}
+      <div id="reqs">${fl.length ? `<h2>Requests and jobs through it (${fl.length})</h2><div class="rows">${fl.slice(0, 8).map(e => `<div class="row"><div><a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a></div><span class="small muted">${D.flows[e].stops.length} stops</span></div>`).join('')}</div>${fl.length > 8 ? `<p class="small faint">and ${fl.length - 8} more</p>` : ''}` : ''}
       ${(ld => ld.length ? `<h2>Requests that load it (${ld.length})</h2><p class="small muted">Their controller sets it up before the action, so a change to it can change these too.</p><div class="rows">${ld.slice(0, S.expanded[u.id + '|loads'] ? 999 : 8).map(e => `<div class="row"><div><a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a></div><span class="small muted">${esc(D.flows[e].stops.find(st => st.kind === 'controller')?.unit || '')}</span></div>`).join('')}</div>${ld.length > 8 && !S.expanded[u.id + '|loads'] ? `<button class="small" data-expand="${esc(u.id)}|loads">Show ${ld.length - 8} more</button>` : ''}` : '')(flowsLoading(u.id).filter(e => !fl.includes(e)))}
-      <details style="margin-top:16px" id="srcbox"><summary>Show the code</summary><div id="src" class="small muted">Loading…</div></details></div></div></section>`;
+      <details style="margin-top:16px" id="srcbox"><summary>Show the code <span class="small faint">as it is now${u.changed || u.new ? ", after the changes under review" : ""}</span></summary><div id="src" class="small muted">Loading…</div></details></div></div></section>`;
 }
 // A policy's rules, read from its own code: each `def name?` and, for one-line rules, what it allows.
 async function loadRules() {
@@ -462,16 +506,20 @@ function flowMap(f) {
   const phase = new Map(); const mark = (s, bg) => { const b = bg || later(s); phase.set(s, b); kids.get(s).forEach(k => mark(k, b)); }; mark(root, false);
   const now = stops.filter(s => !phase.get(s)).length, jobs = stops.filter(s => s.how === 'async').length, mails = stops.filter(s => s.how === 'mail').length;
   const checks = f.stops.filter(s => s.kind === 'filter').length;
-  const W = 172, H = 42, CW = 214, RH = 52, pos = new Map(); let row = 0, maxD = 0;
+  // A job whose only work is one method call reads better as one box: "DetectionJob → detect_activity_spikes".
+  const via = new Map();
+  for (const s of stops) { const ks = kids.get(s); if (s.how === 'async' && ks.length === 1 && ks[0].how === 'call' && ks[0].label.includes('#')) { const k = ks[0]; via.set(s, k); kids.set(s, kids.get(k)); kids.set(k, []); } }
+  const merged = new Set(via.values());
+  const W = 176, H = 42, CW = 212, RH = 52, pos = new Map(); let row = 0, maxD = 0;
   const place = (s, d) => { maxD = Math.max(maxD, d); const ks = kids.get(s); if (!ks.length) { pos.set(s, {x: d * CW, y: row++ * RH}); return; }
     ks.forEach(k => place(k, d + 1)); const ys = ks.map(k => pos.get(k).y); pos.set(s, {x: d * CW, y: (Math.min(...ys) + Math.max(...ys)) / 2}); };
   place(root, 0);
-  const short = t => t.length > 24 ? t.slice(0, 23) + '…' : t;
+  const short = t => t.length > 25 ? t.slice(0, 24) + '…' : t;
   const tail = id => (id || '').split('::').pop();
   const lines = s => {
     if (s.kind === 'callbacks') return [tail(s.unit) + ' callbacks', s.label.replace(/^.* on /, 'when it is ') + 'd'];
     const [cls, m] = s.label.split('#');
-    if (s.how === 'async') return [tail(cls), 'background job'];
+    if (s.how === 'async') return [tail(cls), via.has(s) ? 'job, runs ' + via.get(s).label.split('#')[1] : 'background job'];
     if (s.how === 'mail') return [m || tail(cls), 'email from ' + tail(cls)];
     if (s === root) return [f.route ? `${f.route.verb} ${f.route.path}` : tail(cls), tail(cls) + (m ? '#' + m : '')];
     return [m || tail(cls), tail(cls)];
@@ -482,6 +530,7 @@ function flowMap(f) {
     edges.push(`<path class="fm-e ${later(k) ? 'later' : k.kind === 'callbacks' ? 'cb' : ''}" d="M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}"/>`);
   }
   for (const s of stops) {
+    if (merged.has(s)) continue;
     const p = pos.get(s), [l1, l2] = lines(s), i = f.stops.indexOf(s), chg = s.unit && U[s.unit]?.changed && S.marks;
     const cls = ['fm-n', s === root ? 'root' : '', later(s) ? 'later' : phase.get(s) ? 'bg' : '', s.kind === 'callbacks' ? 'cb' : '', chg ? 'chg' : ''].join(' ');
     boxes.push(`<g class="${cls}" data-stopjump="${i}" tabindex="0" role="button" aria-label="${esc(l1 + ', ' + l2)}. Show this step"><title>${esc(s.label)}</title><rect x="${p.x}" y="${p.y}" width="${W}" height="${H}" rx="6"/><text x="${p.x + 10}" y="${p.y + 17}" class="t1">${esc(short(l1))}</text><text x="${p.x + 10}" y="${p.y + 33}" class="t2">${esc(short(l2))}</text></g>`);
@@ -578,13 +627,21 @@ function causedGroups(list) {
   }
   return [...groups.values()];
 }
-function causedText(list) {
+// Which chapter a risk comes from: the one whose steps change the part that owns it.
+function causedChapter(r) {
+  const chs = D.changes.chapters, owner = r.owner || r.unit;
+  let i = chs.findIndex(ch => ch.steps.some(st => st.unit === owner));
+  if (i < 0 && U[owner]?.file) i = chs.findIndex(ch => (ch.commit.files || []).includes(U[owner].file));
+  return i;
+}
+function causedText(list, withChapter = true) {
   return causedGroups(list).map(g => {
     const r = g[0], units = g.map(x => x.unit);
     const names = units.slice(0, 3).map(u => ulink(u)).join(', ') + (units.length > 3 ? ` and ${units.length - 3} more` : '');
     if (r.what) {
       const where = r.owner && units.some(u => u !== r.owner) ? `In ${ulink(r.owner)}, ${esc(r.what)}` : esc(r.what[0].toUpperCase() + r.what.slice(1));
-      return `<p>${where}. This changes the checks that run before ${units.length} ${units.length > 1 ? 'controllers' : 'controller'}: ${names}.</p>`;
+      const ci = withChapter ? causedChapter(r) : -1;
+      return `<p>${where}. This changes the checks that run before ${units.length} ${units.length > 1 ? 'controllers' : 'controller'}: ${names}.${ci >= 0 ? ` <a href="#changes" data-chapter="${ci}" data-step="0">From chapter ${ci + 1}</a>` : ''}</p>`;
     }
     return `<p>${esc(r.kind.replace(/_/g, ' '))} in ${names}.</p>`;
   }).join('');
@@ -603,6 +660,7 @@ function chapterImpact(ch) {
     `<tr><th scope="row">Used by</th><td>${top.length ? `${top.length} other part${top.length > 1 ? 's' : ''}: ${top.slice(0, 5).map(x => ulink(x.id)).join(', ')}${top.length > 5 ? ` and ${top.length - 5} more` : ''}` : '<span class="faint">nothing else links to it</span>'}</td></tr>`,
     `<tr><th scope="row">Runs in</th><td>${flows.length ? `${flows.length} request${flows.length > 1 ? 's' : ''} or job${flows.length > 1 ? 's' : ''}: ${flows.slice(0, 5).map(flowLink).join(', ')}${flows.length > 5 ? ` and ${flows.length - 5} more` : ''}` : '<span class="faint">no traced request or job</span>'}</td></tr>`,
     (ld => ld.length ? `<tr><th scope="row">Also loaded by</th><td>${ld.length} request${ld.length > 1 ? 's' : ''} whose controller sets it up first: ${ld.slice(0, 5).map(flowLink).join(', ')}${ld.length > 5 ? ` and ${ld.length - 5} more` : ''}</td></tr>` : '')([...new Set(parts.flatMap(flowsLoading))].filter(e => !flows.includes(e))),
+    (cs => cs.length ? `<tr class="riskrow"><th scope="row">Risk</th><td>${causedText(cs, false)}</td></tr>` : '')(D.changes.caused.filter(r => D.changes.chapters[causedChapter(r)] === ch)),
     tests ? `<tr><th scope="row">Tests</th><td>${tests} test file${tests > 1 ? 's' : ''} changed too. Tests have no step of their own; each part's page lists its tests.</td></tr>` : ''];
   return `<div class="tablebox" style="margin-top:8px"><table class="facts small"><caption class="sr">What this commit reaches</caption><tbody>${rows.join('')}</tbody></table></div>`;
 }
@@ -615,7 +673,7 @@ function viewChanges() {
   const head = `<section><h1>What changed</h1>
     <p class="lead">${chs.length === c.commits.length ? `${c.commits.length} commits` : `${chs.length} of ${c.commits.length} commits`} changed ${changedParts().length} parts of ${esc(D.app.name)}. ${(l => `The latest to change app code is <b>${esc(l.message)}</b>, ${esc(when(l.date))}.`)(chs.map(x => x.commit).sort((a, b) => b.date.localeCompare(a.date))[0])} The review below reads each commit as a chapter, riskiest first; each step is one part, in the order a request reaches it.</p>
     ${commitList()}
-    <div class="tri"><div class="card caused">${(n => `<b>${n}</b>${n === 1 ? 'risk' : 'risks'} caused by these changes`)(causedGroups(c.caused).length)}<div class="small muted">${causedText(c.caused)}</div></div>
+    <div class="tri"><div class="card caused">${(n => `<b>${n}</b>${n === 1 ? 'risk' : 'risks'} caused across all ${chs.length} commits`)(causedGroups(c.caused).length)}<div class="small muted">${causedText(c.caused)}</div></div>
       <div class="card affected"><b>${affFlows.size}</b>requests and jobs that now behave differently<div class="small muted">${[...affFlows].slice(0, 4).map(e => esc(flowTitle(e))).join('; ')}${affFlows.size > 4 ? '…' : ''}</div></div>
       <div class="card existing"><b>${Object.values(c.existing).reduce((a, b) => a + b, 0)}</b>issues that were already there<div class="small muted">${esc(existing)}. Not caused by these changes, so left out of the review.</div></div></div>`;
   if (S.az) {
@@ -671,7 +729,7 @@ function render() {
   if (S.view === 'unit') { const d = $('#srcbox'); d && d.addEventListener('toggle', () => d.open && loadSource(), {once: true}); }
 }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-go],[data-open],[data-flow],[data-ask],[data-area],[data-expand],[data-toggle],[data-dial],[data-pin],[data-mapsel],[data-mapsel-area],[data-flowsof],[data-chapter],[data-step-go],[data-review],[data-trail],[data-stopjump],#sugg button');
+  const t = e.target.closest('[data-go],[data-open],[data-flow],[data-ask],[data-area],[data-expand],[data-toggle],[data-dial],[data-pin],[data-mapsel],[data-mapsel-area],[data-flowsof],[data-chapter],[data-step-go],[data-review],[data-trail],[data-stopjump],[data-reach],[data-scroll],#sugg button');
   if (!t) return;
   if (t.tagName === 'A') e.preventDefault();
   const d = t.dataset;
@@ -695,6 +753,8 @@ document.addEventListener('click', e => {
   if (d.flowsof) { const fl = flowsThrough(d.flowsof); return go('flow', {flow: fl.sort((a, b) => D.flows[b].stops.length - D.flows[a].stops.length)[0]}); }
   if (d.chapter !== undefined) { S.az = false; go('changes', {chapter: +d.chapter, step: +(d.step || 0)}); return showStep(); }
   if (d.stopjump !== undefined) return jumpToStop(d.stopjump);
+  if (d.reach) { S.reachOpen = S.reachOpen === d.reach ? null : d.reach; return render(); }
+  if (d.scroll) { document.getElementById(d.scroll)?.scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
   if (d.stepGo) return stepGo(+d.stepGo);
   if (d.review) { S.reviewed[d.review] = !S.reviewed[d.review]; store.set('reviewed', S.reviewed); if (S.reviewed[d.review]) return stepGo(1); return render(); }
   if (d.trail) { const en = S.trail[+d.trail]; if (en) { S.trail = S.trail.slice(0, +d.trail); go(en.view, en.view === 'unit' ? {unit: en.id} : en.view === 'flow' ? {flow: en.id} : {}); } }

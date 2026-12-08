@@ -39,6 +39,9 @@ button:disabled{opacity:.45;cursor:default}
 .muted{color:var(--muted)}.faint{color:var(--faint)}.small{font-size:13px}
 .pill{display:inline-block;font-size:12px;line-height:1.4;padding:1px 7px;border-radius:999px;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
 .pill.chg{border-color:var(--change);color:var(--change);background:var(--change-bg)}.pill.new{border-color:var(--change);color:var(--panel);background:var(--change)}
+.pill.dead{border-style:dashed;color:var(--faint);margin-left:5px;font-size:11px}a.deadlink{color:var(--muted);text-decoration-style:dashed}
+.riskrow th{color:var(--risk)}.riskrow td p{margin:0}
+.callout{border:1px solid var(--risk);background:var(--risk-bg);border-radius:8px;padding:10px 12px;margin:10px 0;font-size:14px;line-height:1.5}
 .pill.risk{border-color:var(--risk);color:var(--risk);background:var(--risk-bg)}.pill.ok{border-color:var(--accent);color:var(--accent);background:var(--accent-bg)}
 .beacon{font-family:var(--mono);font-size:12px;padding:1px 6px;border-radius:4px;background:var(--stripe);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 /* top bar */
@@ -150,6 +153,10 @@ select{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line2
 .fm-n .t1{font-size:13px;fill:var(--ink);font-weight:600}.fm-n .t2{font-size:11.5px;fill:var(--muted)}
 .fm-n:hover rect,.fm-n:focus rect{stroke:var(--accent);stroke-width:2.5}.fm-n:focus{outline:none}
 .stop.flash>.body{animation:flash 1.4s ease-out}@keyframes flash{0%{background:var(--accent-bg)}100%{background:transparent}}
+.reach{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}.reach .tablebox{flex:0 0 auto}.reachtbl th,.reachtbl td{padding:5px 12px}.reachtbl td{text-align:center}.reachtbl tbody tr:nth-child(even){background:var(--stripe)}
+.reachside{flex:1 1 220px;color:var(--muted)}.reachside p{margin:4px 0}.reachside b{color:var(--ink)}
+button.cnt{min-width:44px;font-variant-numeric:tabular-nums}button.cnt[aria-expanded=true]{background:var(--accent-bg);border-color:var(--accent)}
+.reachlist{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--panel)}.reachlist .chips{display:flex;flex-wrap:wrap;gap:4px 14px}
 .ops.inner{margin:2px 0 4px 6px;padding-left:12px;border-left:2px solid var(--line2)}
 .transfer{font-size:12px;color:var(--async);font-weight:600;margin-bottom:2px}
 .stop.chgd .body b{color:var(--change)}
