@@ -585,15 +585,19 @@ async function loadSource() {
 }
 
 /* One line of a stop. A line that calls a method of the same class can be opened to show that method's lines. */
-function opHtml(o, owner, newOp, depth = 0) {
-  if (o.label) return `<li class="faint small">${esc(o.text)}</li>`;
+// Every line text in a stop, inner lines included, to compare a trace with its before-version.
+function opTexts(ops, set = new Set()) { for (const o of ops || []) { if (!o.more) set.add(o.text); opTexts(o.sub, set); } return set; }
+const hasNew = (o, prev) => prev && (o.sub || []).some(x => (!x.more && !prev.has(x.text)) || hasNew(x, prev));
+function opHtml(o, owner, prev, depth = 0) {
+  const newOp = prev && !o.more && !prev.has(o.text);
+  if (o.label) return `<li class="faint small">${esc(o.text)}${newOp ? ' <span class="pill new">new</span>' : ''}</li>`;
   if (o.more) return `<li class="faint small">${esc(o.text)}</li>`;
   const text = o.tx ? `<span class="faint">${esc(o.text)}</span>` : `<code>${esc(o.text)}</code>`;
   const tail = `${o.unit && o.unit !== owner ? ` ${ulink(o.unit, (o.go === 'async' ? '⇢ later: ' : o.go === 'mail' ? '✉ ' : '→ ') + unitName(o.unit))}` : ''}${o.cond && depth === 0 ? ` <span class="when">${condText(o.cond)}</span>` : ''}${o.effects?.length && !o.sub ? ` <span class="small">${esc(o.effects.join('; '))}</span>` : ''}${newOp ? ' <span class="pill new">new</span>' : ''}`;
   if (!o.sub?.length) return `<li>${text}${tail}</li>`;
   const v = o.via || {}, from = v.owner && v.owner !== owner ? ` from ${unitName(v.owner)}` : '';
   const n = o.sub.filter(x => !x.label && !x.more).length;
-  return `<li class="hasinner"><details${depth === 0 && o.sub.some(x => x.unit) ? ' open' : ''}><summary>${text}${tail} <span class="opener">${n} line${n > 1 ? 's' : ''} inside${esc(from)}</span></summary><ul class="ops inner">${o.sub.map(x => opHtml(x, owner, false, depth + 1)).join('')}</ul></details></li>`;
+  return `<li class="hasinner"><details${(depth === 0 && o.sub.some(x => x.unit)) || hasNew(o, prev) ? ' open' : ''}><summary>${text}${tail} <span class="opener">${n} line${n > 1 ? 's' : ''} inside${esc(from)}${hasNew(o, prev) ? ', some new' : ''}</span></summary><ul class="ops inner">${o.sub.map(x => opHtml(x, owner, prev, depth + 1)).join('')}</ul></details></li>`;
 }
 
 /* A small tree of the request: what it runs now, and what it hands to background jobs and emails.
@@ -681,11 +685,10 @@ function viewFlow() {
     const prev = cmp && beforeStops.get(stopKey(s));
     const changed = id && U[id]?.changed && S.marks;
     const queue = s.kind === 'job' && U[id]?.facts.queue ? ` on the ${U[id].facts.queue} queue` : '';
-    let ops = (s.ops || []).map(o => {
-      const newOp = prev && !prev.ops.some(p => p.text === o.text);
-      return opHtml(o, id, newOp);
-    });
-    if (prev) for (const p of prev.ops) if (!s.ops.some(o => o.text === p.text)) ops.push(`<li><code style="text-decoration:line-through">${esc(p.text)}</code> <span class="pill chg">removed</span></li>`);
+    const prevSet = prev ? opTexts(prev.ops) : null, nowSet = prev ? opTexts(s.ops) : null;
+    let ops = (s.ops || []).map(o => opHtml(o, id, prevSet));
+    if (prev) { const gone = [...prevSet].filter(t => !nowSet.has(t) && t.trim() && t.trim() !== '…');
+      if (gone.length) ops.push(`<li class="faint small">Lines the change took out:</li>` + gone.map(t => `<li><code style="text-decoration:line-through">${esc(t)}</code> <span class="pill chg">removed</span></li>`).join('')); }
     const cls = ['stop', s.kind === 'filter' ? 'filter' : '', s.how === 'async' ? 'async' : '', s.how === 'mail' ? 'mail' : '', s.kind === 'callbacks' ? 'callbacks' : '', changed || isNew ? 'chgd' : ''].join(' ');
     return `<div class="${cls}" id="st-${f.stops.indexOf(s)}"><div class="rail"><i></i></div><div class="body">
       ${s.how === 'async' || s.how === 'mail' ? `<div class="transfer">${esc(HOW[s.how])}${esc(queue)}${s.cond ? ', ' + condText(s.cond) : ''}</div>` : ''}
