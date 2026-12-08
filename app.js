@@ -170,7 +170,7 @@ function neighbours(id) {
 function viewMap() {
   const areas = D.areas, layers = D.layers;
   const lit = S.mapSel ? neighbours(S.mapSel) : new Map();
-  const cols = `140px repeat(${areas.length}, minmax(150px, 1fr))`;
+  const cols = `var(--lhw, 140px) repeat(${areas.length}, minmax(150px, 1fr))`;
   let html = `<div class="atlas ${S.mapSel ? 'focus' : ''}" style="grid-template-columns:${cols}"><div class="hd"></div>` +
     areas.map(a => `<div class="hd">${esc(a.name)}<small>${esc(a.note)}</small></div>`).join('');
   layers.forEach((l, li) => {
