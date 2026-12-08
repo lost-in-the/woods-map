@@ -1,0 +1,485 @@
+{
+/* Woods Map prototype. Data comes from data/data.json, exported from a Woods index. */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('wm:' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('wm:' + k, JSON.stringify(v)); } catch (e) {} }
+};
+let D, U, OUT = {}, IN = {}, SRC = null;
+const S = {
+  view: 'home', unit: store.get('unit', null), flow: store.get('flow', 'ArticlesController#publish'),
+  dial: 'close', plumb: false, marks: true, mapSel: null, expanded: {}, ask: null,
+  chapter: 0, step: 0, az: false, compare: true,
+  trail: store.get('trail', []), pins: store.get('pins', []), reviewed: store.get('reviewed', {})
+};
+const FAM_COLOR = f => `var(--${f})`;
+const VIEWS = ['home', 'map', 'unit', 'flow', 'changes'];
+
+/* ---------- helpers ---------- */
+const unitName = id => U[id] ? U[id].label : id;
+const ulink = (id, text) => U[id]
+  ? `<a data-unit="${esc(id)}" data-open="${esc(id)}">${esc(text ?? U[id].label)}</a>`
+  : `<span>${esc(text ?? id)}</span>`;
+const kindPill = id => U[id] ? `<span class="pill">${esc(U[id].kindLabel)}</span>` : '';
+const chgPill = id => !U[id] || !S.marks ? '' : U[id].new ? '<span class="pill new">new</span>' : U[id].changed ? '<span class="pill chg">changed</span>' : '';
+const areaOf = id => D.areas.find(a => a.id === U[id]?.area);
+const layerOf = id => D.layers.find(l => l.id === U[id]?.layer);
+function flowTitle(e) {
+  const f = D.flows[e];
+  if (f && f.route) return `${f.route.verb} ${f.route.path}`;
+  if (e.endsWith('#perform')) return `${e.replace('#perform', '')} runs`;
+  return e;
+}
+function condText(c) { const m = /^(if|unless) (.+)$/.exec(c || ''); return m ? `only ${m[1] === 'if' ? 'when' : 'unless'} <code>${esc(m[2])}</code>${m[1] === 'if' ? ' is true' : ''}` : esc(c); }
+function flowArea(e) { const id = e.split('#')[0]; return U[id]?.area || 'Shared'; }
+function flowsThrough(id) { return Object.keys(D.flows).filter(e => D.flows[e].stops.some(s => s.unit === id)); }
+
+/* ---------- navigation and trail ---------- */
+function go(view, opts = {}) {
+  if (opts.unit) { S.unit = opts.unit; store.set('unit', S.unit); }
+  if (opts.flow) { S.flow = opts.flow; store.set('flow', S.flow); }
+  if (opts.sel !== undefined) S.mapSel = opts.sel;
+  if (opts.chapter !== undefined) { S.chapter = opts.chapter; S.step = opts.step || 0; }
+  S.view = view;
+  const label = view === 'unit' ? unitName(S.unit) : view === 'flow' ? flowTitle(S.flow) : {home: 'Start', map: 'Map', changes: 'Changes'}[view];
+  const last = S.trail[S.trail.length - 1];
+  const entry = {view, id: view === 'unit' ? S.unit : view === 'flow' ? S.flow : null, label};
+  if (!last || last.view !== entry.view || last.id !== entry.id) { S.trail.push(entry); S.trail = S.trail.slice(-8); store.set('trail', S.trail); }
+  if (location.hash !== '#' + view) history.pushState(null, '', '#' + view);
+  render();
+  window.scrollTo(0, 0);
+}
+function fromHash() { const h = location.hash.slice(1); S.view = VIEWS.includes(h) ? h : 'home'; if (S.view === 'unit' && !U[S.unit]) S.view = 'home'; render(); }
+window.addEventListener('popstate', fromHash);
+
+function renderTrail() {
+  const pins = S.pins.filter(id => U[id]);
+  const t = S.trail.slice(-6);
+  $('#trail').innerHTML =
+    `<button data-go="home" title="Go back to the start page">Back to start</button>` +
+    (pins.length ? `<span class="lab">Pinned</span><div class="pins">${pins.map(id => `<button data-open="${esc(id)}" data-unit="${esc(id)}">${esc(unitName(id))}</button>`).join('')}</div>` : '') +
+    `<span class="lab">Your trail</span>` +
+    t.map((e, i) => `${i ? '<span class="sep">›</span>' : ''}<button data-trail="${S.trail.length - t.length + i}" ${i === t.length - 1 ? 'aria-current="page"' : ''}>${esc(e.label)}</button>`).join('');
+}
+
+/* ---------- search: pick, don't recall ---------- */
+const searchIndex = () => {
+  const items = Object.values(U).map(u => ({type: 'unit', id: u.id, text: u.label, sub: `${u.kindLabel} · ${u.area}`, imp: u.importance, plumb: u.plumbing,
+    hay: (u.label + ' ' + (u.facts.path || '') + ' ' + u.kindLabel + ' ' + u.area).toLowerCase()}));
+  for (const e of Object.keys(D.flows)) items.push({type: 'flow', id: e, text: flowTitle(e), sub: `What happens · ${e}`, imp: 0, hay: (flowTitle(e) + ' ' + e).toLowerCase()});
+  return items;
+};
+let IDX = [];
+function search(q) {
+  const words = q.toLowerCase().trim().split(/\s+/).filter(Boolean).map(w => w.replace(/(ies)$/, 'y').replace(/s$/, ''));
+  if (!words.length) return [];
+  return IDX.map(it => {
+    let s = 0;
+    for (const w of words) {
+      const i = it.hay.indexOf(w);
+      if (i < 0) return null;
+      s += i === 0 ? 3 : /[\s:_/#.]/.test(it.hay[i - 1]) ? 2 : 1;
+    }
+    const lab = it.text.toLowerCase().replace(/^.*::/, '');
+    if (words.length === 1 && (lab === words[0] || lab === words[0] + 's')) s += 4;
+    return {...it, score: s + it.imp * 3 - (it.plumb ? 3 : 0) - (it.type === 'flow' ? 1.5 : 0)};
+  }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 12);
+}
+let suggOn = -1, suggList = [];
+function showSugg() {
+  const q = $('#q').value; suggList = search(q); suggOn = suggList.length ? 0 : -1;
+  const box = $('#sugg');
+  if (!q.trim()) { box.classList.remove('open'); return; }
+  box.innerHTML = suggList.length
+    ? suggList.map((it, i) => `<button role="option" data-i="${i}" class="${i === suggOn ? 'on' : ''}"><span>${esc(it.text)}</span><span class="small muted">${esc(it.sub)}</span></button>`).join('')
+    : `<div class="empty">Nothing matches “${esc(q)}”. Try one word, or <a data-go="map">browse the map</a>.</div>`;
+  box.classList.add('open');
+}
+function pickSugg(i) {
+  const it = suggList[i]; if (!it) return;
+  $('#sugg').classList.remove('open'); $('#q').value = ''; $('#q').blur();
+  it.type === 'unit' ? go('unit', {unit: it.id}) : go('flow', {flow: it.id});
+}
+$('#q').addEventListener('input', showSugg);
+$('#q').addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); suggOn = Math.max(0, Math.min(suggList.length - 1, suggOn + (e.key === 'ArrowDown' ? 1 : -1))); [...$('#sugg').children].forEach((b, i) => b.classList.toggle('on', i === suggOn)); }
+  if (e.key === 'Enter') { e.preventDefault(); pickSugg(suggOn); }
+  if (e.key === 'Escape') { $('#sugg').classList.remove('open'); }
+});
+$('#q').addEventListener('blur', () => setTimeout(() => $('#sugg').classList.remove('open'), 200));
+
+/* ---------- Ask (home) ---------- */
+const ICON = {
+  where: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  what: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/>',
+  when: '<path d="M4 12h4l3-6 4 12 3-6h2"/>',
+  uses: '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.3 11l7.4-4M8.3 13l7.4 4"/>',
+  changed: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/>'
+};
+const svgIcon = k => `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+const QUESTIONS = [
+  ['where', 'Where is something?', 'Browse the app by area, no names needed'],
+  ['what', 'What does something do?', 'Open a profile: its data, rules and links'],
+  ['when', 'What happens when…?', 'Follow a request or job from start to end'],
+  ['uses', 'What uses something?', 'See what depends on it, nearest first'],
+  ['changed', 'What changed recently?', 'Review the latest changes as a short story']
+];
+function topUnits(filter, n) { return Object.values(U).filter(u => !u.plumbing && filter(u)).sort((a, b) => b.importance - a.importance).slice(0, n); }
+function unitRows(list, sub) {
+  return `<div class="rows">${list.map(u => `<div class="row"><div>${ulink(u.id)} ${chgPill(u.id)}</div><span class="pill">${esc(u.kindLabel)}</span><div class="sub">${esc(sub ? sub(u) : u.purpose || u.area)}</div></div>`).join('')}</div>`;
+}
+function askPanel(k) {
+  if (k === 'where') return `<div class="pick"><p class="muted">Canopy has ${D.areas.length} areas. Pick one to see its most connected parts, or <a data-go="map">open the whole map</a>.</p>
+    <div class="questions">${D.areas.filter(a => a.id !== 'Shared').map(a => `<div class="card"><h3>${esc(a.name)}</h3><p class="small muted" style="margin:2px 0 10px">${esc(a.note)}</p>
+    ${topUnits(u => u.area === a.id && ['model', 'controller', 'service', 'job'].includes(u.kind), 4).map(u => `<div style="margin:3px 0">${ulink(u.id)} <span class="faint small">${esc(u.kindLabel)}</span></div>`).join('')}
+    <button class="small" style="margin-top:8px" data-mapsel-area="${esc(a.id)}">Show ${esc(a.name)} on the map</button></div>`).join('')}</div></div>`;
+  if (k === 'what' || k === 'uses') {
+    const recent = [...new Set(S.trail.filter(t => t.view === 'unit' && U[t.id]).map(t => t.id).reverse())].slice(0, 5);
+    const verb = k === 'uses' ? 'uses' : 'does';
+    return `<div class="pick">${recent.length ? `<div class="grouphead">You looked at these recently</div>${unitRows(recent.map(id => U[id]))}` : ''}
+      <div class="grouphead">The app's main parts, most connected first</div>${unitRows(topUnits(u => ['model', 'controller', 'service', 'job', 'mailer'].includes(u.kind), 10))}
+      <p class="small muted">Not here? Type one word in the search box above, for example “invoice”. Pick any name to see what it ${verb}.</p></div>`;
+  }
+  if (k === 'when') {
+    const groups = {};
+    for (const e of Object.keys(D.flows)) (groups[flowArea(e)] ||= []).push(e);
+    return `<div class="pick">${D.areas.filter(a => groups[a.id]).map(a => `<div class="grouphead">${esc(a.name)}</div><div class="rows">${groups[a.id].sort((x, y) => D.flows[y].stops.length - D.flows[x].stops.length).slice(0, 8).map(e => `<div class="row"><div><a data-flow="${esc(e)}">${esc(flowTitle(e))}</a></div><span class="small muted">${D.flows[e].stops.length} stops</span><div class="sub mono">${esc(e)}</div></div>`).join('')}</div>`).join('')}</div>`;
+  }
+  if (k === 'changed') { const c = D.changes; return `<div class="pick card"><p style="margin:0 0 10px">${c.commits.length} commits changed ${c.changedCount} parts of the app. They read as ${c.chapters.length} chapters, riskiest first.</p>
+    <div class="rows">${c.chapters.map((ch, i) => `<div class="row"><div><b>${i + 1}. ${esc(ch.commit.message)}</b></div><span class="pill ${i === 0 ? 'risk' : ''}">${i === 0 ? 'read first' : 'then'}</span><div class="sub">${esc(ch.why.join('; '))}</div></div>`).join('')}</div>
+    <div style="margin-top:12px"><button class="primary" data-go="changes">Start the review</button></div></div>`; }
+  return '';
+}
+function viewHome() {
+  const last = S.trail.slice().reverse().find(t => t.view === 'unit' || t.view === 'flow');
+  return `<section><h1>What do you want to know about Canopy?</h1>
+    <p class="lead">${esc(D.app.about)} Pick a question; you can always get back here from the bar at the bottom.</p>
+    ${last ? `<div class="resume"><span class="muted">Pick up where you left off:</span><button ${last.view === 'unit' ? `data-open="${esc(last.id)}"` : `data-flow="${esc(last.id)}"`}>${esc(last.label)}</button></div>` : ''}
+    <div class="questions">${QUESTIONS.map(([k, t, s]) => `<button class="q" data-ask="${k}" aria-pressed="${S.ask === k}">${svgIcon(k)}<div><b>${esc(t)}</b><span>${esc(s)}</span></div></button>`).join('')}</div>
+    ${S.ask ? askPanel(S.ask) : ''}</section>`;
+}
+
+/* ---------- Map (atlas: areas x layers) ---------- */
+function neighbours(id) {
+  const m = new Map();
+  for (const e of OUT[id] || []) if (e.fam !== 'tests') m.set(e.to, m.get(e.to) || e.fam);
+  for (const e of IN[id] || []) if (e.fam !== 'tests') m.set(e.from, m.get(e.from) || e.fam);
+  return m;
+}
+function viewMap() {
+  const areas = D.areas, layers = D.layers;
+  const lit = S.mapSel ? neighbours(S.mapSel) : new Map();
+  const cols = `150px repeat(${areas.length}, minmax(130px, 1fr))`;
+  let html = `<div class="atlas ${S.mapSel ? 'focus' : ''}" style="grid-template-columns:${cols}"><div class="hd"></div>` +
+    areas.map(a => `<div class="hd">${esc(a.name)}<small>${esc(a.note)}</small></div>`).join('');
+  layers.forEach((l, li) => {
+    html += `<div class="lh ${li % 2 ? 'cell alt' : ''}" style="border-top:1px solid var(--line)">${esc(l.name)}<small>${esc(l.note)}</small></div>`;
+    for (const a of areas) {
+      let list = Object.values(U).filter(u => u.area === a.id && u.layer === l.id && (S.plumb || !u.plumbing)).sort((x, y) => (y.importance - x.importance) || x.label.localeCompare(y.label));
+      const key = a.id + '|' + l.id, cap = S.expanded[key] ? 999 : 6;
+      let shown = list.slice(0, cap);
+      if (S.mapSel) { const extra = list.slice(cap).filter(u => lit.has(u.id) || u.id === S.mapSel); shown = shown.concat(extra); }
+      const rest = list.length - shown.length;
+      html += `<div class="cell ${li % 2 ? 'alt' : ''}">` + shown.map(u => {
+        const f = lit.get(u.id);
+        const cls = ['chip', u.plumbing ? 'plumb' : '', S.marks && u.changed ? 'chg' : '', u.id === S.mapSel ? 'sel' : '', f ? 'lit' : ''].join(' ');
+        return `<button class="${cls}" data-sel="${esc(u.id)}" data-unit="${esc(u.id)}" ${f ? `style="border-color:${FAM_COLOR(f)}"` : ''} aria-pressed="${u.id === S.mapSel}"><span class="nm">${esc(u.label)}</span>${S.marks && u.new ? '<span class="pill new">new</span>' : ''}</button>`;
+      }).join('') + (rest > 0 ? `<button class="more" data-expand="${esc(key)}">${rest} more</button>` : '') + (list.length === 0 ? '<span class="faint small" style="padding:4px">none</span>' : '') + '</div>';
+    }
+  });
+  html += '</div>';
+  return `<section><h1>Map of Canopy</h1>
+    <p class="lead">Each column is an area of the app and each row is a layer, from where requests come in down to where data is stored. Boxes never move. Pick one to light up what it connects to.</p>
+    <div class="atlas-tools"><button class="small" data-toggle="marks" aria-pressed="${S.marks}">Mark recent changes</button>
+      <button class="small" data-toggle="plumb" aria-pressed="${S.plumb}">Show base classes and plumbing</button>
+      ${S.mapSel ? '<button class="small" data-sel="">Clear selection</button>' : ''}
+      <div class="legend">${D.families.filter(f => f.id !== 'tests').map(f => `<span><i class="dot" style="background:${FAM_COLOR(f.id)}"></i>${esc(f.name)}</span>`).join('')}</div></div>
+    <div class="split"><div class="atlas-wrap">${html}</div><aside class="side">${mapSide(lit)}</aside></div></section>`;
+}
+function mapSide(lit) {
+  if (!S.mapSel) {
+    const ch = Object.values(U).filter(u => u.changed && !u.plumbing && u.kind !== 'caching');
+    return `<div class="card"><h3>Pick any box</h3><p class="small muted">Its connections light up, coloured by kind of link, and everything else fades. Hover a box for a quick look.</p>
+      ${S.marks && ch.length ? `<div class="grouphead">Changed since generation 1 (${ch.length})</div>${ch.map(u => `<div>${ulink(u.id)} ${chgPill(u.id)}</div>`).join('')}` : ''}</div>`;
+  }
+  const u = U[S.mapSel]; const counts = {};
+  for (const f of lit.values()) counts[f] = (counts[f] || 0) + 1;
+  return `<div class="card"><div class="crumbs">${esc(u.area)} › ${esc(layerOf(u.id).name)}</div><h2>${esc(u.label)}</h2>
+    <div class="badges"><span class="pill">${esc(u.kindLabel)}</span>${chgPill(u.id)}</div>
+    ${u.purpose ? `<p class="small muted">${esc(u.purpose)}</p>` : ''}
+    <div class="grouphead">Connected to ${lit.size}</div>
+    ${D.families.filter(f => counts[f.id]).map(f => `<div class="small"><i class="dot" style="background:${FAM_COLOR(f.id)}"></i> ${counts[f.id]} ${esc(f.name.toLowerCase())} <span class="faint">(${esc(f.note)})</span></div>`).join('')}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="primary" data-open="${esc(u.id)}">Open profile</button>${flowsThrough(u.id).length ? `<button data-flowsof="${esc(u.id)}">Flows through it (${flowsThrough(u.id).length})</button>` : ''}</div></div>`;
+}
+
+/* ---------- Unit profile ---------- */
+function factsHtml(u) {
+  const f = u.facts, out = [];
+  const tbl = (head, rows) => `<div class="tablebox"><table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+  if (u.kind === 'model') {
+    const tableId = 'table:' + (f.table || '');
+    out.push(`<p class="small">Stored in ${U[tableId] ? ulink(tableId) : esc(f.table)}. Inherits from ${ulink(f.parent, f.parent)}${f.concerns?.length ? `, and includes ${f.concerns.map(c => ulink(c, c)).join(', ')}` : ''}.</p>`);
+    out.push(`<div class="grouphead">Callbacks written in this app, in run order</div>`);
+    out.push(f.callbacks.length ? tbl(['When', 'Runs', 'Effect'], f.callbacks.map(c => `<tr><td class="mono">${esc(c.event)}</td><td><span class="mono">${esc(c.name)}</span>${c.if ? `<div class="small muted">${esc(c.if)}</div>` : ''}</td><td class="small">${esc(c.effects.join('; ') || '—')}</td></tr>`)) : '<p class="small muted">None.</p>');
+    if (f.framework_callbacks) out.push(`<p class="small faint">${f.framework_callbacks} more callbacks come from Rails itself and are hidden.</p>`);
+    out.push(`<div class="grouphead">Associations</div>` + tbl(['Kind', 'Name', 'Model'], f.associations.map(a => `<tr><td class="mono small">${esc(a[0])}</td><td class="mono">${esc(a[1])}</td><td>${ulink(a[2], a[2])}</td></tr>`)));
+    if (f.scopes.length) out.push(`<div class="grouphead">Scopes</div><div class="badges">${f.scopes.map(s => `<span class="beacon">${esc(s)}</span>`).join('')}</div>`);
+    out.push(`<details><summary>${f.columns.length} columns</summary>${tbl(['Column', 'Type'], f.columns.map(c => `<tr><td class="mono">${esc(c[0])}</td><td class="small muted">${esc(c[1])}</td></tr>`))}</details>`);
+  } else if (u.kind === 'controller') {
+    out.push(`<div class="grouphead">Actions and the checks that run first</div>` + tbl(['Action', 'Route', 'App checks'], f.actions.map(a => `<tr><td class="mono">${esc(a.name)}</td><td>${a.path ? `<a data-flow="${esc(u.id + '#' + a.name)}">${esc(a.verb + ' ' + a.path)}</a>` : '—'}</td><td class="small">${esc(a.filters.join(', ') || '—')}</td></tr>`)));
+    if (f.framework_filters) out.push(`<p class="small faint">${f.framework_filters} more checks come from Rails itself and are hidden.</p>`);
+    if (f.filters.length) out.push(`<div class="grouphead">Checks (before_action and friends)</div>` + tbl(['Kind', 'Check', 'Defined in'], f.filters.map(x => `<tr><td class="mono small">${esc(x.kind)}</td><td class="mono">${esc(x.name)}</td><td>${ulink(x.owner, x.owner)}</td></tr>`)));
+  } else if (u.kind === 'job') {
+    out.push(`<p>Runs on the <b>${esc(f.queue || 'default')}</b> queue${f.params?.length ? ` with ${f.params.map(p => `<code>${esc(p)}</code>`).join(', ')}` : ''}.</p>`);
+    for (const [k, v] of Object.entries(f.effects || {})) out.push(`<p class="small">${esc(k.replace(/_/g, ' '))}: ${v.map(x => ulink(x, x)).join(', ')}</p>`);
+  } else if (u.kind === 'mailer') {
+    out.push(tbl(['Email', 'Template'], f.actions.map(a => `<tr><td class="mono">${esc(a)}</td><td class="small">${(f.templates[a] || []).map(t => esc(t.replace('app/views/', ''))).join('<br>')}</td></tr>`)));
+  } else if (u.kind === 'service') {
+    out.push(`<p>Call it with ${(f.entry || []).map(m => `<code>${esc(m)}</code>`).join(', ') || 'its public methods'}.</p>`);
+    for (const [k, v] of Object.entries(f.effects || {})) out.push(`<p class="small">${esc(k.replace(/_/g, ' '))}: ${[...new Set(v)].map(x => ulink(x, x)).join(', ')}</p>`);
+  } else if (u.kind === 'route') {
+    const ctl = f.to?.split('#')[0]; const cid = Object.keys(U).find(k => U[k].kind === 'controller' && k.toLowerCase().replace(/::/g, '/') === (ctl + 'controller').replace(/_/g, '')) ;
+    out.push(`<p>Sends <code>${esc(f.verb)} ${esc(f.path)}</code> to <code>${esc(f.to)}</code>.</p>`);
+    const fl = Object.keys(D.flows).find(e => D.flows[e].route && D.flows[e].route.path === f.path && D.flows[e].route.verb === f.verb);
+    if (fl) out.push(`<p><button class="primary" data-flow="${esc(fl)}">Follow this request</button></p>`);
+  } else if (u.kind === 'database_table' || u.kind === 'database_view') {
+    out.push(`<p class="small">Used by ${(f.models || []).map(m => ulink(m, m)).join(', ') || 'no model'}.</p>` + tbl(['Column', 'Type'], f.columns.map(c => `<tr><td class="mono">${esc(c[0])}</td><td class="small muted">${esc(c[1])}</td></tr>`)));
+  } else if (u.kind === 'concern') {
+    out.push(`<p class="small">A ${esc(f.scope || '')} concern. Adds methods ${(f.methods || []).map(m => `<code>${esc(m)}</code>`).join(', ') || '—'}${f.callbacks?.length ? `, callbacks ${f.callbacks.map(c => `<code>${esc(c)}</code>`).join(', ')}` : ''}${f.scopes?.length ? `, scopes ${f.scopes.map(c => `<code>${esc(c)}</code>`).join(', ')}` : ''}.</p>`);
+  }
+  if (f.git?.recent?.length) out.push(`<div class="grouphead">Recent history</div><div class="rows">${f.git.recent.map(c => `<div class="row"><div>${esc(c[1])}</div><span class="mono small faint">${esc(c[0])}</span></div>`).join('')}</div>`);
+  return out.join('');
+}
+function relations(id) {
+  const fam = {};
+  const add = (other, via, dir) => {
+    if (!U[other]) return; const e = {id: other, via, dir};
+    const f = D.families.find(x => x.id === (FAMV[via] || 'reference')).id;
+    (fam[f] ||= new Map());
+    if (!fam[f].has(other)) fam[f].set(other, e);
+  };
+  for (const e of OUT[id] || []) add(e.to, e.via, 'out');
+  for (const e of IN[id] || []) add(e.from, e.via, 'in');
+  return fam;
+}
+let FAMV = {};
+function relSentence(e, selfLabel) {
+  const w = D.viaWords[e.via] || e.via;
+  return e.dir === 'out' ? `${selfLabel} ${w} it` : `it ${w} ${selfLabel}`;
+}
+function viewUnit() {
+  const u = U[S.unit]; if (!u) return '<div class="empty">Pick something first.</div>';
+  const pinned = S.pins.includes(u.id);
+  const fam = relations(u.id);
+  const fl = flowsThrough(u.id);
+  const famOrder = ['data', 'request', 'async', 'reference', 'structure', 'tests'];
+  const limit = S.dial === 'just' ? 4 : 999;
+  let rel = '';
+  for (const f of famOrder) {
+    if (!fam[f]) continue;
+    let list = [...fam[f].values()].filter(e => !U[e.id].plumbing || S.dial === 'wider').sort((a, b) => U[b.id].importance - U[a.id].importance);
+    if (S.dial === 'just' && f === 'reference') continue;
+    if (!list.length) continue;
+    const shown = list.slice(0, limit);
+    const famInfo = D.families.find(x => x.id === f);
+    rel += `<div class="grouphead"><i class="dot" style="background:${FAM_COLOR(f)}"></i>${esc(famInfo.name)} <span class="faint" style="font-weight:400">${esc(famInfo.note)}</span></div><div class="rows">`;
+    for (const e of shown) {
+      rel += `<div class="row"><div>${ulink(e.id)} ${chgPill(e.id)}</div>${kindPill(e.id)}<div class="sub">${esc(e.dir === 'out' ? `${u.label} ${D.viaWords[e.via] || e.via} this` : `This ${D.viaWords[e.via] || e.via} ${u.label}`)}${U[e.id].purpose ? ' · ' + esc(U[e.id].purpose) : ''}</div></div>`;
+      if (S.dial === 'wider' && f !== 'tests') {
+        const two = [...neighbours(e.id).entries()].filter(([k, ff]) => k !== u.id && !fam[ff]?.has(k) && U[k] && !U[k].plumbing && U[k].importance >= .15).sort((a, b) => U[b[0]].importance - U[a[0]].importance).slice(0, 3);
+        for (const [k] of two) rel += `<div class="row"><div class="indent">↳ ${ulink(k)}</div>${kindPill(k)}<div class="sub indent">two steps away, through ${esc(U[e.id].label)}</div></div>`;
+      }
+    }
+    rel += `</div>`;
+    if (list.length > shown.length) rel += `<p class="small"><button class="small" data-dial="close">Show all ${list.length}</button></p>`;
+  }
+  return `<section><div class="crumbs">${esc(u.area)} › ${esc(layerOf(u.id).name)} › ${esc(u.kindLabel)}</div>
+    <div class="uhead"><div><h1>${esc(u.label)}</h1>${u.file ? `<div class="mono small muted" style="margin-top:4px">${esc(u.file)}</div>` : ''}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button data-pin="${esc(u.id)}" aria-pressed="${pinned}">${pinned ? 'Pinned' : 'Pin it'}</button><button data-mapsel="${esc(u.id)}">Show on map</button>${fl.length ? `<button data-flowsof="${esc(u.id)}">Flows through it (${fl.length})</button>` : ''}</div></div>
+    <div class="badges"><span class="pill">${esc(u.kindLabel)}</span>${chgPill(u.id)}${u.beacons.map(b => `<span class="beacon">${esc(b)}</span>`).join('')}</div>
+    ${u.purpose ? `<p class="lead">${esc(u.purpose)}</p>` : ''}
+    ${u.areaGuessed && u.area !== 'Shared' ? `<p class="small faint">Area guessed from the name; it has no namespace.</p>` : ''}
+    <div class="cols"><div><h2>What it is</h2>${factsHtml(u) || '<p class="muted">No extra facts for this kind yet.</p>'}
+      ${fl.length ? `<div class="grouphead">Requests and jobs that pass through it</div><div class="rows">${fl.slice(0, 8).map(e => `<div class="row"><div><a data-flow="${esc(e)}">${esc(flowTitle(e))}</a></div><span class="small muted">${D.flows[e].stops.length} stops</span></div>`).join('')}</div>` : ''}
+      <details style="margin-top:16px" id="srcbox"><summary>Show the code</summary><div id="src" class="small muted">Loading…</div></details></div>
+    <div><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between"><h2>Connected to</h2>
+      <div class="dial" role="group" aria-label="How far to look">${[['just', 'Just this'], ['close', 'Close'], ['wider', 'Wider']].map(([k, t]) => `<button data-dial="${k}" aria-pressed="${S.dial === k}">${t}</button>`).join('')}</div></div>
+      <p class="small muted">${S.dial === 'just' ? 'Direct links only, the four most connected of each kind. Mentions are hidden.' : S.dial === 'close' ? 'Everything one step away, most connected first.' : 'Adds the most connected things two steps away, and base classes.'}</p>${rel || '<p class="muted">No links found.</p>'}</div></div></section>`;
+}
+async function loadSource() {
+  const box = $('#src'); if (!box) return;
+  try {
+    if (!SRC) { const r = await fetch('data/source.json'); SRC = await r.json(); }
+    const code = SRC[S.unit];
+    box.innerHTML = code ? `<pre class="src">${code.split('\n').filter(l => !BANNER.test(l)).map(l => `<span>${esc(l) || ' '}</span>`).join('')}</pre>` : 'No code stored for this one.';
+  } catch (e) { box.textContent = 'The code could not be loaded.'; }
+}
+
+/* ---------- Flow: one request as a transit line ---------- */
+function stopKey(s) { return s.kind + '|' + s.label; }
+function viewFlow() {
+  const f = D.flows[S.flow]; if (!f) return '<div class="empty">Pick a request or job.</div>';
+  const chap = D.changes.chapters.find(c => c.flows.includes(S.flow));
+  const before = D.changes.flowsBefore[S.flow];
+  const cmp = S.compare && before;
+  const beforeStops = cmp ? new Map(before.stops.map(s => [stopKey(s), s])) : null;
+  const groups = {};
+  for (const e of Object.keys(D.flows)) (groups[flowArea(e)] ||= []).push(e);
+  const opts = D.areas.filter(a => groups[a.id]).map(a => `<optgroup label="${esc(a.name)}">${groups[a.id].sort().map(e => `<option value="${esc(e)}" ${e === S.flow ? 'selected' : ''}>${esc(flowTitle(e))}</option>`).join('')}</optgroup>`).join('');
+  const HOW = {entry: 'Starts here', call: 'Calls', async: 'Later, in the background', mail: 'Sends an email, later', filter: 'Check before the action', callbacks: 'Runs automatically'};
+  const stops = f.stops.map(s => {
+    const id = s.unit;
+    const isNew = cmp && !beforeStops.has(stopKey(s));
+    const prev = cmp && beforeStops.get(stopKey(s));
+    const changed = id && U[id]?.changed && S.marks;
+    const queue = s.kind === 'job' && U[id]?.facts.queue ? ` on the ${U[id].facts.queue} queue` : '';
+    let ops = (s.ops || []).map(o => {
+      const newOp = prev && !prev.ops.some(p => p.text === o.text);
+      return `<li>${o.tx ? `<span class="faint">${esc(o.text)}</span>` : `<code>${esc(o.text)}</code>`}${o.unit ? ` ${ulink(o.unit, '→ ' + unitName(o.unit))}` : ''}${o.cond ? ` <span class="when">${condText(o.cond)}</span>` : ''}${o.effects?.length ? ` <span class="small">${esc(o.effects.join('; '))}</span>` : ''}${newOp ? ' <span class="pill new">new</span>' : ''}</li>`;
+    });
+    if (prev) for (const p of prev.ops) if (!s.ops.some(o => o.text === p.text)) ops.push(`<li><code style="text-decoration:line-through">${esc(p.text)}</code> <span class="pill chg">removed</span></li>`);
+    const cls = ['stop', s.kind === 'filter' ? 'filter' : '', s.how === 'async' ? 'async' : '', s.how === 'mail' ? 'mail' : '', s.kind === 'callbacks' ? 'callbacks' : '', changed || isNew ? 'chgd' : ''].join(' ');
+    return `<div class="${cls}"><div class="rail"><i></i></div><div class="body">
+      ${s.how === 'async' || s.how === 'mail' ? `<div class="transfer">${esc(HOW[s.how])}${esc(queue)}${s.cond ? ', ' + condText(s.cond) : ''}</div>` : ''}
+      <div class="title"><b>${id && s.kind !== 'callbacks' ? ulink(id, s.label) : esc(s.label)}</b><span class="pill">${esc(s.kind === 'filter' ? 'check' : s.kind === 'callbacks' ? 'callbacks' : U[id]?.kindLabel || s.kind)}</span>${isNew ? '<span class="pill new">new stop</span>' : changed ? '<span class="pill chg">changed</span>' : ''}
+        ${s.how !== 'async' && s.how !== 'mail' ? `<span class="small faint">${esc(HOW[s.how] || '')}</span>` : ''}</div>
+      ${s.kind === 'callbacks' ? `<div class="note">Added by the map: these ${ulink(id, unitName(id))} callbacks fire because the step above saves it. Woods' flow stops at the save.</div>` : ''}
+      ${ops.length ? `<ul class="ops">${ops.join('')}</ul>` : ''}${s.fw ? `<div class="small faint">${s.fw} Rails check${s.fw > 1 ? 's' : ''} hidden</div>` : ''}</div></div>`;
+  }).join('');
+  const gone = cmp ? before.stops.filter(s => !f.stops.some(x => stopKey(x) === stopKey(s))) : [];
+  return `<section><h1>What happens when…</h1>
+    <div class="flowpick"><label class="small muted" for="flowsel">Request or job</label><select id="flowsel">${opts}</select></div>
+    <h2 style="margin-top:18px">${esc(flowTitle(S.flow))}</h2><div class="mono small muted">${esc(S.flow)} · ${f.stops.length} stops</div>
+    ${chap ? `<div class="note warn" style="margin-top:12px">Changed by “${esc(chap.commit.message)}”. <button class="small" data-toggle="compare" aria-pressed="${S.compare}">Compare with before</button> <button class="small" data-chapter="${D.changes.chapters.indexOf(chap)}">Read that change</button></div>` : ''}
+    <div class="line">${stops}${gone.map(s => `<div class="stop gone"><div class="rail"><i></i></div><div class="body"><div class="title"><b>${esc(s.label)}</b><span class="pill chg">no longer here</span></div></div></div>`).join('')}</div>
+    <p class="small faint" style="margin-top:10px">Solid line: runs now, in order. Dashed purple: runs later in the background. Square stops are checks that run before the action.</p></section>`;
+}
+
+/* ---------- Changes: a story, riskiest first ---------- */
+const BANNER = /^[+\- ]?# [╔║╚]/;
+function diffHtml(lines) {
+  lines = lines.filter(l => !BANNER.test(l));
+  return `<pre class="src">${lines.filter(l => !l.startsWith('+++') && !l.startsWith('---')).map(l => l.startsWith('@@') ? `<span class="faint">${esc(l)}</span>` : `<span class="${l[0] === '+' ? 'add' : l[0] === '-' ? 'del' : ''}">${esc(l.slice(1)) || ' '}</span>`).join('')}</pre>`;
+}
+function viewChanges() {
+  const c = D.changes, chs = c.chapters;
+  const affFlows = new Set(chs.flatMap(ch => ch.flows));
+  const existing = Object.entries(c.existing).map(([k, n]) => `${n} ${k}${n > 1 ? 's' : ''}`).join(', ');
+  const allSteps = chs.flatMap((ch, ci) => ch.steps.map((s, si) => ({ci, si, s})));
+  const done = allSteps.filter(x => S.reviewed[x.ci + ':' + x.s.label]).length;
+  const head = `<section><h1>What changed, riskiest first</h1>
+    <p class="lead">${c.commits.length} commits changed ${c.changedCount} parts of Canopy between generation ${c.from.gen} and ${c.to.gen}. Each commit is a chapter; each step is one part, in the order a request reaches it.</p>
+    <div class="tri"><div class="card caused"><b>${c.caused.length}</b>risks caused by these changes<div class="small muted">${c.caused.map(r => esc(r.kind.replace(/_/g, ' ') + ' in ' + r.unit)).join('; ')}</div></div>
+      <div class="card affected"><b>${affFlows.size}</b>requests and jobs that now behave differently<div class="small muted">${[...affFlows].slice(0, 4).map(e => esc(flowTitle(e))).join('; ')}${affFlows.size > 4 ? '…' : ''}</div></div>
+      <div class="card existing"><b>${Object.values(c.existing).reduce((a, b) => a + b, 0)}</b>issues that were already there<div class="small muted">${esc(existing)}. Not caused by these changes, so left out of the review.</div></div></div>`;
+  if (S.az) {
+    const list = Object.values(U).filter(u => u.changed && u.kind !== 'caching').sort((a, b) => a.label.localeCompare(b.label));
+    return head + `<div class="navbtns"><span></span><button data-toggle="az" aria-pressed="true">Back to the story</button></div>${unitRows(list, u => u.new ? 'new' : 'changed')}</section>`;
+  }
+  const ch = chs[S.chapter], s = ch.steps[S.step];
+  const key = S.chapter + ':' + s.label;
+  const toc = chs.map((x, ci) => `<div class="grouphead">Chapter ${ci + 1}</div><div class="rows">${x.steps.map((st, si) => {
+    const on = S.reviewed[ci + ':' + st.label];
+    return `<button data-chapter="${ci}" data-step="${si}"><div class="row ${ci === S.chapter && si === S.step ? 'cur' : ''}"><span class="check ${on ? 'on' : ''}">${on ? '✓' : ''}</span><div><div>${esc(st.label)}</div><div class="small muted">${esc(st.items[0]?.text || '')}</div></div></div></button>`;
+  }).join('')}</div>`).join('');
+  const also = s.alsoRunsFrom.filter(e => !s.flows.includes(e) || true);
+  const isFirst = S.chapter === 0 && S.step === 0, isLast = S.chapter === chs.length - 1 && S.step === ch.steps.length - 1;
+  return head + `<div class="story"><nav class="toc" aria-label="Review steps"><div class="small muted">${done} of ${allSteps.length} steps reviewed</div><div class="progress"><i style="width:${allSteps.length ? done / allSteps.length * 100 : 0}%"></i></div>${toc}
+      <p><button class="small" data-toggle="az" aria-pressed="false">Show all changed parts A to Z</button></p></nav>
+    <div><div class="chapterhead"><div class="small muted">Chapter ${S.chapter + 1} of ${chs.length} · commit <span class="mono">${esc(ch.commit.sha)}</span></div>
+      <h2 style="margin-top:4px">${esc(ch.commit.message)}</h2>
+      <p class="small" style="margin:8px 0 0">${S.chapter === 0 ? 'Read first because it ' : 'It '}${esc(ch.why.join(', ') || 'is small')}.</p>
+      ${ch.flows.length ? `<p class="small muted" style="margin:6px 0 0">Changes ${ch.flows.length} request${ch.flows.length > 1 ? 's' : ''} and job${ch.flows.length > 1 ? 's' : ''}: ${ch.flows.map(e => `<a data-flow="${esc(e)}">${esc(flowTitle(e))}</a>`).join(', ')}</p>` : ''}</div>
+      <div class="card"><div class="small muted">Step ${S.step + 1} of ${ch.steps.length}</div>
+        <div class="title" style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-top:4px"><h2>${s.unit ? ulink(s.unit, s.label) : esc(s.label)}</h2>${s.unit ? kindPill(s.unit) : ''}${chgPill(s.unit)}</div>
+        ${s.items.map(i => `<p class="sentence">${esc(i.text)}</p>`).join('')}
+        ${also.length ? `<div class="note warn"><b>This runs on every save that meets its condition, not only in the change's own request.</b> Today that includes ${also.map(e => `<a data-flow="${esc(e)}">${esc(flowTitle(e))}</a>`).join(', ')}.</div>` : ''}
+        ${s.items.some(i => i.risk === 'access') ? `<div class="note warn"><b>Who can do what changes here.</b> People who are not editors will now be stopped on: ${s.flows.map(e => `<a data-flow="${esc(e)}">${esc(flowTitle(e))}</a>`).join(', ')}.</div>` : ''}
+        ${s.flows.length && !also.length && !s.items.some(i => i.risk === 'access') ? `<p class="small muted">On ${s.flows.length} request${s.flows.length > 1 ? 's' : ''} or job${s.flows.length > 1 ? 's' : ''}: ${s.flows.slice(0, 5).map(e => `<a data-flow="${esc(e)}">${esc(flowTitle(e))}</a>`).join(', ')}</p>` : ''}
+        ${s.diff.length ? `<details open style="margin-top:10px"><summary>The code change (+${s.added} −${s.removed})</summary>${diffHtml(s.diff)}</details>` : ''}</div>
+      <div class="navbtns"><button data-step-go="-1" ${isFirst ? 'disabled' : ''}>Previous</button>
+        <span style="display:flex;gap:8px"><button data-review="${esc(key)}" aria-pressed="${!!S.reviewed[key]}">${S.reviewed[key] ? 'Reviewed' : 'Mark reviewed'}</button><button class="primary" data-step-go="1" ${isLast ? 'disabled' : ''}>${isLast ? 'All steps read' : 'Next step'}</button></span></div>
+      ${ch.minor.length ? `<p class="small faint">Also changed in this commit, bookkeeping only: ${ch.minor.map(m => esc(m.label)).join(', ')}.</p>` : ''}</div></div></section>`;
+}
+function stepGo(d) {
+  const chs = D.changes.chapters; let c = S.chapter, s = S.step + d;
+  if (s >= chs[c].steps.length) { if (c < chs.length - 1) { c++; s = 0; } else s = chs[c].steps.length - 1; }
+  if (s < 0) { if (c > 0) { c--; s = chs[c].steps.length - 1; } else s = 0; }
+  S.chapter = c; S.step = s; render();
+}
+
+/* ---------- render and events ---------- */
+function render() {
+  const v = {home: viewHome, map: viewMap, unit: viewUnit, flow: viewFlow, changes: viewChanges}[S.view] || viewHome;
+  $('#view').innerHTML = v();
+  document.querySelectorAll('nav [data-go]').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === S.view || (S.view === 'unit' && b.dataset.go === 'map' && false)));
+  renderTrail();
+  hidePeek();
+  if (S.view === 'unit') { const d = $('#srcbox'); d && d.addEventListener('toggle', () => d.open && loadSource(), {once: true}); }
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-go],[data-open],[data-flow],[data-ask],[data-sel],[data-expand],[data-toggle],[data-dial],[data-pin],[data-mapsel],[data-mapsel-area],[data-flowsof],[data-chapter],[data-step-go],[data-review],[data-trail],#sugg button');
+  if (!t) return;
+  const d = t.dataset;
+  if (t.closest('#sugg')) return pickSugg(+d.i);
+  if (d.go) return go(d.go);
+  if (d.open) return go('unit', {unit: d.open});
+  if (d.flow) return go('flow', {flow: d.flow});
+  if (d.ask) { S.ask = S.ask === d.ask ? null : d.ask; return render(); }
+  if (d.sel !== undefined) { S.mapSel = d.sel && d.sel !== S.mapSel ? d.sel : null; return render(); }
+  if (d.expand) { S.expanded[d.expand] = true; return render(); }
+  if (d.toggle) { S[d.toggle] = !S[d.toggle]; return render(); }
+  if (d.dial) { S.dial = d.dial; return render(); }
+  if (d.pin) { S.pins = S.pins.includes(d.pin) ? S.pins.filter(x => x !== d.pin) : [...S.pins, d.pin].slice(-6); store.set('pins', S.pins); return render(); }
+  if (d.mapsel) return go('map', {sel: d.mapsel});
+  if (d.mapselArea) { const top = topUnits(u => u.area === d.mapselArea, 1)[0]; return go('map', {sel: top ? top.id : null}); }
+  if (d.flowsof) { const fl = flowsThrough(d.flowsof); return go('flow', {flow: fl.sort((a, b) => D.flows[b].stops.length - D.flows[a].stops.length)[0]}); }
+  if (d.chapter !== undefined) { S.az = false; return go('changes', {chapter: +d.chapter, step: +(d.step || 0)}); }
+  if (d.stepGo) return stepGo(+d.stepGo);
+  if (d.review) { S.reviewed[d.review] = !S.reviewed[d.review]; store.set('reviewed', S.reviewed); if (S.reviewed[d.review]) return stepGo(1); return render(); }
+  if (d.trail) { const en = S.trail[+d.trail]; if (en) { S.trail = S.trail.slice(0, +d.trail); go(en.view, en.view === 'unit' ? {unit: en.id} : en.view === 'flow' ? {flow: en.id} : {}); } }
+});
+document.addEventListener('change', e => { if (e.target.id === 'flowsel') go('flow', {flow: e.target.value}); });
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,select,textarea')) return;
+  if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
+  if (e.key === 'Escape') hidePeek();
+  if (S.view === 'changes' && !S.az) { if (e.key === 'ArrowRight' || e.key === 'n') stepGo(1); if (e.key === 'ArrowLeft' || e.key === 'p') stepGo(-1); }
+});
+
+/* ---------- peek: know what a link is before following it ---------- */
+let peekTimer;
+function showPeek(el) {
+  const id = el.dataset.unit, u = U[id]; if (!u) return;
+  const p = $('#peek');
+  p.innerHTML = `<div class="crumbs">${esc(u.area)} › ${esc(layerOf(id).name)}</div><b>${esc(u.label)}</b> <span class="pill">${esc(u.kindLabel)}</span> ${chgPill(id)}
+    ${u.purpose ? `<p class="small muted" style="margin:6px 0">${esc(u.purpose)}</p>` : ''}${u.beacons.length ? `<div class="badges" style="margin-top:6px">${u.beacons.map(b => `<span class="beacon">${esc(b)}</span>`).join('')}</div>` : ''}
+    <p class="small faint" style="margin:8px 0 0">${neighbours(id).size} connections${flowsThrough(id).length ? ` · on ${flowsThrough(id).length} flows` : ''}</p>`;
+  const r = el.getBoundingClientRect();
+  const left = Math.min(window.innerWidth - 336, Math.max(8, r.left));
+  const below = r.bottom + 8 + 170 < window.innerHeight;
+  p.style.left = left + 'px'; p.style.top = (below ? r.bottom + 8 : Math.max(8, r.top - 8 - 170)) + 'px';
+  p.classList.add('open');
+}
+function hidePeek() { clearTimeout(peekTimer); $('#peek').classList.remove('open'); }
+document.addEventListener('mouseover', e => { const el = e.target.closest('[data-unit]'); if (!el) return; clearTimeout(peekTimer); peekTimer = setTimeout(() => showPeek(el), 150); });
+document.addEventListener('mouseout', e => { if (e.target.closest('[data-unit]')) hidePeek(); });
+document.addEventListener('focusin', e => { const el = e.target.closest('[data-unit]'); el ? (peekTimer = setTimeout(() => showPeek(el), 150)) : hidePeek(); });
+window.addEventListener('scroll', hidePeek, {passive: true});
+
+/* ---------- boot ---------- */
+(async () => {
+  try {
+    const r = await fetch('data/data.json');
+    D = await r.json();
+  } catch (e) { $('#loading').textContent = 'The map data could not be loaded.'; return; }
+  U = D.units;
+  for (const u of Object.values(U)) if (u.kind === 'caching') { u.plumbing = true; u.label = 'Cache use in ' + u.label.replace(/^app\//, ''); }
+  for (const [a, b, via, fam] of D.edges) { (OUT[a] ||= []).push({to: b, via, fam}); (IN[b] ||= []).push({from: a, via, fam}); FAMV[via] = fam; }
+  IDX = searchIndex();
+  if (!U[S.unit]) S.unit = 'Article';
+  if (!D.flows[S.flow]) S.flow = Object.keys(D.flows)[0];
+  fromHash();
+})();
+}
