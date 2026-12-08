@@ -348,14 +348,16 @@ function ladderHtml(u) {
   const shown = all.filter(e => (S.plumb || !U[e.id].plumbing) && U[e.id].kind !== 'caching' && U[e.id].kind !== 'state_machine');
   const cell = (list, key, dir) => {
     if (!list.length) return '<span class="faint small">—</span>';
-    list = [...list]; list.sort((x, y) => byImp(U[x.id], U[y.id]));
+    // Ownership first (belongs to, then has one/many), so a part's direct children are never behind "Show more".
+    const VR = {belongs_to: 0, has_one: 1, has_many: 2, has_and_belongs_to_many: 3, inheritance: 4};
+    list = [...list]; list.sort((x, y) => (VR[x.via] ?? 9) - (VR[y.via] ?? 9) || byImp(U[x.id], U[y.id]));
     // Migrations touch a table once and teach little about the part: one quiet line, after the real links.
     const isMig = e => U[e.id].kind === 'migration' && u.kind !== 'database_table' && u.kind !== 'migration';
     const migs = list.filter(isMig); list = list.filter(e => !isMig(e));
     const strong = list.filter(e => e.f !== 'reference'), ment = list.filter(e => e.f === 'reference');
-    const open = S.expanded[key], cap = open ? 999 : 6, mcap = open ? 999 : 3;
+    const open = S.expanded[key], cap = open ? 999 : Math.max(6, list.filter(e => e.via === 'belongs_to').length), mcap = open ? 999 : 3;
     let h = strong.length ? `<ul class="links">${strong.slice(0, cap).map(e => `<li><i class="dot" style="background:${FAM_COLOR(e.f)}" title="${esc(D.families.find(x => x.id === e.f).name)}"></i>${ulink(e.id)}${chgPill(e.id)} <span class="via">${esc(D.viaWords[e.via] || e.via)}</span></li>`).join('')}</ul>` : '';
-    if (ment.length) h += `<div class="ment"><span class="faint">${dir === 'in' ? 'Also named in' : 'Also names'}</span> ${ment.slice(0, mcap).map(e => ulink(e.id) + chgPill(e.id)).join('<span class="faint">, </span>')}</div>`;
+    if (ment.length) h += `<div class="ment"><span class="faint">${dir === 'in' ? 'Its name also appears in the code of' : 'Also mentions by name'}</span> ${ment.slice(0, mcap).map(e => ulink(e.id) + chgPill(e.id)).join('<span class="faint">, </span>')}</div>`;
     if (migs.length) h += `<div class="ment"><span class="faint">${migs.length === 1 ? 'Migration' : migs.length + ' migrations'}</span> ${migs.slice(0, open ? 999 : 2).map(e => ulink(e.id)).join('<span class="faint">, </span>')}</div>`;
     const more = Math.max(0, strong.length - cap) + Math.max(0, ment.length - mcap) + (open ? 0 : Math.max(0, migs.length - 2));
     if (more) h += `<button class="small" data-expand="${esc(key)}">Show ${more} more</button>`;
@@ -448,7 +450,7 @@ function viewFlow() {
       ${s.how === 'async' || s.how === 'mail' ? `<div class="transfer">${esc(HOW[s.how])}${esc(queue)}${s.cond ? ', ' + condText(s.cond) : ''}</div>` : ''}
       <div class="title"><b>${id && s.kind !== 'callbacks' ? ulink(id, s.label) : esc(s.label)}</b><span class="pill">${esc(s.kind === 'filter' ? 'check' : s.kind === 'callbacks' ? 'callbacks' : U[id]?.kindLabel || s.kind)}</span>${isNew ? '<span class="pill new">new stop</span>' : changed ? '<span class="pill chg">changed</span>' : ''}
         ${s.how !== 'async' && s.how !== 'mail' ? `<span class="small faint">${esc(HOW[s.how] || '')}</span>` : ''}</div>
-      ${s.kind === 'callbacks' ? `<div class="note">Added by the map: these ${ulink(id, unitName(id))} callbacks fire because the step above saves it. Woods' flow stops at the save.</div>` : ''}
+      ${s.kind === 'callbacks' ? `<div class="note">These ${ulink(id, unitName(id))} callbacks run because the step above saves it. The traced request ends at the save, so this map adds them from the model's own code.</div>` : ''}
       ${ops.length ? `<ul class="ops">${ops.join('')}</ul>` : ''}${s.fw ? `<div class="small faint">${s.fw} Rails check${s.fw > 1 ? 's' : ''} hidden</div>` : ''}</div></div>`;
   }).join('');
   const gone = cmp ? before.stops.filter(s => !f.stops.some(x => stopKey(x) === stopKey(s))) : [];
@@ -520,8 +522,7 @@ function viewChanges() {
   }).join('')}</div>`).join('');
   const also = s.alsoRunsFrom.filter(e => !s.flows.includes(e) || true);
   const isFirst = S.chapter === 0 && S.step === 0, isLast = S.chapter === chs.length - 1 && S.step === ch.steps.length - 1;
-  return head + `<div class="story"><nav class="toc" aria-label="Review steps"><div class="small muted">${done} of ${allSteps.length} steps reviewed</div><div class="progress"><i style="width:${allSteps.length ? done / allSteps.length * 100 : 0}%"></i></div>${toc}
-      <p><button class="small" data-toggle="az" aria-pressed="false">Show all changed parts A to Z</button></p></nav>
+  return head + `<div class="story">
     <div class="storymain"><div class="chapterhead"><div class="small muted">Chapter ${S.chapter + 1} of ${chs.length} · commit <span class="mono">${esc(ch.commit.sha)}</span></div>
       <h2 style="margin-top:4px">${esc(ch.commit.message)}</h2>
       <p class="small" style="margin:8px 0 0">${S.chapter === 0 ? 'Read first because it ' : 'It '}${esc(ch.why.join(', ') || 'is small')}.</p>
@@ -535,7 +536,8 @@ function viewChanges() {
         ${s.diff.length ? (() => { const body = diffHtml(s.diff); return `<details open style="margin-top:10px"><summary>The code change (${diffHtml.add} added, ${diffHtml.del} removed)</summary>${body}</details>`; })() : ''}</div>
       <div class="navbtns"><button data-step-go="-1" ${isFirst ? 'disabled' : ''}>Previous</button>
         <span style="display:flex;gap:8px"><button data-review="${esc(key)}" aria-pressed="${!!S.reviewed[key]}">${S.reviewed[key] ? 'Reviewed' : 'Mark reviewed'}</button><button class="primary" data-step-go="1" ${isLast ? 'disabled' : ''}>${isLast ? 'All steps read' : 'Next step'}</button></span></div>
-      ${(() => { const extra = ch.minor.filter(m => !ch.steps.some(st => U[st.unit]?.file === m.label)); return extra.length ? `<p class="small faint">Also touched in this commit, with no step of its own: ${extra.map(m => esc(m.label)).join(', ')}.</p>` : ''; })()}</div></div></section>`;
+      ${(() => { const extra = ch.minor.filter(m => !ch.steps.some(st => U[st.unit]?.file === m.label)); return extra.length ? `<p class="small faint">Also touched in this commit, with no step of its own: ${extra.map(m => esc(m.label)).join(', ')}.</p>` : ''; })()}</div><nav class="toc" aria-label="Review steps"><div class="small muted">${done} of ${allSteps.length} steps reviewed</div><div class="progress"><i style="width:${allSteps.length ? done / allSteps.length * 100 : 0}%"></i></div>${toc}
+      <p><button class="small" data-toggle="az" aria-pressed="false">Show all changed parts A to Z</button></p></nav></div></section>`;
 }
 function stepGo(d) {
   const chs = D.changes.chapters; let c = S.chapter, s = S.step + d;
@@ -557,6 +559,7 @@ function render() {
   hidePeek();
   if (S.view === 'unit' && U[S.unit]?.kind === 'policy') loadRules();
   if (S.view === 'flow') { if (S.flowq) filterFlows(S.flowq); const on = $('.fitem.on'), L = $('.flowlist'); if (on && L) L.scrollTop = on.offsetTop - L.clientHeight / 3; }
+  if (S.view === 'changes') { const c = $('.toc .row.cur'), T = $('.story>.toc'); if (c && T && T.scrollHeight > T.clientHeight) T.scrollTop = c.offsetTop - T.clientHeight / 3; }
   if (S.view === 'unit') { const d = $('#srcbox'); d && d.addEventListener('toggle', () => d.open && loadSource(), {once: true}); }
 }
 document.addEventListener('click', e => {
