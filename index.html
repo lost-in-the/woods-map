@@ -139,6 +139,18 @@ select{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line2
 .ops{margin:6px 0 0;padding:0;list-style:none;font-size:13px;color:var(--muted)}
 .ops li{padding:2px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
 .ops .when{color:var(--change);font-size:12px}
+.ops li.hasinner{display:block}.ops details>summary{cursor:pointer;list-style:none;display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}.ops details>summary::-webkit-details-marker{display:none}
+.ops .opener{font-size:12px;color:var(--accent);border:1px solid var(--line2);border-radius:4px;padding:0 6px;background:var(--panel)}.ops .opener::before{content:"▸ ";}.ops details[open]>summary .opener::before{content:"▾ "}
+.fmap{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:10px 12px;margin:12px 0 14px}
+.fm-say{margin:0 0 6px;font-size:15px;color:var(--ink)}.fm-legend{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.fm-legend .k{display:inline-block;width:18px;height:10px;border-radius:3px;border:1.5px solid var(--line2);margin-right:-8px;vertical-align:-1px}.fm-legend .k.later{border:1.5px dashed var(--async)}.fm-legend .k.cb{border-color:var(--change)}
+.fm-scroll{overflow-x:auto}.fmap svg{display:block}
+.fm-e{fill:none;stroke:var(--line2);stroke-width:1.5}.fm-e.later{stroke:var(--async);stroke-dasharray:5 4}.fm-e.cb{stroke:var(--change)}
+.fm-n{cursor:pointer}.fm-n rect{fill:var(--bg);stroke:var(--line2);stroke-width:1.5}.fm-n.root rect{stroke:var(--request);stroke-width:2}.fm-n.later rect,.fm-n.bg rect{stroke:var(--async);stroke-dasharray:5 3}.fm-n.bg rect{stroke-dasharray:none;stroke-opacity:.6}.fm-n.cb rect{stroke:var(--change)}.fm-n.chg rect{fill:var(--change-bg)}
+.fm-n .t1{font-size:13px;fill:var(--ink);font-weight:600}.fm-n .t2{font-size:11.5px;fill:var(--muted)}
+.fm-n:hover rect,.fm-n:focus rect{stroke:var(--accent);stroke-width:2.5}.fm-n:focus{outline:none}
+.stop.flash>.body{animation:flash 1.4s ease-out}@keyframes flash{0%{background:var(--accent-bg)}100%{background:transparent}}
+.ops.inner{margin:2px 0 4px 6px;padding-left:12px;border-left:2px solid var(--line2)}
 .transfer{font-size:12px;color:var(--async);font-weight:600;margin-bottom:2px}
 .stop.chgd .body b{color:var(--change)}
 .stop.chgd .rail i{border-color:var(--change)}

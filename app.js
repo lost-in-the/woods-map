@@ -436,6 +436,65 @@ async function loadSource() {
   } catch (e) { box.textContent = 'The code could not be loaded.'; }
 }
 
+/* One line of a stop. A line that calls a method of the same class can be opened to show that method's lines. */
+function opHtml(o, owner, newOp, depth = 0) {
+  if (o.label) return `<li class="faint small">${esc(o.text)}</li>`;
+  if (o.more) return `<li class="faint small">${esc(o.text)}</li>`;
+  const text = o.tx ? `<span class="faint">${esc(o.text)}</span>` : `<code>${esc(o.text)}</code>`;
+  const tail = `${o.unit && o.unit !== owner ? ` ${ulink(o.unit, (o.go === 'async' ? '⇢ later: ' : o.go === 'mail' ? '✉ ' : '→ ') + unitName(o.unit))}` : ''}${o.cond && depth === 0 ? ` <span class="when">${condText(o.cond)}</span>` : ''}${o.effects?.length && !o.sub ? ` <span class="small">${esc(o.effects.join('; '))}</span>` : ''}${newOp ? ' <span class="pill new">new</span>' : ''}`;
+  if (!o.sub?.length) return `<li>${text}${tail}</li>`;
+  const v = o.via || {}, from = v.owner && v.owner !== owner ? ` from ${unitName(v.owner)}` : '';
+  const n = o.sub.filter(x => !x.label && !x.more).length;
+  return `<li class="hasinner"><details${depth === 0 && o.sub.some(x => x.unit) ? ' open' : ''}><summary>${text}${tail} <span class="opener">${n} line${n > 1 ? 's' : ''} inside${esc(from)}</span></summary><ul class="ops inner">${o.sub.map(x => opHtml(x, owner, false, depth + 1)).join('')}</ul></details></li>`;
+}
+
+/* A small tree of the request: what it runs now, and what it hands to background jobs and emails.
+   Lists hide fan-out; one glance at this shows that saving a card starts six jobs. */
+function flowMap(f) {
+  const stops = f.stops.filter(s => s.kind !== 'filter');
+  if (stops.length < 3) return '';
+  const byLabel = new Map(stops.map(s => [s.label, s]));
+  const root = stops.find(s => s.how === 'entry') || stops[0];
+  const kids = new Map(stops.map(s => [s, []]));
+  for (const s of stops) if (s !== root) kids.get(byLabel.get(s.from) && byLabel.get(s.from) !== s ? byLabel.get(s.from) : root).push(s);
+  const later = s => s.how === 'async' || s.how === 'mail';
+  // Is a stop part of the request itself, or does it only run after a hand-off?
+  const phase = new Map(); const mark = (s, bg) => { const b = bg || later(s); phase.set(s, b); kids.get(s).forEach(k => mark(k, b)); }; mark(root, false);
+  const now = stops.filter(s => !phase.get(s)).length, jobs = stops.filter(s => s.how === 'async').length, mails = stops.filter(s => s.how === 'mail').length;
+  const checks = f.stops.filter(s => s.kind === 'filter').length;
+  const W = 172, H = 42, CW = 214, RH = 52, pos = new Map(); let row = 0, maxD = 0;
+  const place = (s, d) => { maxD = Math.max(maxD, d); const ks = kids.get(s); if (!ks.length) { pos.set(s, {x: d * CW, y: row++ * RH}); return; }
+    ks.forEach(k => place(k, d + 1)); const ys = ks.map(k => pos.get(k).y); pos.set(s, {x: d * CW, y: (Math.min(...ys) + Math.max(...ys)) / 2}); };
+  place(root, 0);
+  const short = t => t.length > 24 ? t.slice(0, 23) + '…' : t;
+  const tail = id => (id || '').split('::').pop();
+  const lines = s => {
+    if (s.kind === 'callbacks') return [tail(s.unit) + ' callbacks', s.label.replace(/^.* on /, 'when it is ') + 'd'];
+    const [cls, m] = s.label.split('#');
+    if (s.how === 'async') return [tail(cls), 'background job'];
+    if (s.how === 'mail') return [m || tail(cls), 'email from ' + tail(cls)];
+    if (s === root) return [f.route ? `${f.route.verb} ${f.route.path}` : tail(cls), tail(cls) + (m ? '#' + m : '')];
+    return [m || tail(cls), tail(cls)];
+  };
+  const edges = [], boxes = [];
+  for (const s of stops) for (const k of kids.get(s)) {
+    const a = pos.get(s), b = pos.get(k), x1 = a.x + W, y1 = a.y + H / 2, x2 = b.x, y2 = b.y + H / 2, mx = (x1 + x2) / 2;
+    edges.push(`<path class="fm-e ${later(k) ? 'later' : k.kind === 'callbacks' ? 'cb' : ''}" d="M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}"/>`);
+  }
+  for (const s of stops) {
+    const p = pos.get(s), [l1, l2] = lines(s), i = f.stops.indexOf(s), chg = s.unit && U[s.unit]?.changed && S.marks;
+    const cls = ['fm-n', s === root ? 'root' : '', later(s) ? 'later' : phase.get(s) ? 'bg' : '', s.kind === 'callbacks' ? 'cb' : '', chg ? 'chg' : ''].join(' ');
+    boxes.push(`<g class="${cls}" data-stopjump="${i}" tabindex="0" role="button" aria-label="${esc(l1 + ', ' + l2)}. Show this step"><title>${esc(s.label)}</title><rect x="${p.x}" y="${p.y}" width="${W}" height="${H}" rx="6"/><text x="${p.x + 10}" y="${p.y + 17}" class="t1">${esc(short(l1))}</text><text x="${p.x + 10}" y="${p.y + 33}" class="t2">${esc(short(l2))}</text></g>`);
+  }
+  const w = (maxD + 1) * CW - (CW - W) + 2, h = row * RH;
+  const said = [`It runs ${now} step${now > 1 ? 's' : ''} while the person waits${checks ? `, after ${checks} checks` : ''}`];
+  const bgs = [jobs && `starts ${jobs} background job${jobs > 1 ? 's' : ''}`, mails && `sends ${mails} email${mails > 1 ? 's' : ''}`].filter(Boolean);
+  return `<div class="fmap"><p class="fm-say">${said[0]}${bgs.length ? `, then ${bgs.join(' and ')}` : ''}.</p>
+    <div class="fm-legend small faint"><span class="k now"></span>While the person waits <span class="k later"></span>Later, in the background <span class="k cb"></span>Runs automatically on save</div>
+    <div class="fm-scroll"><svg width="${w}" height="${h}" viewBox="-1 -1 ${w} ${h + 2}" role="group" aria-label="Map of this request">${edges.join('')}${boxes.join('')}</svg></div>
+    <p class="small faint" style="margin:4px 0 0">Press a box to jump to that step below.</p></div>`;
+}
+
 /* ---------- Flow: one request as a transit line ---------- */
 function stopKey(s) { return s.kind + '|' + s.label; }
 function viewFlow() {
@@ -471,15 +530,16 @@ function viewFlow() {
     const queue = s.kind === 'job' && U[id]?.facts.queue ? ` on the ${U[id].facts.queue} queue` : '';
     let ops = (s.ops || []).map(o => {
       const newOp = prev && !prev.ops.some(p => p.text === o.text);
-      return `<li>${o.tx ? `<span class="faint">${esc(o.text)}</span>` : `<code>${esc(o.text)}</code>`}${o.unit ? ` ${ulink(o.unit, '→ ' + unitName(o.unit))}` : ''}${o.cond ? ` <span class="when">${condText(o.cond)}</span>` : ''}${o.effects?.length ? ` <span class="small">${esc(o.effects.join('; '))}</span>` : ''}${newOp ? ' <span class="pill new">new</span>' : ''}</li>`;
+      return opHtml(o, id, newOp);
     });
     if (prev) for (const p of prev.ops) if (!s.ops.some(o => o.text === p.text)) ops.push(`<li><code style="text-decoration:line-through">${esc(p.text)}</code> <span class="pill chg">removed</span></li>`);
     const cls = ['stop', s.kind === 'filter' ? 'filter' : '', s.how === 'async' ? 'async' : '', s.how === 'mail' ? 'mail' : '', s.kind === 'callbacks' ? 'callbacks' : '', changed || isNew ? 'chgd' : ''].join(' ');
-    return `<div class="${cls}"><div class="rail"><i></i></div><div class="body">
+    return `<div class="${cls}" id="st-${f.stops.indexOf(s)}"><div class="rail"><i></i></div><div class="body">
       ${s.how === 'async' || s.how === 'mail' ? `<div class="transfer">${esc(HOW[s.how])}${esc(queue)}${s.cond ? ', ' + condText(s.cond) : ''}</div>` : ''}
       <div class="title"><b>${id && s.kind !== 'callbacks' ? ulink(id, s.label) : esc(s.label)}</b><span class="pill">${esc(s.kind === 'filter' ? 'check' : s.kind === 'callbacks' ? 'callbacks' : U[id]?.kindLabel || s.kind)}</span>${isNew ? '<span class="pill new">new stop</span>' : changed ? '<span class="pill chg">changed</span>' : ''}
         ${s.how !== 'async' && s.how !== 'mail' ? `<span class="small faint">${esc(HOW[s.how] || '')}</span>` : ''}</div>
-      ${s.kind === 'model' ? `<div class="note">Runs the <code>${esc(s.label.split('#')[1] || '')}</code> method of ${ulink(id, unitName(id))}${s.line ? `, defined at line ${s.line}` : ''}. The trace does not follow it further.</div>` : ''}
+      ${s.kind === 'model' && !s.ops?.length ? `<div class="note">Runs the <code>${esc(s.label.split('#')[1] || '')}</code> method of ${ulink(id, unitName(id))}${s.line ? `, defined at line ${s.line}` : ''}. Its code could not be read, so the trace stops here.</div>` : ''}
+      ${s.followed ? `<div class="small faint" style="margin-top:2px">Read from the code${s.line ? `, line ${s.line}` : ''}. The recorded trace stops before this.</div>` : ''}
       ${s.kind === 'callbacks' ? `<div class="note">These ${ulink(id, unitName(id))} callbacks run because the step above saves it. The traced request ends at the save, so this map adds them from the model's own code.</div>` : ''}
       ${ops.length ? `<ul class="ops">${ops.join('')}</ul>` : ''}${s.fw ? `<div class="small faint">${s.fw} Rails check${s.fw > 1 ? 's' : ''} hidden</div>` : ''}</div></div>`;
   }).join('');
@@ -488,6 +548,7 @@ function viewFlow() {
     <div class="flowwrap"><div class="flowmain">
     <h2 style="margin-top:0">${esc(flowTitle(S.flow))}</h2><div class="mono small muted">${esc(S.flow)} · ${f.stops.length} stops</div>
     ${chap ? `<div class="note warn" style="margin-top:12px">Changed by “${esc(chap.commit.message)}”. <button class="small" data-toggle="compare" aria-pressed="${S.compare}">Compare with before</button> <button class="small" data-chapter="${D.changes.chapters.indexOf(chap)}">Read that change</button></div>` : ''}
+    ${flowMap(f)}
     <div class="line">${stops}${gone.map(s => `<div class="stop gone"><div class="rail"><i></i></div><div class="body"><div class="title"><b>${esc(s.label)}</b><span class="pill chg">no longer here</span></div></div></div>`).join('')}</div>
     <p class="small faint" style="margin-top:10px">Solid line: runs now, in order. Dashed purple: runs later in the background. Square stops are checks that run before the action.</p></div><nav class="flowlist" aria-label="Other requests and jobs"><h2 class="sr">Other requests and jobs</h2><input id="flowfilter" type="search" placeholder="Filter, e.g. cards or POST" aria-label="Filter requests and jobs" value="${esc(S.flowq || '')}"><p class="small faint fcount">${Object.keys(D.flows).length} requests and jobs, by area</p>${list}</nav></div></section>`;
 }
@@ -610,7 +671,7 @@ function render() {
   if (S.view === 'unit') { const d = $('#srcbox'); d && d.addEventListener('toggle', () => d.open && loadSource(), {once: true}); }
 }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-go],[data-open],[data-flow],[data-ask],[data-area],[data-expand],[data-toggle],[data-dial],[data-pin],[data-mapsel],[data-mapsel-area],[data-flowsof],[data-chapter],[data-step-go],[data-review],[data-trail],#sugg button');
+  const t = e.target.closest('[data-go],[data-open],[data-flow],[data-ask],[data-area],[data-expand],[data-toggle],[data-dial],[data-pin],[data-mapsel],[data-mapsel-area],[data-flowsof],[data-chapter],[data-step-go],[data-review],[data-trail],[data-stopjump],#sugg button');
   if (!t) return;
   if (t.tagName === 'A') e.preventDefault();
   const d = t.dataset;
@@ -633,10 +694,18 @@ document.addEventListener('click', e => {
   if (d.area) return go('area', {area: d.area});
   if (d.flowsof) { const fl = flowsThrough(d.flowsof); return go('flow', {flow: fl.sort((a, b) => D.flows[b].stops.length - D.flows[a].stops.length)[0]}); }
   if (d.chapter !== undefined) { S.az = false; go('changes', {chapter: +d.chapter, step: +(d.step || 0)}); return showStep(); }
+  if (d.stopjump !== undefined) return jumpToStop(d.stopjump);
   if (d.stepGo) return stepGo(+d.stepGo);
   if (d.review) { S.reviewed[d.review] = !S.reviewed[d.review]; store.set('reviewed', S.reviewed); if (S.reviewed[d.review]) return stepGo(1); return render(); }
   if (d.trail) { const en = S.trail[+d.trail]; if (en) { S.trail = S.trail.slice(0, +d.trail); go(en.view, en.view === 'unit' ? {unit: en.id} : en.view === 'flow' ? {flow: en.id} : {}); } }
 });
+function jumpToStop(i) {
+  const el = document.getElementById('st-' + i); if (!el) return;
+  el.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center'});
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  el.querySelectorAll('details.inner-auto').forEach(d => d.open = true);
+}
+document.addEventListener('keydown', e => { const g = e.target.closest?.('[data-stopjump]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); jumpToStop(g.dataset.stopjump); } });
 // The Flows tab opens on a request through what is on screen (a part, or an area's parts), not the last one seen.
 function contextFlow() {
   const longest = fl => fl.sort((a, b) => D.flows[b].stops.length - D.flows[a].stops.length)[0];
