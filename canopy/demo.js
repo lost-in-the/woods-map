@@ -491,13 +491,14 @@ for (const btn of overlayBtns) {
     activeOverlay = kind;
     syncOverlayButtons();
     await map.setView('architecture');
-    if (map.activeSlice?.scopeContainerId !== 'syn:grp:domainCluster:HelpDesk') {
-      await map.drillIntoContainer('HelpDesk');
+    if (map.activeSlice?.scopeContainerId !== 'syn:grp:domainCluster:Card') {
+      await map.drillIntoContainer('Card');
     }
-    const overlays = buildThicketOverlays();
+    const raw = await (await fetch('./fixtures/fizzy-overlays.json')).json();
+    const overlays = { blast: fromWoodsMapBlastOverlay(raw.blast), flow: fromWoodsMapFlowOverlay(raw.flow), timeline: fromWoodsMapTimelineOverlay(raw.timeline) };
     if (kind === 'blast') map.setBlastOverlay(overlays.blast);
     else if (kind === 'flow') map.setFlowOverlay(overlays.flow);
-    else if (kind === 'timeline') map.setTimelineOverlay(overlays.timeline, { from: 1, to: 3 });
+    else if (kind === 'timeline') map.setTimelineOverlay(overlays.timeline, { from: 1, to: overlays.timeline.length ?? 6 });
   });
 }
 
