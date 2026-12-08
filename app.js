@@ -153,7 +153,7 @@ function askPanel(k) {
     for (const e of Object.keys(D.flows)) (groups[flowArea(e)] ||= []).push(e);
     return `<div class="pick">${D.areas.filter(a => groups[a.id]).map(a => `<div class="grouphead">${esc(a.name)}</div><div class="rows">${groups[a.id].sort((x, y) => D.flows[y].stops.length - D.flows[x].stops.length).slice(0, 8).map(e => `<div class="row"><div><a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a></div><span class="small muted">${D.flows[e].stops.length} stops</span><div class="sub mono">${esc(e)}</div></div>`).join('')}</div>`).join('')}</div>`;
   }
-  if (k === 'changed') { const c = D.changes; return `<div class="pick card"><p style="margin:0 0 10px">${c.commits.length} commits changed ${changedParts().length} parts of the app. ${(l => `The latest to change app code is <b>${esc(l.message)}</b>, ${esc(when(l.date))}.`)(chs.map(x => x.commit).sort((a, b) => b.date.localeCompare(a.date))[0])} The review reads them riskiest first, not by date.</p>
+  if (k === 'changed') { const c = D.changes, chs = c.chapters; return `<div class="pick card"><p style="margin:0 0 10px">${chs.length === c.commits.length ? `${c.commits.length} commits` : `${chs.length} of ${c.commits.length} commits`} changed ${changedParts().length} parts of the app. ${(l => `The latest to change app code is <b>${esc(l.message)}</b>, ${esc(when(l.date))}.`)(chs.map(x => x.commit).sort((a, b) => b.date.localeCompare(a.date))[0])} The review reads them riskiest first, not by date.</p>
     <div class="rows">${c.chapters.map((ch, i) => `<div class="row"><div><b>${i + 1}. ${esc(ch.commit.message)}</b></div><span class="pill ${i === 0 ? 'risk' : ''}">${i === 0 ? 'read first' : 'then'}</span><span class="small muted">${esc(when(ch.commit.date || (c.commits.find(x => x.sha === ch.commit.sha) || {}).date || ''))}</span><div class="sub">${esc(ch.why.join('; '))}</div></div>`).join('')}</div>
     <div style="margin-top:12px"><button class="primary" data-go="changes">Start the review</button></div></div>`; }
   return '';
@@ -220,9 +220,12 @@ function viewArea() {
   const a = D.areas.find(x => x.id === S.area); if (!a) return viewMap();
   const us = areaUnits(a.id);
   const rows = D.layers.map(l => {
-    const list = us.filter(u => u.layer === l.id).sort(byImp);
+    let list = us.filter(u => u.layer === l.id).sort(byImp);
     const key = a.id + '|' + l.id, cap = S.expanded[key] ? 999 : 12;
-    const chips = list.slice(0, cap).map(u => `<button class="chip ${u.plumbing ? 'plumb' : ''} ${S.marks && (u.changed || u.new) ? 'chg' : ''}" data-open="${esc(u.id)}" data-unit="${esc(u.id)}"><span class="nm">${chipName(u)}</span>${chgPill(u.id)}</button>`).join('');
+    // Routes collapse into one chip per resource path, with its verbs: 177 routes read as ~40 places
+    const res = l.id === 'entry' ? routeResources(list) : [];
+    if (res.length) list = [...res, ...list.filter(u => u.kind !== 'route')];
+    const chips = list.slice(0, cap).map(u => u.resource ? resourceChip(u) : `<button class="chip ${u.plumbing ? 'plumb' : ''} ${S.marks && (u.changed || u.new) ? 'chg' : ''}" data-open="${esc(u.id)}" data-unit="${esc(u.id)}"><span class="nm">${chipName(u)}</span>${chgPill(u.id)}</button>`).join('');
     return `<tr><th scope="row">${esc(l.name)}<div class="small faint" style="font-weight:400">${esc(l.note)}</div></th>
       <td>${list.length ? `<div class="chips">${chips}</div>${list.length > cap ? `<button class="small" style="margin-top:8px" data-expand="${esc(key)}">Show ${list.length - cap} more</button>` : ''}` : '<span class="faint small">Nothing in this layer</span>'}</td></tr>`;
   }).join('');
@@ -236,6 +239,30 @@ function viewArea() {
     <div class="tablebox"><table class="ladder"><tbody>${rows}</tbody></table></div>
     ${links.length ? `<h2 style="margin-top:28px">What ${esc(a.name)} uses in other areas</h2>
     <div class="tablebox"><table><thead><tr><th>Area</th><th class="num">Links</th><th>For example</th></tr></thead><tbody>${linkRows}</tbody></table></div>` : ''}</section>`;
+}
+function routeResources(list) {
+  const m = new Map();
+  for (const u of list) {
+    const r = /^(GET|POST|PUT|PATCH|DELETE|ANY) (\S+)/.exec(u.label); if (!r || u.kind !== 'route') continue;
+    const segs = r[2].replace(/\(\.:format\)$/, '').split('/');
+    while (segs.length > 2 && /^(:\w+|new|edit)$/.test(segs[segs.length - 1])) segs.pop();
+    const path = segs.join('/') || '/';
+    const g = m.get(path) || {resource: true, path, verbs: new Set(), routes: [], importance: 0};
+    g.verbs.add(r[1]); g.routes.push(u); g.importance = Math.max(g.importance, u.importance || 0);
+    m.set(path, g);
+  }
+  for (const g of m.values()) {
+    const ctl = g.routes.flatMap(u => (OUT[u.id] || []).filter(e => e.via === 'route_dispatch').map(e => e.to)).find(id => U[id]);
+    g.open = ctl || g.routes[0].id; g.changed = g.routes.some(u => u.changed || u.new) || (ctl && U[ctl].changed);
+  }
+  for (const g of m.values()) if (g.verbs.has('PATCH')) g.verbs.delete('PUT');
+  return [...m.values()].sort((x, y) => x.path.localeCompare(y.path));
+}
+function resourceChip(g) {
+  const order = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'ANY'];
+  const brk = t => esc(t).replace(/(\/|_)/g, '$1<wbr>');
+  const title = g.routes.map(u => u.label).join('\n');
+  return `<button class="chip ${S.marks && g.changed ? 'chg' : ''}" data-open="${esc(g.open)}" title="${esc(title)}" aria-label="${esc(g.path)}: ${g.routes.length} route${g.routes.length > 1 ? 's' : ''}, opens ${esc(U[g.open]?.label || '')}"><span class="nm">${brk(g.path)}<span class="verbs">${order.filter(v => g.verbs.has(v)).map(v => `<span class="verb">${v}</span>`).join(' ')}</span></span></button>`;
 }
 function chipName(u) {
   const brk = t => esc(t).replace(/(\/|::|_|\.)/g, '$1<wbr>').replace(/([a-z])([A-Z])/g, '$1<wbr>$2');
