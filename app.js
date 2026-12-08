@@ -418,7 +418,7 @@ function viewChanges() {
   const isFirst = S.chapter === 0 && S.step === 0, isLast = S.chapter === chs.length - 1 && S.step === ch.steps.length - 1;
   return head + `<div class="story"><nav class="toc" aria-label="Review steps"><div class="small muted">${done} of ${allSteps.length} steps reviewed</div><div class="progress"><i style="width:${allSteps.length ? done / allSteps.length * 100 : 0}%"></i></div>${toc}
       <p><button class="small" data-toggle="az" aria-pressed="false">Show all changed parts A to Z</button></p></nav>
-    <div><div class="chapterhead"><div class="small muted">Chapter ${S.chapter + 1} of ${chs.length} · commit <span class="mono">${esc(ch.commit.sha)}</span></div>
+    <div class="storymain"><div class="chapterhead"><div class="small muted">Chapter ${S.chapter + 1} of ${chs.length} · commit <span class="mono">${esc(ch.commit.sha)}</span></div>
       <h2 style="margin-top:4px">${esc(ch.commit.message)}</h2>
       <p class="small" style="margin:8px 0 0">${S.chapter === 0 ? 'Read first because it ' : 'It '}${esc(ch.why.join(', ') || 'is small')}.</p>
       ${ch.flows.length ? `<p class="small muted" style="margin:6px 0 0">Changes ${ch.flows.length} request${ch.flows.length > 1 ? 's' : ''} and job${ch.flows.length > 1 ? 's' : ''}: ${ch.flows.map(e => `<a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a>`).join(', ')}</p>` : ''}</div>
@@ -437,7 +437,11 @@ function stepGo(d) {
   const chs = D.changes.chapters; let c = S.chapter, s = S.step + d;
   if (s >= chs[c].steps.length) { if (c < chs.length - 1) { c++; s = 0; } else s = chs[c].steps.length - 1; }
   if (s < 0) { if (c > 0) { c--; s = chs[c].steps.length - 1; } else s = 0; }
-  S.chapter = c; S.step = s; render();
+  S.chapter = c; S.step = s; render(); showStep();
+}
+// On a narrow screen the step list sits under the step: bring the step's top into view after a move
+function showStep() {
+  const m = $('.storymain'); if (m && innerWidth <= 980 && m.getBoundingClientRect().top < 0) m.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
 }
 
 /* ---------- render and events ---------- */
@@ -472,7 +476,7 @@ document.addEventListener('click', e => {
   if (d.mapsel) return go('map', {sel: d.mapsel});
   if (d.mapselArea) { const top = topUnits(u => u.area === d.mapselArea, 1)[0]; return go('map', {sel: top ? top.id : null}); }
   if (d.flowsof) { const fl = flowsThrough(d.flowsof); return go('flow', {flow: fl.sort((a, b) => D.flows[b].stops.length - D.flows[a].stops.length)[0]}); }
-  if (d.chapter !== undefined) { S.az = false; return go('changes', {chapter: +d.chapter, step: +(d.step || 0)}); }
+  if (d.chapter !== undefined) { S.az = false; go('changes', {chapter: +d.chapter, step: +(d.step || 0)}); return showStep(); }
   if (d.stepGo) return stepGo(+d.stepGo);
   if (d.review) { S.reviewed[d.review] = !S.reviewed[d.review]; store.set('reviewed', S.reviewed); if (S.reviewed[d.review]) return stepGo(1); return render(); }
   if (d.trail) { const en = S.trail[+d.trail]; if (en) { S.trail = S.trail.slice(0, +d.trail); go(en.view, en.view === 'unit' ? {unit: en.id} : en.view === 'flow' ? {flow: en.id} : {}); } }
