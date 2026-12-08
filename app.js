@@ -306,7 +306,7 @@ function ladderHtml(u) {
     const here = u.layer === l.id;
     if (!ins.length && !outs.length && !here) return `<tr class="emptyrow"><th scope="row">${esc(l.name)}</th><td colspan="2" class="faint small">Nothing linked in this layer</td></tr>`;
     return `<tr class="${here ? 'here' : ''}"><th scope="row">${esc(l.name)}${here ? `<span class="herebadge">${esc(u.label)} is here</span>` : ''}</th>
-      <td>${cell(ins, u.id + '|in|' + l.id, 'in')}</td><td>${cell(outs, u.id + '|out|' + l.id, 'out')}</td></tr>`;
+      <td class="${ins.length ? '' : 'none'}" data-label="Uses ${esc(u.label)}">${cell(ins, u.id + '|in|' + l.id, 'in')}</td><td class="${outs.length ? '' : 'none'}" data-label="${esc(u.label)} uses">${cell(outs, u.id + '|out|' + l.id, 'out')}</td></tr>`;
   }).join('');
   return `<div class="tablebox"><table class="ladder bfly"><thead><tr><th>Layer</th><th>Uses ${esc(u.label)}</th><th>${esc(u.label)} uses</th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="legend small" style="margin-top:8px">${D.families.filter(f => f.id !== 'tests' && f.id !== 'reference').map(f => `<span><i class="dot" style="background:${FAM_COLOR(f.id)}"></i>${esc(f.name)} <span class="faint">${esc(f.note)}</span></span>`).join('')}</div>`;
