@@ -302,11 +302,12 @@ function factsHtml(u) {
     const tableId = 'table:' + (f.table || '');
     out.push(`<p class="small">Stored in ${U[tableId] ? ulink(tableId) : esc(f.table)}. Inherits from ${ulink(f.parent, f.parent)}${f.concerns?.length ? `, and includes ${f.concerns.map(c => ulink(c, c)).join(', ')}` : ''}.</p>`);
     out.push(`<div class="grouphead">Callbacks written in this app, in run order</div>`);
-    out.push(f.callbacks.length ? tbl(['When', 'Runs', 'Effect'], f.callbacks.map(c => `<tr><td class="mono">${esc(c.event)}</td><td>${codeName(c.name)}${c.if ? `<div class="small muted">${esc(c.if)}</div>` : ''}</td><td class="small">${esc(c.effects.join('; ') || '—')}</td></tr>`)) : '<p class="small muted">None.</p>');
+    out.push(f.callbacks.length ? tbl(['When', 'Runs', 'Effect'], f.callbacks.map(c => `<tr><td class="mono">${esc(c.event)}</td><td>${codeName(c.name)}${c.if ? `<div class="small muted">${esc(c.if)}</div>` : ''}</td><td class="small">${c.effects.length ? c.effects.map(fx => (m => m && U[m[2]] ? `${esc(m[1])} ${ulink(m[2], m[2])}` : esc(fx))(fx.match(/^(enqueues|delivers|calls) ([\w:]+)$/))).join('; ') : '—'}</td></tr>`)) : '<p class="small muted">None.</p>');
     if (f.framework_callbacks) out.push(`<p class="small faint">${f.framework_callbacks} more callbacks come from Rails itself and are hidden.</p>`);
     out.push(`<div class="grouphead">Associations</div>` + tbl(['Kind', 'Name', 'Model'], f.associations.map(a => `<tr><td class="mono small">${esc(a[0])}</td><td class="mono">${esc(a[1])}</td><td>${ulink(a[2], a[2])}${a[3] ? ` <span class="faint small">through ${esc(a[3])}</span>` : ''}</td></tr>`)));
     if (f.scopes.length) out.push(`<div class="grouphead">Scopes</div><div class="badges">${f.scopes.map(s => `<span class="beacon">${esc(s)}</span>`).join('')}</div>`);
-    out.push(`<details><summary>${f.columns.length} columns</summary>${tbl(['Column', 'Type'], f.columns.map(c => `<tr><td class="mono">${esc(c[0])}</td><td class="small muted">${esc(c[1])}</td></tr>`))}</details>`);
+    const cu = S.colUse && S.colUse.startsWith(u.id + '|') ? S.colUse.slice(u.id.length + 1) : null;
+    out.push(`<details id="colbox"${cu ? ' open' : ''}><summary>${f.columns.length} table columns <span class="small faint">and where each is used</span></summary>${tbl(['Column', 'Type', ''], f.columns.map(c => `<tr><td class="mono">${esc(c[0])}</td><td class="small muted">${esc(c[1])}</td><td>${c[0] === 'id' ? '' : `<button class="small" data-coluse="${esc(u.id + '|' + c[0])}" aria-expanded="${cu === c[0]}">${cu === c[0] ? 'Hide' : 'Where it is used'}</button>`}</td></tr>${cu === c[0] ? `<tr><td colspan="3" id="coluse" class="small">Looking through the code…</td></tr>` : ''}`))}</details>`);
   } else if (u.kind === 'controller') {
     out.push(`<div class="grouphead">Actions and the checks that run first</div>` + tbl(['Action', 'Route', 'App checks'], f.actions.map(a => `<tr><td class="mono">${esc(a.name)}</td><td>${a.path ? `<a href="#flow" data-flow="${esc(u.id + '#' + a.name)}">${esc(a.verb + ' ' + a.path)}</a>` : '—'}</td><td class="small">${a.filters.length ? a.filters.map(x => codeName(x, false)).join(', ') : '—'}</td></tr>`)));
     if (f.framework_filters) out.push(`<p class="small faint">${f.framework_filters} more checks come from Rails itself and are hidden.</p>`);
@@ -422,13 +423,21 @@ const REACH_GROUPS = [
   ['Emails', k => k === 'mailer'],
   ['Other code', () => true],
 ];
+const MENTION_ROW = 'Only its name appears';
 function reachOf(id) {
   const skip = x => !U[x] || x === id || U[x].plumbing || dead(x) || ['migration', 'database_table', 'caching', 'state_machine'].includes(U[x].kind);
   const d1 = new Set(), d2 = new Set();
-  for (const e of IN[id] || []) if (e.fam !== 'tests' && !skip(e.from)) d1.add(e.from);
+  const strong = new Set();
+  for (const e of IN[id] || []) if (e.fam !== 'tests' && !skip(e.from)) { d1.add(e.from); if (e.fam !== 'reference') strong.add(e.from); }
+  // Jobs and mail its own callbacks queue: they receive the record, so they change with it.
+  for (const cb of U[id]?.facts?.callbacks || []) for (const fx of cb.effects || []) { const m = fx.match(/^(?:enqueues|delivers) ([\w:]+)$/); if (m && U[m[1]] && m[1] !== id) { d1.add(m[1]); strong.add(m[1]); } }
   for (const a of d1) for (const e of IN[a] || []) if (e.fam !== 'tests' && e.fam !== 'reference' && !skip(e.from) && !d1.has(e.from)) d2.add(e.from);
   const group = set => { const g = REACH_GROUPS.map(() => []); for (const x of set) g[REACH_GROUPS.findIndex(([, t]) => t(U[x].kind))].push(x); return g; };
-  return {g1: group(d1), g2: group(d2), n1: d1.size, n2: d2.size};
+  const weak = [...d1].filter(x => !strong.has(x));
+  const g1 = group([...d1].filter(x => strong.has(x)));
+  g1.push(weak);
+  const g2 = group(d2); g2.push([]);
+  return {g1, g2, n1: d1.size, n2: d2.size};
 }
 function reachHtml(u) {
   const r = reachOf(u.id); if (r.n1 + r.n2 < 3) return '';
@@ -436,10 +445,11 @@ function reachHtml(u) {
   const reqs = new Set([...flowsThrough(u.id), ...flowsLoading(u.id)]).size;
   const open = S.reachOpen && S.reachOpen.startsWith(u.id + '|') ? S.reachOpen.slice(u.id.length + 1) : null;
   const cell = (list, key) => list.length ? `<button class="small cnt" data-reach="${esc(u.id + '|' + key)}" aria-expanded="${open === key}">${list.length}</button>` : '<span class="faint">—</span>';
-  const rows = REACH_GROUPS.map(([name], i) => (r.g1[i].length || r.g2[i].length) ? `<tr><th scope="row">${esc(name)}</th><td>${cell(r.g1[i], '1|' + i)}</td><td>${cell(r.g2[i], '2|' + i)}</td></tr>` : '').join('');
+  const names = [...REACH_GROUPS.map(g => g[0]), MENTION_ROW];
+  const rows = names.map((name, i) => (r.g1[i].length || r.g2[i].length) ? `<tr${i === REACH_GROUPS.length ? ' class="weakrow"' : ''}><th scope="row">${esc(name)}${i === REACH_GROUPS.length ? '<div class="small faint">check by hand</div>' : ''}</th><td>${cell(r.g1[i], '1|' + i)}</td><td>${cell(r.g2[i], '2|' + i)}</td></tr>` : '').join('');
   let list = '';
   if (open) { const [d, i] = open.split('|'), items = (d === '1' ? r.g1 : r.g2)[+i].map(x => U[x]).sort(byImp);
-    list = `<div class="reachlist"><p class="small muted" style="margin:0 0 6px">${esc(REACH_GROUPS[+i][0])}, ${d === '1' ? `linked to ${esc(u.label)} directly` : 'one step further out'}:</p><div class="chips">${items.slice(0, S.expanded['reach|' + open] ? 999 : 40).map(x => ulink(x.id) + chgPill(x.id)).join('')}</div>${items.length > 40 && !S.expanded['reach|' + open] ? `<button class="small" data-expand="reach|${esc(open)}">Show all ${items.length}</button>` : ''}</div>`; }
+    list = `<div class="reachlist"><p class="small muted" style="margin:0 0 6px">${+i === REACH_GROUPS.length ? `Code that mentions ${esc(u.label)} by name, with no link the index could confirm` : `${esc(REACH_GROUPS[+i][0])}, ${d === '1' ? `linked to ${esc(u.label)} directly` : 'one step further out'}`}:</p><div class="chips">${items.slice(0, S.expanded['reach|' + open] ? 999 : 40).map(x => ulink(x.id) + chgPill(x.id)).join('')}</div>${items.length > 40 && !S.expanded['reach|' + open] ? `<button class="small" data-expand="reach|${esc(open)}">Show all ${items.length}</button>` : ''}</div>`; }
   return `<h2>If it changes</h2><p class="small muted" style="margin-top:-4px">What depends on ${esc(u.label)}, and what depends on those. Press a number to list them.</p>
     <div class="reach"><div class="tablebox"><table class="facts reachtbl"><thead><tr><th></th><th>Directly</th><th>One step further</th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="reachside small">${reqs ? `<p><b>${reqs}</b> traced request${reqs > 1 ? 's' : ''} run or load it <a href="#reqs" data-scroll="reqs">see below</a></p>` : ''}<p><b>${tests}</b> test file${tests === 1 ? '' : 's'} cover it directly${tests ? '' : ', so a change here is not caught by its own tests'}</p></div></div>${list}`;
@@ -470,6 +480,32 @@ async function loadRules() {
     const rules = [...code.matchAll(/^\s*def (\w+\?)\s*(?:=\s*(.+))?$/gm)].map(m => [m[1], (m[2] || '').trim()]);
     box.outerHTML = rules.length ? `<div class="tablebox"><table><thead><tr><th>Rule</th><th>Allows it when</th></tr></thead><tbody>${rules.map(([n, b]) => `<tr><td class="mono">${esc(n)}</td><td class="mono small">${b ? esc(b) : '<span class="faint">several lines, see the code</span>'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="small muted">No rules found in its code.</p>';
   } catch (err) { box.textContent = 'The rules could not be read.'; }
+}
+// Where a column is read or written: the model, its concerns, and everything that depends on it,
+// searched for .col, :col, col: and the Rails change helpers. A rename has to touch every one.
+async function loadColUse() {
+  const box = $('#coluse'); if (!box) return;
+  const [mid, col] = [S.colUse.slice(0, S.colUse.lastIndexOf('|')), S.colUse.slice(S.colUse.lastIndexOf('|') + 1)];
+  try {
+    if (!SRC) { const r = await fetch(APP_DIR + 'source.json'); SRC = await r.json(); }
+    const r = reachOf(mid), scope = new Set([mid, ...(OUT[mid] || []).filter(e => e.fam === 'structure').map(e => e.to), ...r.g1.flat(), ...r.g2.flat()]);
+    const c = col.replace(/[^\w]/g, '');
+    const re = new RegExp(`\\.${c}\\b(?!\\?)|:${c}\\b|\\b${c}:\\s|["']${c}["']|\\b${c}_(?:changed|was|previously_changed|before_last_save)\\b|(?:will_save_change|saved_change)_to_${c}\\b|\\b${c}\\s*=[^=~>]|\\b${c}\\b(?=\\s*(?:\\|\\||\\.|\\)|,|$))`);
+    const hits = [];
+    for (const id of scope) {
+      const e = SRC[id], code = typeof e === 'string' ? e : e?.code; if (!code || !U[id]) continue;
+      const own = id === mid || (OUT[mid] || []).some(x => x.to === id && x.fam === 'structure');
+      const lines = code.split('\n').filter(l => !BANNER.test(l) && !/^\s*#/.test(l) && re.test(l) && (own || !new RegExp(`\\b${c}\\b`).test(l) || /\.|:/.test(l)));
+      if (lines.length) hits.push({id, n: lines.length, first: lines[0].trim().slice(0, 90), own});
+    }
+    hits.sort((a, b) => (b.own - a.own) || b.n - a.n);
+    const row = h => `<div class="row"><div>${ulink(h.id)} <span class="faint">${h.n} line${h.n > 1 ? 's' : ''}</span><div class="mono faint" style="margin-top:2px">${esc(h.first)}</div></div></div>`;
+    const own = hits.filter(h => h.own), rest = hits.filter(h => !h.own);
+    box.innerHTML = hits.length ? `<p class="muted" style="margin:4px 0">${hits.length} part${hits.length > 1 ? 's' : ''} mention <span class="mono">${esc(col)}</span>. Matched by name, so another model's field called ${esc(col)} can show up too.</p>
+      ${own.length ? `<div class="grouphead">In ${esc(U[mid].label)} and the code it includes</div><div class="rows">${own.map(row).join('')}</div>` : ''}
+      ${rest.length ? `<div class="grouphead">In code that depends on ${esc(U[mid].label)}</div><div class="rows">${rest.slice(0, S.expanded['col|' + S.colUse] ? 999 : 12).map(row).join('')}</div>${rest.length > 12 && !S.expanded['col|' + S.colUse] ? `<button class="small" data-expand="col|${esc(S.colUse)}">Show ${rest.length - 12} more</button>` : ''}` : ''}`
+      : `<p class="muted">No code linked to ${esc(U[mid].label)} mentions ${esc(col)} by name. It may still be read through a method or a dynamic call.</p>`;
+  } catch (e) { box.textContent = 'The code could not be loaded.'; }
 }
 async function loadSource() {
   const box = $('#src'); if (!box) return;
@@ -662,7 +698,8 @@ function chapterImpact(ch) {
     `<tr><th scope="row">Runs in</th><td>${flows.length ? `${flows.length} request${flows.length > 1 ? 's' : ''} or job${flows.length > 1 ? 's' : ''}: ${flows.slice(0, 5).map(flowLink).join(', ')}${flows.length > 5 ? ` and ${flows.length - 5} more` : ''}` : '<span class="faint">no traced request or job</span>'}</td></tr>`,
     (ld => ld.length ? `<tr><th scope="row">Also loaded by</th><td>${ld.length} request${ld.length > 1 ? 's' : ''} whose controller sets it up first: ${ld.slice(0, 5).map(flowLink).join(', ')}${ld.length > 5 ? ` and ${ld.length - 5} more` : ''}</td></tr>` : '')([...new Set(parts.flatMap(flowsLoading))].filter(e => !flows.includes(e))),
     (cs => cs.length ? `<tr class="riskrow"><th scope="row">Risk</th><td>${causedText(cs, false)}</td></tr>` : '')(D.changes.caused.filter(r => D.changes.chapters[causedChapter(r)] === ch)),
-    tests ? `<tr><th scope="row">Tests</th><td>${tests} test file${tests > 1 ? 's' : ''} changed too. Tests have no step of their own; each part's page lists its tests.</td></tr>` : ''];
+    ...(ch.dataRules || []).filter(r => !r.migration).map(r => `<tr class="riskrow"><th scope="row">Risk</th><td><p>${ulink(r.model)} gets a new rule for <span class="mono">${esc(r.field)}</span>${r.onlyOnChange ? `, and it only runs when ${esc(r.field)} changes. Records saved before this commit are never checked against it` : `. Records saved before this commit are only checked the next time they are saved`}, and no migration here fixes them.${r.readers.length ? ` ${r.readers.map(x => ulink(x)).join(', ')} also ${r.readers.length > 1 ? 'apply' : 'applies'} the rule when ${r.readers.length > 1 ? 'they run' : 'it runs'}, so those older records may start failing there.` : ''}</p></td></tr>`),
+    tests ? `<tr><th scope="row">Tests</th><td>${tests} test file${tests > 1 ? 's' : ''} changed: ${(ch.commit.files || []).filter(f => /^(test|spec)\//.test(f)).map(f => `<span class="mono" title="${esc(f)}">${esc(f.replace(/^(test|spec)\//, ''))}</span>`).join(', ')}</td></tr>` : ''];
   return `<div class="tablebox" style="margin-top:8px"><table class="facts small"><caption class="sr">What this commit reaches</caption><tbody>${rows.join('')}</tbody></table></div>`;
 }
 function viewChanges() {
@@ -674,7 +711,7 @@ function viewChanges() {
   const head = `<section><h1>What changed</h1>
     <p class="lead">${chs.length === c.commits.length ? `${c.commits.length} commits` : `${chs.length} of ${c.commits.length} commits`} changed ${changedParts().length} parts of ${esc(D.app.name)}. ${(l => `The latest to change app code is <b>${esc(l.message)}</b>, ${esc(when(l.date))}.`)(chs.map(x => x.commit).sort((a, b) => b.date.localeCompare(a.date))[0])} The review below reads each commit as a chapter, riskiest first; each step is one part, in the order a request reaches it.</p>
     ${commitList()}
-    <div class="tri"><div class="card caused">${(n => `<b>${n}</b>${n === 1 ? 'risk' : 'risks'} caused across all ${chs.length} commits`)(causedGroups(c.caused).length)}<div class="small muted">${causedText(c.caused)}</div></div>
+    <div class="tri"><div class="card caused">${(dr => `${(n => `<b>${n}</b>${n === 1 ? 'risk' : 'risks'} caused across all ${chs.length} commits`)(causedGroups(c.caused).length + dr.length)}<div class="small muted">${causedText(c.caused)}${dr.map(([r, ci]) => `<p>${ulink(r.model)} gets a new rule for <span class="mono">${esc(r.field)}</span> that records saved earlier never met. <a href="#changes" data-chapter="${ci}" data-step="0">From chapter ${ci + 1}</a></p>`).join('')}</div>`)(chs.flatMap((ch, ci) => (ch.dataRules || []).filter(r => !r.migration).map(r => [r, ci])))}</div>
       <div class="card affected"><b>${affFlows.size}</b>requests and jobs that now behave differently<div class="small muted">${[...affFlows].slice(0, 4).map(e => esc(flowTitle(e))).join('; ')}${affFlows.size > 4 ? '…' : ''}</div></div>
       <div class="card existing"><b>${Object.values(c.existing).reduce((a, b) => a + b, 0)}</b>issues that were already there<div class="small muted">${esc(existing)}. Not caused by these changes, so left out of the review.</div></div></div>`;
   if (S.az) {
@@ -727,10 +764,11 @@ function render() {
   if (S.view === 'unit' && U[S.unit]?.kind === 'policy') loadRules();
   if (S.view === 'flow') { if (S.flowq) filterFlows(S.flowq); const on = $('.fitem.on'), L = $('.flowlist'); if (on && L) L.scrollTop = on.offsetTop - L.clientHeight / 3; }
   if (S.view === 'changes') { const c = $('.toc .row.cur'), T = $('.story>.toc'); if (c && T && T.scrollHeight > T.clientHeight) T.scrollTop = c.offsetTop - T.clientHeight / 3; }
+  if (S.view === 'unit' && S.colUse) loadColUse();
   if (S.view === 'unit') { const d = $('#srcbox'); d && d.addEventListener('toggle', () => d.open && loadSource(), {once: true}); }
 }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-go],[data-open],[data-flow],[data-ask],[data-area],[data-expand],[data-toggle],[data-dial],[data-pin],[data-mapsel],[data-mapsel-area],[data-flowsof],[data-chapter],[data-step-go],[data-review],[data-trail],[data-stopjump],[data-reach],[data-scroll],#sugg button');
+  const t = e.target.closest('[data-go],[data-open],[data-flow],[data-ask],[data-area],[data-expand],[data-toggle],[data-dial],[data-pin],[data-mapsel],[data-mapsel-area],[data-flowsof],[data-chapter],[data-step-go],[data-review],[data-trail],[data-stopjump],[data-reach],[data-coluse],[data-scroll],#sugg button');
   if (!t) return;
   if (t.tagName === 'A') e.preventDefault();
   const d = t.dataset;
@@ -754,6 +792,7 @@ document.addEventListener('click', e => {
   if (d.flowsof) { const fl = flowsThrough(d.flowsof); return go('flow', {flow: fl.sort((a, b) => D.flows[b].stops.length - D.flows[a].stops.length)[0]}); }
   if (d.chapter !== undefined) { S.az = false; go('changes', {chapter: +d.chapter, step: +(d.step || 0)}); return showStep(); }
   if (d.stopjump !== undefined) return jumpToStop(d.stopjump);
+  if (d.coluse) { S.colUse = S.colUse === d.coluse ? null : d.coluse; return render(); }
   if (d.reach) { S.reachOpen = S.reachOpen === d.reach ? null : d.reach; return render(); }
   if (d.scroll) { document.getElementById(d.scroll)?.scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
   if (d.stepGo) return stepGo(+d.stepGo);
