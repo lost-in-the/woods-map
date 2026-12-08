@@ -9,12 +9,12 @@ const store = {
 let D, U, OUT = {}, IN = {}, SRC = null;
 const S = {
   view: 'home', unit: store.get('unit', null), flow: store.get('flow', 'ArticlesController#publish'),
-  dial: 'close', plumb: false, marks: true, mapSel: null, expanded: {}, ask: null,
+  dial: 'close', plumb: false, marks: true, area: 'Publishing', mentions: false, expanded: {}, ask: null,
   chapter: 0, step: 0, az: false, compare: true,
   trail: store.get('trail', []), pins: store.get('pins', []), reviewed: store.get('reviewed', {})
 };
 const FAM_COLOR = f => `var(--${f})`;
-const VIEWS = ['home', 'map', 'unit', 'flow', 'changes'];
+const VIEWS = ['home', 'map', 'area', 'unit', 'flow', 'changes'];
 
 /* ---------- helpers ---------- */
 const unitName = id => U[id] ? U[id].label : id;
@@ -39,12 +39,12 @@ function flowsThrough(id) { return Object.keys(D.flows).filter(e => D.flows[e].s
 function go(view, opts = {}) {
   if (opts.unit) { S.unit = opts.unit; store.set('unit', S.unit); }
   if (opts.flow) { S.flow = opts.flow; store.set('flow', S.flow); }
-  if (opts.sel !== undefined) S.mapSel = opts.sel;
+  if (opts.area) S.area = opts.area;
   if (opts.chapter !== undefined) { S.chapter = opts.chapter; S.step = opts.step || 0; }
   S.view = view;
-  const label = view === 'unit' ? unitName(S.unit) : view === 'flow' ? flowTitle(S.flow) : {home: 'Start', map: 'Map', changes: 'Changes'}[view];
+  const label = view === 'unit' ? unitName(S.unit) : view === 'flow' ? flowTitle(S.flow) : view === 'area' ? areaName(S.area) : {home: 'Start', map: 'Map', changes: 'Changes'}[view];
   const last = S.trail[S.trail.length - 1];
-  const entry = {view, id: view === 'unit' ? S.unit : view === 'flow' ? S.flow : null, label};
+  const entry = {view, id: view === 'unit' ? S.unit : view === 'flow' ? S.flow : view === 'area' ? S.area : null, label};
   if (!last || last.view !== entry.view || last.id !== entry.id) { S.trail.push(entry); S.trail = S.trail.slice(-8); store.set('trail', S.trail); }
   if (location.hash !== '#' + view) history.pushState(null, '', '#' + view);
   render();
@@ -133,7 +133,7 @@ function askPanel(k) {
   if (k === 'where') return `<div class="pick"><p class="muted">Canopy has ${D.areas.filter(a => a.id !== 'Shared').length} feature areas, plus shared code they all use. Each card shows an area's most connected parts. To see everything, <a href="#map" data-go="map">open the whole map</a>.</p>
     <div class="questions">${D.areas.filter(a => a.id !== 'Shared').map(a => `<div class="card"><h3>${esc(a.name)}</h3><p class="small muted" style="margin:2px 0 10px">${esc(a.note)}</p>
     ${topUnits(u => u.area === a.id && ['model', 'controller', 'service', 'job'].includes(u.kind), 4).map(u => `<div style="margin:3px 0">${ulink(u.id)} <span class="faint small">${esc(u.kindLabel)}</span></div>`).join('')}
-    <button class="small" style="margin-top:8px" data-mapsel-area="${esc(a.id)}">Show ${esc(a.name)} on the map</button></div>`).join('')}</div></div>`;
+    <button class="small" style="margin-top:8px" data-area="${esc(a.id)}">Open ${esc(a.name)}</button></div>`).join('')}</div></div>`;
   if (k === 'what' || k === 'uses') {
     const recent = [...new Set(S.trail.filter(t => t.view === 'unit' && U[t.id]).map(t => t.id).reverse())].slice(0, 5);
     const verb = k === 'uses' ? 'uses' : 'does';
@@ -160,43 +160,64 @@ function viewHome() {
     ${S.ask ? askPanel(S.ask) : ''}</section>`;
 }
 
-/* ---------- Map (atlas: areas x layers) ---------- */
+/* ---------- Map: the areas, then one area as a ladder of layers ---------- */
 function neighbours(id) {
   const m = new Map();
   for (const e of OUT[id] || []) if (e.fam !== 'tests') m.set(e.to, m.get(e.to) || e.fam);
   for (const e of IN[id] || []) if (e.fam !== 'tests') m.set(e.from, m.get(e.from) || e.fam);
   return m;
 }
+const byImp = (x, y) => (y.importance - x.importance) || x.label.localeCompare(y.label);
+const areaUnits = id => Object.values(U).filter(u => u.area === id && (S.plumb || !u.plumbing) && u.kind !== 'caching');
+const areaName = id => D.areas.find(a => a.id === id)?.name || id;
+const changedCount = us => us.filter(u => u.changed || u.new).length;
+function mapTools() {
+  return `<div class="atlas-tools"><button class="small" data-toggle="marks" aria-pressed="${S.marks}">Mark recent changes</button>
+    <button class="small" data-toggle="plumb" aria-pressed="${S.plumb}">Show base classes and plumbing</button></div>`;
+}
 function viewMap() {
-  const areas = D.areas, layers = D.layers;
-  const lit = S.mapSel ? neighbours(S.mapSel) : new Map();
-  const cols = `var(--lhw, 140px) repeat(${areas.length}, minmax(150px, 1fr))`;
-  let html = `<div class="atlas ${S.mapSel ? 'focus' : ''}" style="grid-template-columns:${cols}"><div class="hd"></div>` +
-    areas.map(a => `<div class="hd">${esc(a.name)}<small>${esc(a.note)}</small></div>`).join('');
-  layers.forEach((l, li) => {
-    html += `<div class="lh ${li % 2 ? 'cell alt' : ''}" style="border-top:1px solid var(--line)">${esc(l.name)}<small>${esc(l.note)}</small></div>`;
-    for (const a of areas) {
-      let list = Object.values(U).filter(u => u.area === a.id && u.layer === l.id && (S.plumb || !u.plumbing)).sort((x, y) => (y.importance - x.importance) || x.label.localeCompare(y.label));
-      const key = a.id + '|' + l.id, cap = S.expanded[key] ? 999 : 6;
-      let shown = list.slice(0, cap);
-      if (S.mapSel) { const extra = list.slice(cap).filter(u => lit.has(u.id) || u.id === S.mapSel); shown = shown.concat(extra); }
-      const rest = list.length - shown.length;
-      html += `<div class="cell ${li % 2 ? 'alt' : ''}">` + shown.map(u => {
-        const f = lit.get(u.id);
-        const cls = ['chip', u.plumbing ? 'plumb' : '', S.marks && u.changed ? 'chg' : '', u.id === S.mapSel ? 'sel' : '', f ? 'lit' : ''].join(' ');
-        return `<button class="${cls}" data-sel="${esc(u.id)}" data-unit="${esc(u.id)}" ${f ? `style="border-color:${FAM_COLOR(f)}"` : ''} aria-pressed="${u.id === S.mapSel}"><span class="nm" title="${esc(u.label)}">${chipName(u)}</span>${S.marks && u.new ? '<span class="pill new">new</span>' : ''}</button>`;
-      }).join('') + (rest > 0 ? `<button class="more" data-expand="${esc(key)}">${rest} more</button>` : '') + (list.length === 0 ? '<span class="faint small" style="padding:4px">none</span>' : '') + '</div>';
-    }
-  });
-  html += '</div>';
-  return `<section><h1>Map of Canopy</h1>
-    <p class="lead">Each column is an area of the app and each row is a layer, from where requests come in down to where data is stored. Boxes never move. Pick one to light up what it connects to; scroll sideways for more areas.</p>
-    <div class="atlas-tools"><button class="small" data-toggle="marks" aria-pressed="${S.marks}">Mark recent changes</button>
-      <button class="small" data-toggle="plumb" aria-pressed="${S.plumb}">Show base classes and plumbing</button>
-      ${S.mapSel ? '<button class="small" data-sel="">Clear selection</button>' : ''}
-      <div class="legend">${D.families.filter(f => f.id !== 'tests').map(f => `<span><i class="dot" style="background:${FAM_COLOR(f.id)}"></i>${esc(f.name)}</span>`).join('')}</div></div>
-    ${S.mapSel ? '' : mapChanged()}
-    <div class="split ${S.mapSel ? '' : 'nosel'}"><div class="atlas-wrap">${html}</div>${S.mapSel ? `<aside class="side">${mapSide(lit)}</aside>` : ''}</div></section>`;
+  const rows = D.areas.map(a => {
+    const us = areaUnits(a.id).sort(byImp), ch = changedCount(us);
+    return `<tr><td><b>${esc(a.name)}</b><div class="small muted">${esc(a.note)}</div></td>
+      <td class="parts">${us.slice(0, 4).map(u => ulink(u.id)).join('<span class="faint">, </span>')}</td>
+      <td class="num">${us.length}</td>
+      <td>${S.marks && ch ? `<span class="pill chg">${ch} changed</span>` : ''}</td>
+      <td><button class="small" data-area="${esc(a.id)}">Open ${esc(a.name)}</button></td></tr>`;
+  }).join('');
+  return `<section><h1>Map of ${esc(D.app.name)}</h1>
+    <p class="lead">${esc(D.app.name)} is split into ${D.areas.length - 1} feature areas, plus shared code they all use. Open an area to see its parts in layers, from where requests come in down to the tables.</p>
+    ${mapTools()}
+    <div class="tablebox"><table class="areas"><thead><tr><th>Area</th><th>Most connected parts</th><th class="num">Parts</th><th>Changes</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+function areaLinks(id) {
+  // Links from this area's parts to other areas, leaving out plain mentions and tests
+  const out = {};
+  for (const u of areaUnits(id)) for (const e of OUT[u.id] || []) {
+    const v = U[e.to]; if (!v || v.area === id || e.fam === 'reference' || e.fam === 'tests' || (!S.plumb && v.plumbing)) continue;
+    (out[v.area] ||= []).push([u.id, e.via, v.id]);
+  }
+  return Object.entries(out).sort((x, y) => y[1].length - x[1].length);
+}
+function viewArea() {
+  const a = D.areas.find(x => x.id === S.area); if (!a) return viewMap();
+  const us = areaUnits(a.id);
+  const rows = D.layers.map(l => {
+    const list = us.filter(u => u.layer === l.id).sort(byImp);
+    const key = a.id + '|' + l.id, cap = S.expanded[key] ? 999 : 12;
+    const chips = list.slice(0, cap).map(u => `<button class="chip ${u.plumbing ? 'plumb' : ''} ${S.marks && (u.changed || u.new) ? 'chg' : ''}" data-open="${esc(u.id)}" data-unit="${esc(u.id)}"><span class="nm">${chipName(u)}</span>${chgPill(u.id)}</button>`).join('');
+    return `<tr><th scope="row">${esc(l.name)}<div class="small faint" style="font-weight:400">${esc(l.note)}</div></th>
+      <td>${list.length ? `<div class="chips">${chips}</div>${list.length > cap ? `<button class="small" style="margin-top:8px" data-expand="${esc(key)}">Show ${list.length - cap} more</button>` : ''}` : '<span class="faint small">Nothing in this layer</span>'}</td></tr>`;
+  }).join('');
+  const links = areaLinks(a.id);
+  const linkRows = links.map(([other, list]) => `<tr><td><button class="small" data-area="${esc(other)}">${esc(areaName(other))}</button></td><td class="num">${list.length}</td>
+    <td class="small">${list.slice(0, 3).map(([f, via, t]) => `${ulink(f)} ${esc(D.viaWords[via] || via)} ${ulink(t)}`).join('<br>')}</td></tr>`).join('');
+  return `<section><div class="crumbs"><a href="#map" data-go="map">Map</a> › ${esc(a.name)}</div><h1>${esc(a.name)}</h1>
+    <p class="lead">${esc(a.note)}. ${us.length} parts, in layers from where requests come in down to the tables.</p>
+    <div class="areapick" role="group" aria-label="Other areas">${D.areas.map(x => `<button class="small" data-area="${esc(x.id)}" aria-pressed="${x.id === a.id}">${esc(x.name)}</button>`).join('')}</div>
+    ${mapTools()}
+    <div class="tablebox"><table class="ladder"><tbody>${rows}</tbody></table></div>
+    ${links.length ? `<h2 style="margin-top:28px">What ${esc(a.name)} uses in other areas</h2>
+    <div class="tablebox"><table><thead><tr><th>Area</th><th class="num">Links</th><th>For example</th></tr></thead><tbody>${linkRows}</tbody></table></div>` : ''}</section>`;
 }
 function chipName(u) {
   const brk = t => esc(t).replace(/(\/|::|_|\.)/g, '$1<wbr>').replace(/([a-z])([A-Z])/g, '$1<wbr>$2');
@@ -207,26 +228,6 @@ function chipName(u) {
   if (m && D.areas.some(a => a.id === u.area && m[1].split('::')[0] === a.id)) return `<span class="ns">${esc(m[1])}::</span><wbr>${brk(m[2])}`;
   return brk(n);
 }
-function mapChanged() {
-  const ch = Object.values(U).filter(u => u.changed && !u.plumbing);
-  return S.marks && ch.length ? `<div class="changedrow"><span class="muted">Changed since generation ${D.changes.from.gen}:</span>${ch.map(u => `<button class="small" data-sel="${esc(u.id)}" data-unit="${esc(u.id)}">${esc(u.label)}</button>`).join('')}</div>` : '';
-}
-function mapSide(lit) {
-  if (!S.mapSel) {
-    const ch = Object.values(U).filter(u => u.changed && !u.plumbing && u.kind !== 'caching');
-    return `<div class="card"><h3>Pick any box</h3><p class="small muted">Its connections light up, coloured by kind of link, and everything else fades. Hover a box for a quick look.</p>
-      ${S.marks && ch.length ? `<div class="grouphead">Changed since generation 1 (${ch.length})</div>${ch.map(u => `<div>${ulink(u.id)} ${chgPill(u.id)}</div>`).join('')}` : ''}</div>`;
-  }
-  const u = U[S.mapSel]; const counts = {};
-  for (const f of lit.values()) counts[f] = (counts[f] || 0) + 1;
-  return `<div class="card"><div class="crumbs">${esc(u.area)} › ${esc(layerOf(u.id).name)}</div><h2>${esc(u.label)}</h2>
-    <div class="badges"><span class="pill">${esc(u.kindLabel)}</span>${chgPill(u.id)}</div>
-    ${u.purpose ? `<p class="small muted">${esc(u.purpose)}</p>` : ''}
-    <div class="grouphead">Connected to ${lit.size}</div>
-    ${D.families.filter(f => counts[f.id]).map(f => `<div class="small"><i class="dot" style="background:${FAM_COLOR(f.id)}"></i> ${counts[f.id]} ${esc(f.name.toLowerCase())} <span class="faint">(${esc(f.note)})</span></div>`).join('')}
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="primary" data-open="${esc(u.id)}">Open profile</button>${flowsThrough(u.id).length ? `<button data-flowsof="${esc(u.id)}">Flows through it (${flowsThrough(u.id).length})</button>` : ''}</div></div>`;
-}
-
 /* ---------- Unit profile ---------- */
 function factsHtml(u) {
   const f = u.facts, out = [];
@@ -282,51 +283,45 @@ function relSentence(e, selfLabel) {
   const w = D.viaWords[e.via] || e.via;
   return e.dir === 'out' ? `${selfLabel} ${w} it` : `it ${w} ${selfLabel}`;
 }
+function ladderHtml(u) {
+  // Every direct link, placed in the layer of the thing at the other end:
+  // the left column is what uses this part, the right is what this part uses.
+  const fam = relations(u.id), all = [];
+  for (const [f, m] of Object.entries(fam)) if (f !== 'tests') for (const e of m.values()) all.push({...e, f});
+  const keep = e => (S.plumb || !U[e.id].plumbing) && U[e.id].kind !== 'caching';
+  const shown = all.filter(e => keep(e) && (S.mentions || e.f !== 'reference'));
+  const hidden = all.filter(e => keep(e) && e.f === 'reference').length;
+  const cell = (list, key) => {
+    if (!list.length) return '<span class="faint small">—</span>';
+    list.sort((x, y) => byImp(U[x.id], U[y.id]));
+    const cap = S.expanded[key] ? 999 : 6;
+    return `<ul class="links">${list.slice(0, cap).map(e => `<li class="${e.f === 'reference' ? 'ment' : ''}"><i class="dot" style="background:${FAM_COLOR(e.f)}" title="${esc(D.families.find(x => x.id === e.f).name)}"></i>${ulink(e.id)}${chgPill(e.id)} <span class="via">${esc(D.viaWords[e.via] || e.via)}</span></li>`).join('')}</ul>${list.length > cap ? `<button class="small" data-expand="${esc(key)}">Show ${list.length - cap} more</button>` : ''}`;
+  };
+  const rows = D.layers.map(l => {
+    const ins = shown.filter(e => e.dir === 'in' && U[e.id].layer === l.id), outs = shown.filter(e => e.dir === 'out' && U[e.id].layer === l.id);
+    const here = u.layer === l.id;
+    if (!ins.length && !outs.length && !here) return `<tr class="emptyrow"><th scope="row">${esc(l.name)}</th><td colspan="2" class="faint small">Nothing linked in this layer</td></tr>`;
+    return `<tr class="${here ? 'here' : ''}"><th scope="row">${esc(l.name)}${here ? `<div class="herebadge">${esc(u.label)} is here</div>` : ''}</th>
+      <td>${cell(ins, u.id + '|in|' + l.id)}</td><td>${cell(outs, u.id + '|out|' + l.id)}</td></tr>`;
+  }).join('');
+  return `<div class="tablebox"><table class="ladder bfly"><thead><tr><th>Layer</th><th>Uses ${esc(u.label)}</th><th>${esc(u.label)} uses</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="atlas-tools" style="margin-top:10px">${hidden ? `<button class="small" data-toggle="mentions" aria-pressed="${!!S.mentions}">${S.mentions ? 'Hide' : 'Also show'} the ${hidden} that only mention it</button>` : ''}
+      <span class="legend">${D.families.filter(f => f.id !== 'tests').map(f => `<span><i class="dot" style="background:${FAM_COLOR(f.id)}"></i>${esc(f.name)}</span>`).join('')}</span></div>`;
+}
 function viewUnit() {
   const u = U[S.unit]; if (!u) return '<div class="empty">Pick something first.</div>';
   const pinned = S.pins.includes(u.id);
-  const fam = relations(u.id);
   const fl = flowsThrough(u.id);
-  const famOrder = ['data', 'request', 'async', 'reference', 'structure', 'tests'];
-  const limit = S.dial === 'just' ? 4 : S.dial === 'close' ? 8 : 999;
-  const relRow = e => {
-    const v = D.viaWords[e.via] || e.via, other = U[e.id].label;
-    let r = `<div class="row"><div>${ulink(e.id)} ${chgPill(e.id)}</div>${kindPill(e.id)}<div class="sub">${esc(e.dir === 'out' ? `${u.label} ${v} ${other}` : `${other} ${v} ${u.label}`)}${U[e.id].purpose ? ' · ' + esc(U[e.id].purpose) : ''}</div></div>`;
-    return r;
-  };
-  let rel = '';
-  for (const f of famOrder) {
-    if (!fam[f]) continue;
-    let list = [...fam[f].values()].filter(e => !U[e.id].plumbing || S.dial === 'wider').sort((a, b) => U[b.id].importance - U[a.id].importance);
-    if (S.dial === 'just' && f === 'reference') continue;
-    if (!list.length) continue;
-    const shown = list.slice(0, limit);
-    const famInfo = D.families.find(x => x.id === f);
-    rel += `<div class="grouphead"><i class="dot" style="background:${FAM_COLOR(f)}"></i>${esc(famInfo.name)} <span class="faint" style="font-weight:400">${esc(famInfo.note)}</span></div><div class="rows">`;
-    for (const e of shown) {
-      rel += relRow(e);
-      if (S.dial === 'wider' && f !== 'tests') {
-        const two = [...neighbours(e.id).entries()].filter(([k, ff]) => k !== u.id && !fam[ff]?.has(k) && U[k] && !U[k].plumbing && U[k].importance >= .15).sort((a, b) => U[b[0]].importance - U[a[0]].importance).slice(0, 3);
-        for (const [k] of two) rel += `<div class="row"><div class="indent">↳ ${ulink(k)}</div>${kindPill(k)}<div class="sub indent">two steps away, through ${esc(U[e.id].label)}</div></div>`;
-      }
-    }
-    rel += `</div>`;
-    if (list.length > shown.length) rel += S.dial === 'just'
-      ? `<p class="small"><button class="small" data-dial="close">Show all ${list.length}</button></p>`
-      : `<details class="more"><summary>Show ${list.length - shown.length} more</summary><div class="rows">${list.slice(shown.length).map(relRow).join('')}</div></details>`;
-  }
-  return `<section><div class="crumbs">${esc(u.area)} › ${esc(layerOf(u.id).name)} › ${esc(u.kindLabel)}</div>
+  return `<section><div class="crumbs"><a href="#map" data-go="map">Map</a> › <a href="#area" data-area="${esc(u.area)}">${esc(areaName(u.area))}</a> › ${esc(layerOf(u.id).name)}</div>
     <div class="uhead"><div><h1>${esc(u.label)}</h1>${u.file ? `<div class="mono small muted" style="margin-top:4px">${esc(u.file)}</div>` : ''}</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button data-pin="${esc(u.id)}" aria-pressed="${pinned}">${pinned ? 'Pinned' : 'Pin it'}</button><button data-mapsel="${esc(u.id)}">Show on map</button>${fl.length ? `<button data-flowsof="${esc(u.id)}">Flows through it (${fl.length})</button>` : ''}</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button data-pin="${esc(u.id)}" aria-pressed="${pinned}">${pinned ? 'Pinned' : 'Pin it'}</button>${fl.length ? `<button data-flowsof="${esc(u.id)}">Follow a request through it (${fl.length})</button>` : ''}</div></div>
     <div class="badges"><span class="pill">${esc(u.kindLabel)}</span>${chgPill(u.id)}${u.beacons.map(b => `<span class="beacon">${esc(b)}</span>`).join('')}</div>
     ${u.purpose ? `<p class="lead">${esc(u.purpose)}</p>` : ''}
     ${u.areaGuessed && u.area !== 'Shared' ? `<p class="small faint">Area guessed from the name; it has no namespace.</p>` : ''}
-    <div class="cols"><div><h2>What it is</h2>${factsHtml(u) || '<p class="muted">No extra facts for this kind yet.</p>'}
-      ${fl.length ? `<div class="grouphead">Requests and jobs that pass through it</div><div class="rows">${fl.slice(0, 8).map(e => `<div class="row"><div><a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a></div><span class="small muted">${D.flows[e].stops.length} stops</span></div>`).join('')}</div>` : ''}
-      <details style="margin-top:16px" id="srcbox"><summary>Show the code</summary><div id="src" class="small muted">Loading…</div></details></div>
-    <div><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between"><h2>Connected to</h2>
-      <div class="dial" role="group" aria-label="How far to look">${[['just', 'Just this'], ['close', 'Close'], ['wider', 'Wider']].map(([k, t]) => `<button data-dial="${k}" aria-pressed="${S.dial === k}">${t}</button>`).join('')}</div></div>
-      <p class="small muted">${S.dial === 'just' ? 'Direct links only, the four most connected of each kind. Mentions are hidden.' : S.dial === 'close' ? 'Everything one step away, most connected first.' : 'Adds the most connected things two steps away, and base classes.'}</p>${rel || '<p class="muted">No links found.</p>'}</div></div></section>`;
+    <h2>Where it sits</h2>${ladderHtml(u)}
+    <div class="cols" style="margin-top:28px"><div><h2>Details</h2>${factsHtml(u) || '<p class="muted">No extra facts for this kind yet.</p>'}</div>
+      <div>${fl.length ? `<h2>Requests and jobs through it</h2><div class="rows">${fl.slice(0, 8).map(e => `<div class="row"><div><a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a></div><span class="small muted">${D.flows[e].stops.length} stops</span></div>`).join('')}</div>` : ''}
+      <details style="margin-top:16px" id="srcbox"><summary>Show the code</summary><div id="src" class="small muted">Loading…</div></details></div></div></section>`;
 }
 async function loadSource() {
   const box = $('#src'); if (!box) return;
@@ -446,15 +441,15 @@ function showStep() {
 
 /* ---------- render and events ---------- */
 function render() {
-  const v = {home: viewHome, map: viewMap, unit: viewUnit, flow: viewFlow, changes: viewChanges}[S.view] || viewHome;
+  const v = {home: viewHome, map: viewMap, area: viewArea, unit: viewUnit, flow: viewFlow, changes: viewChanges}[S.view] || viewHome;
   $('#view').innerHTML = v();
-  document.querySelectorAll('nav [data-go]').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === S.view || (S.view === 'unit' && b.dataset.go === 'map' && false)));
+  document.querySelectorAll('nav [data-go]').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === S.view || (S.view === 'area' && b.dataset.go === 'map')));
   renderTrail();
   hidePeek();
   if (S.view === 'unit') { const d = $('#srcbox'); d && d.addEventListener('toggle', () => d.open && loadSource(), {once: true}); }
 }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-go],[data-open],[data-flow],[data-ask],[data-sel],[data-expand],[data-toggle],[data-dial],[data-pin],[data-mapsel],[data-mapsel-area],[data-flowsof],[data-chapter],[data-step-go],[data-review],[data-trail],#sugg button');
+  const t = e.target.closest('[data-go],[data-open],[data-flow],[data-ask],[data-area],[data-expand],[data-toggle],[data-dial],[data-pin],[data-mapsel],[data-mapsel-area],[data-flowsof],[data-chapter],[data-step-go],[data-review],[data-trail],#sugg button');
   if (!t) return;
   if (t.tagName === 'A') e.preventDefault();
   const d = t.dataset;
@@ -468,13 +463,12 @@ document.addEventListener('click', e => {
     const p = $('.pick'); if (p && p.getBoundingClientRect().top > innerHeight * .6) p.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
     return;
   }
-  if (d.sel !== undefined) { S.mapSel = d.sel && d.sel !== S.mapSel ? d.sel : null; return render(); }
   if (d.expand) { S.expanded[d.expand] = true; return render(); }
   if (d.toggle) { S[d.toggle] = !S[d.toggle]; return render(); }
   if (d.dial) { S.dial = d.dial; return render(); }
   if (d.pin) { S.pins = S.pins.includes(d.pin) ? S.pins.filter(x => x !== d.pin) : [...S.pins, d.pin].slice(-6); store.set('pins', S.pins); return render(); }
-  if (d.mapsel) return go('map', {sel: d.mapsel});
-  if (d.mapselArea) { const top = topUnits(u => u.area === d.mapselArea, 1)[0]; return go('map', {sel: top ? top.id : null}); }
+  if (d.mapselArea) return go('area', {area: d.mapselArea});
+  if (d.area) return go('area', {area: d.area});
   if (d.flowsof) { const fl = flowsThrough(d.flowsof); return go('flow', {flow: fl.sort((a, b) => D.flows[b].stops.length - D.flows[a].stops.length)[0]}); }
   if (d.chapter !== undefined) { S.az = false; go('changes', {chapter: +d.chapter, step: +(d.step || 0)}); return showStep(); }
   if (d.stepGo) return stepGo(+d.stepGo);
@@ -527,8 +521,7 @@ window.addEventListener('scroll', hidePeek, {passive: true});
   // Preview links: ?view=unit&unit=Article (used to check each view; plain hash routes still work)
   const qp = new URLSearchParams(location.search);
   if (qp.get('view')) {
-    for (const k of ['unit', 'flow', 'dial', 'ask']) if (qp.get(k)) S[k] = qp.get(k);
-    if (qp.get('sel')) S.mapSel = qp.get('sel');
+    for (const k of ['unit', 'flow', 'area', 'ask']) if (qp.get(k)) S[k] = qp.get(k);
     if (qp.get('chapter')) { S.chapter = +qp.get('chapter'); S.step = +(qp.get('step') || 0); }
     if (qp.get('theme')) document.documentElement.dataset.theme = qp.get('theme');
     S.view = qp.get('view'); render(); return;
