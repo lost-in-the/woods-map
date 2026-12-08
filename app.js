@@ -286,27 +286,30 @@ function relSentence(e, selfLabel) {
 function ladderHtml(u) {
   // Every direct link, placed in the layer of the thing at the other end:
   // the left column is what uses this part, the right is what this part uses.
+  // Plain mentions (a name in the code) go on one quiet line under the real links.
   const fam = relations(u.id), all = [];
   for (const [f, m] of Object.entries(fam)) if (f !== 'tests') for (const e of m.values()) all.push({...e, f});
-  const keep = e => (S.plumb || !U[e.id].plumbing) && U[e.id].kind !== 'caching';
-  const shown = all.filter(e => keep(e) && (S.mentions || e.f !== 'reference'));
-  const hidden = all.filter(e => keep(e) && e.f === 'reference').length;
-  const cell = (list, key) => {
+  const shown = all.filter(e => (S.plumb || !U[e.id].plumbing) && U[e.id].kind !== 'caching');
+  const cell = (list, key, dir) => {
     if (!list.length) return '<span class="faint small">—</span>';
     list.sort((x, y) => byImp(U[x.id], U[y.id]));
-    const cap = S.expanded[key] ? 999 : 6;
-    return `<ul class="links">${list.slice(0, cap).map(e => `<li class="${e.f === 'reference' ? 'ment' : ''}"><i class="dot" style="background:${FAM_COLOR(e.f)}" title="${esc(D.families.find(x => x.id === e.f).name)}"></i>${ulink(e.id)}${chgPill(e.id)} <span class="via">${esc(D.viaWords[e.via] || e.via)}</span></li>`).join('')}</ul>${list.length > cap ? `<button class="small" data-expand="${esc(key)}">Show ${list.length - cap} more</button>` : ''}`;
+    const strong = list.filter(e => e.f !== 'reference'), ment = list.filter(e => e.f === 'reference');
+    const open = S.expanded[key], cap = open ? 999 : 6, mcap = open ? 999 : 3;
+    let h = strong.length ? `<ul class="links">${strong.slice(0, cap).map(e => `<li><i class="dot" style="background:${FAM_COLOR(e.f)}" title="${esc(D.families.find(x => x.id === e.f).name)}"></i>${ulink(e.id)}${chgPill(e.id)} <span class="via">${esc(D.viaWords[e.via] || e.via)}</span></li>`).join('')}</ul>` : '';
+    if (ment.length) h += `<div class="ment"><span class="faint">${dir === 'in' ? 'Also named in' : 'Also names'}</span> ${ment.slice(0, mcap).map(e => ulink(e.id) + chgPill(e.id)).join('<span class="faint">, </span>')}</div>`;
+    const more = Math.max(0, strong.length - cap) + Math.max(0, ment.length - mcap);
+    if (more) h += `<button class="small" data-expand="${esc(key)}">Show ${more} more</button>`;
+    return h;
   };
   const rows = D.layers.map(l => {
     const ins = shown.filter(e => e.dir === 'in' && U[e.id].layer === l.id), outs = shown.filter(e => e.dir === 'out' && U[e.id].layer === l.id);
     const here = u.layer === l.id;
     if (!ins.length && !outs.length && !here) return `<tr class="emptyrow"><th scope="row">${esc(l.name)}</th><td colspan="2" class="faint small">Nothing linked in this layer</td></tr>`;
-    return `<tr class="${here ? 'here' : ''}"><th scope="row">${esc(l.name)}${here ? `<div class="herebadge">${esc(u.label)} is here</div>` : ''}</th>
-      <td>${cell(ins, u.id + '|in|' + l.id)}</td><td>${cell(outs, u.id + '|out|' + l.id)}</td></tr>`;
+    return `<tr class="${here ? 'here' : ''}"><th scope="row">${esc(l.name)}${here ? `<span class="herebadge">${esc(u.label)} is here</span>` : ''}</th>
+      <td>${cell(ins, u.id + '|in|' + l.id, 'in')}</td><td>${cell(outs, u.id + '|out|' + l.id, 'out')}</td></tr>`;
   }).join('');
   return `<div class="tablebox"><table class="ladder bfly"><thead><tr><th>Layer</th><th>Uses ${esc(u.label)}</th><th>${esc(u.label)} uses</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <div class="atlas-tools" style="margin-top:10px">${hidden ? `<button class="small" data-toggle="mentions" aria-pressed="${!!S.mentions}">${S.mentions ? 'Hide' : 'Also show'} the ${hidden} that only mention it</button>` : ''}
-      <span class="legend">${D.families.filter(f => f.id !== 'tests').map(f => `<span><i class="dot" style="background:${FAM_COLOR(f.id)}"></i>${esc(f.name)}</span>`).join('')}</span></div>`;
+    <div class="legend small" style="margin-top:8px">${D.families.filter(f => f.id !== 'tests' && f.id !== 'reference').map(f => `<span><i class="dot" style="background:${FAM_COLOR(f.id)}"></i>${esc(f.name)} <span class="faint">${esc(f.note)}</span></span>`).join('')}</div>`;
 }
 function viewUnit() {
   const u = U[S.unit]; if (!u) return '<div class="empty">Pick something first.</div>';

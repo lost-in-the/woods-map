@@ -184,13 +184,13 @@ table.ladder td{vertical-align:top}
 .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px}
 table.bfly thead th:not(:first-child){width:40%}
 table.bfly tr.here th[scope=row],table.bfly tr.here td{background:var(--accent-bg,var(--stripe))}
-.herebadge{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;border:1.5px solid var(--accent);color:var(--accent);font-size:12px;font-weight:600}
+.herebadge{display:block;width:fit-content;margin-top:6px;padding:2px 8px;border-radius:999px;border:1.5px solid var(--accent);color:var(--accent);font-size:12px;font-weight:600}
 table.bfly tr.emptyrow th,table.bfly tr.emptyrow td{padding-top:6px;padding-bottom:6px;color:var(--faint);font-weight:400}
 ul.links{list-style:none;margin:0;padding:0;display:grid;gap:5px}
 ul.links li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;line-height:1.35}
 ul.links li .dot{flex:none;align-self:center}
 ul.links .via{font-size:12px;color:var(--muted)}
-ul.links li.ment a{color:var(--muted)}
+.ment{font-size:13px;margin-top:6px;line-height:1.6}.ment a{color:var(--muted)}ul.links+.ment{border-top:1px dashed var(--line);padding-top:6px}td>.small{margin-top:6px}
 @media(max-width:700px){table.bfly thead{display:none}table.bfly tr{display:grid;grid-template-columns:1fr}table.bfly th[scope=row]{width:auto}
   table.bfly td:nth-child(2)::before{content:"Uses it";display:block;font-size:11px;color:var(--faint);margin-bottom:4px}
   table.bfly td:nth-child(3)::before{content:"It uses";display:block;font-size:11px;color:var(--faint);margin-bottom:4px}
