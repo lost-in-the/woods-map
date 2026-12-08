@@ -36,6 +36,7 @@ function flowTitle(e) {
 }
 function condText(c) { const m = /^(if|unless) (.+)$/.exec(c || ''); return m ? `only ${m[1] === 'if' ? 'when' : 'unless'} <code>${esc(m[2])}</code>${m[1] === 'if' ? ' is true' : ''}` : esc(c); }
 function flowArea(e) { const id = e.split('#')[0]; return U[id]?.area || 'Shared'; }
+function flowsLoading(id) { return Object.keys(D.flows).filter(e => D.flows[e].stops.some(st => st.kind === 'controller' && (OUT[st.unit] || []).some(o => o.via === 'loads' && o.to === id))); }
 function flowsThrough(id) { return Object.keys(D.flows).filter(e => D.flows[e].stops.some(s => s.unit === id)); }
 
 /* ---------- navigation and trail ---------- */
@@ -77,6 +78,13 @@ const searchIndex = () => {
   const items = Object.values(U).map(u => ({type: 'unit', id: u.id, text: u.label, sub: `${u.kindLabel} · ${u.area}`, imp: u.importance, plumb: u.plumbing,
     hay: (u.label + ' ' + (u.facts.path || '') + ' ' + u.kindLabel + ' ' + u.area).toLowerCase()}));
   for (const e of Object.keys(D.flows)) items.push({type: 'flow', id: e, text: flowTitle(e), sub: `What happens · ${e}`, imp: 0, hay: (flowTitle(e) + ' ' + e).toLowerCase()});
+  // Commits, by message or sha: a reviewer often starts from a PR title, not a class name.
+  const chi = new Map((D.changes?.chapters || []).map((ch, i) => [ch.commit.sha, i]));
+  for (const c of D.changes?.commits || []) {
+    const ci = chi.get(c.sha);
+    items.push({type: 'commit', id: c.sha, chapter: ci, text: c.message, sub: ci === undefined ? (/^Merge (pull request|branch)/.test(c.message) ? `Merge commit ${c.sha} · its commits are listed on their own` : `Commit ${c.sha} · changes no mapped app code`) : `Commit ${c.sha} · chapter ${ci + 1} of the review`,
+      imp: 0, hay: (c.message + ' ' + c.sha + ' commit').toLowerCase()});
+  }
   return items;
 };
 let IDX = [];
@@ -92,7 +100,7 @@ function search(q) {
     }
     const lab = it.text.toLowerCase().replace(/^.*::/, '');
     if (words.length === 1 && (lab === words[0] || lab === words[0] + 's')) s += 4;
-    return {...it, score: s + it.imp * 3 - (it.plumb ? 3 : 0) - (it.type === 'flow' ? 1.5 : 0)};
+    return {...it, score: s + it.imp * 3 - (it.plumb ? 3 : 0) - (it.type === 'flow' ? 1.5 : it.type === 'commit' ? 2 : 0)};
   }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 12);
 }
 let suggOn = -1, suggList = [];
@@ -108,6 +116,7 @@ function showSugg() {
 function pickSugg(i) {
   const it = suggList[i]; if (!it) return;
   $('#sugg').classList.remove('open'); $('#q').value = ''; $('#q').blur();
+  if (it.type === 'commit') { S.az = false; if (it.chapter === undefined) return go('changes'); go('changes', {chapter: it.chapter, step: 0}); return showStep(); }
   it.type === 'unit' ? go('unit', {unit: it.id}) : go('flow', {flow: it.id});
 }
 $('#q').addEventListener('input', showSugg);
@@ -315,7 +324,7 @@ function factsHtml(u) {
   } else if (u.kind === 'concern') {
     out.push(`<p class="small">A ${esc(f.scope || '')} concern. Adds methods ${(f.methods || []).map(m => `<code>${esc(m)}</code>`).join(', ') || '—'}${f.callbacks?.length ? `, callbacks ${f.callbacks.map(c => codeName(c)).join(', ')}` : ''}${f.scopes?.length ? `, scopes ${f.scopes.map(c => `<code>${esc(c)}</code>`).join(', ')}` : ''}.</p>`);
   }
-  const recent = (f.git?.recent || []).filter(c => !/^Merge (remote-tracking branch|branch|pull request)\b/.test(c[1]));
+  const recent = (f.git?.recent || []).filter(c => !/^Merge (remote-tracking branch|branch|pull request)\b/.test(c[1])).slice(0, 4);
   const chapOf = sha => D.changes?.chapters.findIndex(ch => sha && ch.commit.sha && (sha.startsWith(ch.commit.sha) || ch.commit.sha.startsWith(sha)));
   if (recent.length) out.push(`<div class="grouphead">Recent history</div><div class="rows">${recent.map(c => { const ci = chapOf(c[0]); return `<div class="row"><div>${ci >= 0 ? `<a href="#changes" data-chapter="${ci}" data-step="0">${esc(c[1])}</a>` : esc(c[1])}</div><span class="small faint">${ci >= 0 ? 'in the review' : `<span class="mono">${esc(c[0])}</span>`}</span></div>`; }).join('')}</div>${recent.some(c => chapOf(c[0]) >= 0) ? '' : '<p class="small faint">None of these is part of the changes under review.</p>'}`);
   return out.join('');
@@ -344,6 +353,13 @@ function relSentence(e, selfLabel) {
   const w = D.viaWords[e.via] || e.via;
   return e.dir === 'out' ? `${selfLabel} ${w} it` : `it ${w} ${selfLabel}`;
 }
+// "Card belongs to User" says little; the association's own name says how: as creator.
+function assocRole(src, tgt, via) {
+  const plain = tgt.split('::').pop().replace(/(?<!^)(?=[A-Z])/g, '_').toLowerCase();
+  const names = (U[src]?.facts?.associations || []).filter(a => a[0] === via && a[2] === tgt).map(a => a[1])
+    .filter(n => n !== plain && n !== plain + 's' && n !== plain.replace(/y$/, 'ies') && n !== plain + 'es');
+  return names.map(n => n.replace(/_/g, ' ')).join(', ');
+}
 function ladderHtml(u) {
   // Every direct link, placed in the layer of the thing at the other end:
   // the left column is what uses this part, the right is what this part uses.
@@ -367,7 +383,8 @@ function ladderHtml(u) {
     // Each link reads as a sentence, so its direction never depends on the column: "Card belongs to Board", "Board belongs to Account".
     const me = `<span class="via">${esc(u.label)}</span>`;
     const line = e => { const w = `<span class="via">${esc(D.viaWords[e.via] || e.via)}</span>`, it = ulink(e.id) + chgPill(e.id);
-      return `<li><i class="dot" style="background:${FAM_COLOR(e.f)}" title="${esc(D.families.find(x => x.id === e.f).name)}"></i>${dir === 'in' ? `${it} ${w} ${me}` : `${me} ${w} ${it}`}</li>`; };
+      const role = assocRole(dir === 'in' ? e.id : u.id, dir === 'in' ? u.id : e.id, e.via);
+      return `<li><i class="dot" style="background:${FAM_COLOR(e.f)}" title="${esc(D.families.find(x => x.id === e.f).name)}"></i>${dir === 'in' ? `${it} ${w} ${me}` : `${me} ${w} ${it}`}${role ? ` <span class="faint">as ${esc(role)}</span>` : ''}</li>`; };
     const btn = (n, what) => n > 0 ? `<button class="small" data-expand="${esc(key)}">Show ${n} more${what}</button>` : '';
     let h = strong.length ? `<ul class="links">${strong.slice(0, cap).map(line).join('')}</ul>${btn(strong.length - cap, '')}` : '';
     if (ment.length) h += `<div class="ment"><span class="faint">${dir === 'in' ? 'Its name also appears in the code of' : 'Also mentions by name'}</span> ${ment.slice(0, mcap).map(e => ulink(e.id) + chgPill(e.id)).join('<span class="faint">, </span>')}${btn(ment.length - mcap, ' names')}</div>`;
@@ -396,7 +413,8 @@ function viewUnit() {
     ${u.areaGuessed && u.area !== 'Shared' ? `<p class="small faint">Area guessed from the name; it has no namespace.</p>` : ''}
     <h2>Where it sits</h2>${ladderHtml(u)}
     <div class="cols" style="margin-top:28px"><div><h2>Details</h2>${factsHtml(u) || '<p class="muted">No extra facts for this kind yet.</p>'}</div>
-      <div>${fl.length ? `<h2>Requests and jobs through it</h2><div class="rows">${fl.slice(0, 8).map(e => `<div class="row"><div><a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a></div><span class="small muted">${D.flows[e].stops.length} stops</span></div>`).join('')}</div>` : ''}
+      <div>${fl.length ? `<h2>Requests and jobs through it (${fl.length})</h2><div class="rows">${fl.slice(0, 8).map(e => `<div class="row"><div><a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a></div><span class="small muted">${D.flows[e].stops.length} stops</span></div>`).join('')}</div>${fl.length > 8 ? `<p class="small faint">and ${fl.length - 8} more</p>` : ''}` : ''}
+      ${(ld => ld.length ? `<h2>Requests that load it (${ld.length})</h2><p class="small muted">Their controller sets it up before the action, so a change to it can change these too.</p><div class="rows">${ld.slice(0, S.expanded[u.id + '|loads'] ? 999 : 8).map(e => `<div class="row"><div><a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a></div><span class="small muted">${esc(D.flows[e].stops.find(st => st.kind === 'controller')?.unit || '')}</span></div>`).join('')}</div>${ld.length > 8 && !S.expanded[u.id + '|loads'] ? `<button class="small" data-expand="${esc(u.id)}|loads">Show ${ld.length - 8} more</button>` : ''}` : '')(flowsLoading(u.id).filter(e => !fl.includes(e)))}
       <details style="margin-top:16px" id="srcbox"><summary>Show the code</summary><div id="src" class="small muted">Loading…</div></details></div></div></section>`;
 }
 // A policy's rules, read from its own code: each `def name?` and, for one-line rules, what it allows.
@@ -461,6 +479,7 @@ function viewFlow() {
       ${s.how === 'async' || s.how === 'mail' ? `<div class="transfer">${esc(HOW[s.how])}${esc(queue)}${s.cond ? ', ' + condText(s.cond) : ''}</div>` : ''}
       <div class="title"><b>${id && s.kind !== 'callbacks' ? ulink(id, s.label) : esc(s.label)}</b><span class="pill">${esc(s.kind === 'filter' ? 'check' : s.kind === 'callbacks' ? 'callbacks' : U[id]?.kindLabel || s.kind)}</span>${isNew ? '<span class="pill new">new stop</span>' : changed ? '<span class="pill chg">changed</span>' : ''}
         ${s.how !== 'async' && s.how !== 'mail' ? `<span class="small faint">${esc(HOW[s.how] || '')}</span>` : ''}</div>
+      ${s.kind === 'model' ? `<div class="note">Runs the <code>${esc(s.label.split('#')[1] || '')}</code> method of ${ulink(id, unitName(id))}${s.line ? `, defined at line ${s.line}` : ''}. The trace does not follow it further.</div>` : ''}
       ${s.kind === 'callbacks' ? `<div class="note">These ${ulink(id, unitName(id))} callbacks run because the step above saves it. The traced request ends at the save, so this map adds them from the model's own code.</div>` : ''}
       ${ops.length ? `<ul class="ops">${ops.join('')}</ul>` : ''}${s.fw ? `<div class="small faint">${s.fw} Rails check${s.fw > 1 ? 's' : ''} hidden</div>` : ''}</div></div>`;
   }).join('');
@@ -509,6 +528,22 @@ function causedText(list) {
     return `<p>${esc(r.kind.replace(/_/g, ' '))} in ${names}.</p>`;
   }).join('');
 }
+// What one commit reaches: the parts it changes, what uses them, and the requests and jobs that run them.
+function chapterImpact(ch) {
+  const parts = [...new Set(ch.steps.map(st => st.unit).filter(Boolean))];
+  const users = new Map();
+  for (const p of parts) for (const e of IN[p] || []) if (e.fam !== 'tests' && e.fam !== 'reference' && !parts.includes(e.from) && U[e.from] && !U[e.from].plumbing && U[e.from].kind !== 'migration') users.set(e.from, U[e.from]);
+  const top = [...users.values()].sort(byImp);
+  const flows = [...new Set([...ch.flows, ...parts.flatMap(flowsThrough)])];
+  const tests = (ch.commit.files || []).filter(f => /^(test|spec)\//.test(f)).length;
+  const flowLink = e => `<a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a>`;
+  const rows = [
+    `<tr><th scope="row">Changes</th><td>${parts.map(p => ulink(p)).join(', ') || '<span class="faint">no mapped part</span>'}</td></tr>`,
+    `<tr><th scope="row">Used by</th><td>${top.length ? `${top.length} other part${top.length > 1 ? 's' : ''}: ${top.slice(0, 5).map(x => ulink(x.id)).join(', ')}${top.length > 5 ? ` and ${top.length - 5} more` : ''}` : '<span class="faint">nothing else links to it</span>'}</td></tr>`,
+    `<tr><th scope="row">Runs in</th><td>${flows.length ? `${flows.length} request${flows.length > 1 ? 's' : ''} or job${flows.length > 1 ? 's' : ''}: ${flows.slice(0, 5).map(flowLink).join(', ')}${flows.length > 5 ? ` and ${flows.length - 5} more` : ''}` : '<span class="faint">no traced request or job</span>'}</td></tr>`,
+    tests ? `<tr><th scope="row">Tests</th><td>${tests} test file${tests > 1 ? 's' : ''} changed too. Tests have no step of their own; each part's page lists its tests.</td></tr>` : ''];
+  return `<div class="tablebox" style="margin-top:8px"><table class="facts small"><caption class="sr">What this commit reaches</caption><tbody>${rows.join('')}</tbody></table></div>`;
+}
 function viewChanges() {
   const c = D.changes, chs = c.chapters;
   const affFlows = new Set(chs.flatMap(ch => ch.flows));
@@ -536,8 +571,8 @@ function viewChanges() {
   return head + `<div class="story">
     <div class="storymain"><div class="chapterhead"><div class="small muted">Chapter ${S.chapter + 1} of ${chs.length} · commit <span class="mono">${esc(ch.commit.sha)}</span></div>
       <h2 style="margin-top:4px">${esc(ch.commit.message)}</h2>
-      <p class="small" style="margin:8px 0 0">${S.chapter === 0 ? 'Read first because it ' : 'It '}${esc(ch.why.join(', ') || 'is small')}.</p>
-      ${ch.flows.length ? `<p class="small muted" style="margin:6px 0 0">Changes ${ch.flows.length} request${ch.flows.length > 1 ? 's' : ''} and job${ch.flows.length > 1 ? 's' : ''}: ${ch.flows.map(e => `<a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a>`).join(', ')}</p>` : ''}</div>
+      ${ch.why.length ? `<p class="small" style="margin:8px 0 0">${S.chapter === 0 ? 'Read first because it ' : 'It '}${esc(ch.why.join(', '))}.</p>` : ''}
+      ${chapterImpact(ch)}</div>
       <div class="card"><div class="small muted">Step ${S.step + 1} of ${ch.steps.length}</div>
         <div class="title" style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-top:4px"><h2>${s.unit ? ulink(s.unit, s.label) : esc(s.label)}</h2>${s.unit ? kindPill(s.unit) : ''}${chgPill(s.unit)}</div>
         ${s.items.map(i => `<p class="sentence">${esc(i.text)}</p>`).join('')}
@@ -579,6 +614,7 @@ document.addEventListener('click', e => {
   if (t.tagName === 'A') e.preventDefault();
   const d = t.dataset;
   if (t.closest('#sugg')) return pickSugg(+d.i);
+  if (d.go === 'flow' && S.view !== 'flow') { const fl = contextFlow(); if (fl) return go('flow', {flow: fl}); }
   if (d.go) return go(d.go);
   if (d.open) return go('unit', {unit: d.open});
   if (d.flow) return go('flow', {flow: d.flow});
@@ -600,6 +636,17 @@ document.addEventListener('click', e => {
   if (d.review) { S.reviewed[d.review] = !S.reviewed[d.review]; store.set('reviewed', S.reviewed); if (S.reviewed[d.review]) return stepGo(1); return render(); }
   if (d.trail) { const en = S.trail[+d.trail]; if (en) { S.trail = S.trail.slice(0, +d.trail); go(en.view, en.view === 'unit' ? {unit: en.id} : en.view === 'flow' ? {flow: en.id} : {}); } }
 });
+// The Flows tab opens on a request through what is on screen (a part, or an area's parts), not the last one seen.
+function contextFlow() {
+  const longest = fl => fl.sort((a, b) => D.flows[b].stops.length - D.flows[a].stops.length)[0];
+  if (S.view === 'unit' && S.unit) { const fl = flowsThrough(S.unit); if (fl.length) return longest(fl); }
+  if (S.view === 'area' && S.area) {
+    const ids = new Set(Object.keys(D.units).filter(id => D.units[id].area === S.area));
+    const fl = Object.keys(D.flows).filter(k => D.flows[k].stops.some(st => ids.has(st.unit)));
+    if (fl.length) return longest(fl);
+  }
+  return null;
+}
 function filterFlows(q) {
   q = (q || '').trim().toLowerCase(); S.flowq = q; let n = 0;
   for (const g of document.querySelectorAll('.fgroup')) {
