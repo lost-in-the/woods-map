@@ -518,19 +518,26 @@ async function loadColUse() {
     const r = reachOf(mid), scope = new Set([mid, ...(OUT[mid] || []).filter(e => e.fam === 'structure').map(e => e.to), ...r.g1.flat(), ...r.g2.flat()]);
     const c = col.replace(/[^\w]/g, '');
     const re = new RegExp(`\\.${c}\\b(?!\\?)|:${c}\\b|\\b${c}:\\s|["']${c}["']|\\b${c}_(?:changed|was|previously_changed|before_last_save)\\b|(?:will_save_change|saved_change)_to_${c}\\b|\\b${c}\\s*=[^=~>]|\\b${c}\\b(?=\\s*(?:\\|\\||\\.|\\)|,|$))`);
-    const hits = [];
+    const hits = [], other = [];
     for (const id of scope) {
       const e = SRC[id], code = typeof e === 'string' ? e : e?.code; if (!code || !U[id]) continue;
       const own = id === mid || (OUT[mid] || []).some(x => x.to === id && x.fam === 'structure');
       const lines = code.split('\n').filter(l => !BANNER.test(l) && !/^\s*#/.test(l) && re.test(l) && (own || !new RegExp(`\\b${c}\\b`).test(l) || /\.|:/.test(l)));
-      if (lines.length) hits.push({id, n: lines.length, first: lines[0].trim().slice(0, 90), own});
+      if (!lines.length) continue;
+      // A line like tag.title, where tag is another model that has its own title column, is about that model.
+      const theirs = l => { const m = l.match(new RegExp(`@?(\\w+)\\.${c}\\b`)); if (!m) return false; const v = m[1].replace(/ies$/, 'y').replace(/s$/, ''), name = v.split('_').map(w => w[0].toUpperCase() + w.slice(1)).join('');
+        const cand = Object.keys(U).find(k => U[k].kind === 'model' && (k === name || k.endsWith('::' + name))); return !!cand && cand !== mid && (U[cand].facts?.columns || []).some(x => x[0] === c); };
+      const mine = own ? lines : lines.filter(l => !theirs(l));
+      if (mine.length) hits.push({id, n: mine.length, first: mine[0].trim().slice(0, 90), own});
+      else other.push(id);
     }
     hits.sort((a, b) => (b.own - a.own) || b.n - a.n);
     const row = h => `<div class="row"><div>${ulink(h.id)} <span class="faint">${h.n} line${h.n > 1 ? 's' : ''}</span><div class="mono faint" style="margin-top:2px">${esc(h.first)}</div></div></div>`;
     const own = hits.filter(h => h.own), rest = hits.filter(h => !h.own);
     box.innerHTML = hits.length ? `<p class="muted" style="margin:4px 0">${hits.length} part${hits.length > 1 ? 's' : ''} mention <span class="mono">${esc(col)}</span>. Matched by name, so another model's field called ${esc(col)} can show up too.</p>
       ${own.length ? `<div class="grouphead">In ${esc(U[mid].label)} and the code it includes</div><div class="rows">${own.map(row).join('')}</div>` : ''}
-      ${rest.length ? `<div class="grouphead">In code that depends on ${esc(U[mid].label)}</div><div class="rows">${rest.slice(0, S.expanded['col|' + S.colUse] ? 999 : 12).map(row).join('')}</div>${rest.length > 12 && !S.expanded['col|' + S.colUse] ? `<button class="small" data-expand="col|${esc(S.colUse)}">Show ${rest.length - 12} more</button>` : ''}` : ''}`
+      ${rest.length ? `<div class="grouphead">In code that depends on ${esc(U[mid].label)}</div><div class="rows">${rest.slice(0, S.expanded['col|' + S.colUse] ? 999 : 12).map(row).join('')}</div>${rest.length > 12 && !S.expanded['col|' + S.colUse] ? `<button class="small" data-expand="col|${esc(S.colUse)}">Show ${rest.length - 12} more</button>` : ''}` : ''}
+      ${other.length ? `<p class="small faint" style="margin-top:8px">Left out because they read another model's own ${esc(col)}: ${other.map(x => ulink(x)).join(', ')}</p>` : ''}`
       : (() => { const any = Object.entries(SRC).filter(([id, e]) => U[id] && !['migration', 'database_table'].includes(U[id].kind) && new RegExp(`\\b${c}\\b`).test(typeof e === 'string' ? e : e?.code || '')).map(([id]) => id);
           return any.length ? `<p class="muted">No code linked to ${esc(U[mid].label)} mentions ${esc(col)}. These other parts use the name, so check whether they mean this column: ${any.slice(0, 8).map(x => ulink(x)).join(', ')}</p>`
             : `<p><strong>Nothing in the app's code mentions ${esc(col)}.</strong> <span class="muted">Only the schema and migrations name it, so it looks unused.</span></p>`; })();
