@@ -495,6 +495,15 @@ window.addEventListener('scroll', hidePeek, {passive: true});
   IDX = searchIndex();
   if (!U[S.unit]) S.unit = 'Article';
   if (!D.flows[S.flow]) S.flow = Object.keys(D.flows)[0];
+  // Preview links: ?view=unit&unit=Article (used to check each view; plain hash routes still work)
+  const qp = new URLSearchParams(location.search);
+  if (qp.get('view')) {
+    for (const k of ['unit', 'flow', 'dial', 'ask']) if (qp.get(k)) S[k] = qp.get(k);
+    if (qp.get('sel')) S.mapSel = qp.get('sel');
+    if (qp.get('chapter')) { S.chapter = +qp.get('chapter'); S.step = +(qp.get('step') || 0); }
+    if (qp.get('theme')) document.documentElement.dataset.theme = qp.get('theme');
+    S.view = qp.get('view'); render(); return;
+  }
   fromHash();
 })();
 }
