@@ -225,9 +225,13 @@ function viewArea() {
     // Routes collapse into one chip per resource path, with its verbs: 177 routes read as ~40 places
     const res = l.id === 'entry' ? routeResources(list) : [];
     if (res.length) list = [...res, ...list.filter(u => u.kind !== 'route')];
+    // Views sit behind their own button, so the controllers that own them come first
+    const views = l.id === 'web' ? list.filter(u => u.kind === 'view_template') : [];
+    const vkey = key + '|views';
+    if (views.length) list = list.filter(u => u.kind !== 'view_template').concat(S.expanded[vkey] ? views : []);
     const chips = list.slice(0, cap).map(u => u.resource ? resourceChip(u) : `<button class="chip ${u.plumbing ? 'plumb' : ''} ${S.marks && (u.changed || u.new) ? 'chg' : ''}" data-open="${esc(u.id)}" data-unit="${esc(u.id)}"><span class="nm">${chipName(u)}</span>${chgPill(u.id)}</button>`).join('');
     return `<tr><th scope="row">${esc(l.name)}<div class="small faint" style="font-weight:400">${esc(l.note)}</div></th>
-      <td>${list.length ? `<div class="chips">${chips}</div>${list.length > cap ? `<button class="small" style="margin-top:8px" data-expand="${esc(key)}">Show ${list.length - cap} more</button>` : ''}` : '<span class="faint small">Nothing in this layer</span>'}</td></tr>`;
+      <td>${list.length ? `<div class="chips">${chips}</div>${list.length > cap ? `<button class="small" style="margin-top:8px" data-expand="${esc(key)}">Show ${list.length - cap} more</button> ` : ''}${views.length && !S.expanded[vkey] ? `<button class="small" style="margin-top:8px" data-expand="${esc(vkey)}">Show its ${views.length} view${views.length > 1 ? 's' : ''}</button>` : ''}` : '<span class="faint small">Nothing in this layer</span>'}</td></tr>`;
   }).join('');
   const links = areaLinks(a.id);
   const linkRows = links.map(([other, list]) => `<tr><td><button class="small" data-area="${esc(other)}">${esc(areaName(other))}</button></td><td class="num">${list.length}</td>
