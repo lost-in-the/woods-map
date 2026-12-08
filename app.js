@@ -310,8 +310,8 @@ function factsHtml(u) {
       const order = [...groups.keys()].sort((a, b) => (a === u.id ? -1 : b === u.id ? 1 : 0) || groups.get(b).length - groups.get(a).length);
       const pub = f.methods.filter(m => m[2] === 'public').length;
       const nm = m => `<code title="${esc(`${m[2]} ${m[1]} method, line ${m[4] ?? '?'} of ${m[3] || u.id}`)}">${m[1] === 'class' ? 'self.' : ''}${esc(m[0])}</code>`;
-      out.push(`<details id="methbox"><summary>${f.methods.length} methods <span class="small faint" style="margin-left:6px">${pub} public, written in ${groups.size} file${groups.size > 1 ? 's' : ''}</span></summary>${tbl(['Written in', 'Public, others can call these', 'Private'], order.map(o => { const ms = groups.get(o), p = ms.filter(m => m[2] === 'public'), q = ms.filter(m => m[2] !== 'public');
-        return `<tr><td>${o === u.id ? `<b>${esc(u.label)}</b> itself` : ulink(o, o)}</td><td class="small methods">${p.map(nm).join(' ') || '—'}</td><td class="small faint methods">${q.map(nm).join(' ') || '—'}</td></tr>`; }))}</details>`);
+      out.push(`<details id="methbox"><summary>${f.methods.length} methods <span class="small faint" style="margin-left:6px">${pub} public, written in ${groups.size} file${groups.size > 1 ? 's' : ''}</span></summary>${tbl(['Written in', 'Methods'], order.map(o => { const ms = groups.get(o), p = ms.filter(m => m[2] === 'public'), q = ms.filter(m => m[2] !== 'public');
+        return `<tr><td>${o === u.id ? `<b>${esc(u.label)}</b> itself` : ulink(o, o)}</td><td class="small methods">${p.length ? `<div><span class="mlab">Public</span>${p.map(nm).join(' ')}</div>` : ''}${q.length ? `<div class="faint"><span class="mlab">Private</span>${q.map(nm).join(' ')}</div>` : ''}</td></tr>`; }))}<p class="small faint">Public methods are the ones other code can call. Hover a name for its line.</p></details>`);
     }
     if (f.scopes.length) out.push(`<div class="grouphead">Scopes</div><div class="badges">${f.scopes.map(s => `<span class="beacon">${esc(s)}</span>`).join('')}</div>`);
     const cu = S.colUse && S.colUse.startsWith(u.id + '|') ? S.colUse.slice(u.id.length + 1) : null;
