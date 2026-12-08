@@ -313,7 +313,7 @@ function factsHtml(u) {
       out.push(`<details id="methbox"><summary>${f.methods.length} methods <span class="small faint" style="margin-left:6px">${pub} public, written in ${groups.size} file${groups.size > 1 ? 's' : ''}</span></summary>${tbl(['Written in', 'Methods'], order.map(o => { const ms = groups.get(o), p = ms.filter(m => m[2] === 'public'), q = ms.filter(m => m[2] !== 'public');
         return `<tr><td>${o === u.id ? `<b>${esc(u.label)}</b> itself` : ulink(o, o)}</td><td class="small methods">${p.length ? `<div><span class="mlab">Public</span>${p.map(nm).join(' ')}</div>` : ''}${q.length ? `<div class="faint"><span class="mlab">Private</span>${q.map(nm).join(' ')}</div>` : ''}</td></tr>`; }))}<p class="small faint">Public methods are the ones other code can call. Hover a name for its line.</p></details>`);
     }
-    out.push(rulesHtml(u, tbl));
+    out.push(checksHtml(u, tbl), rulesHtml(u, tbl));
     if (f.scopes.length && !(f.scope_bodies || []).length) out.push(`<div class="grouphead">Scopes</div><div class="badges">${f.scopes.map(s => `<span class="beacon">${esc(s)}</span>`).join('')}</div>`);
     const cu = S.colUse && S.colUse.startsWith(u.id + '|') ? S.colUse.slice(u.id.length + 1) : null;
     out.push(`<details id="colbox"${cu ? ' open' : ''}><summary>${f.columns.length} table columns <span class="small faint" style="margin-left:6px">and where each is used</span></summary>${tbl(['Column', 'Type', ''], f.columns.map(c => `<tr><td class="mono">${esc(c[0])}</td><td class="small muted">${esc(c[1])}</td><td>${c[0] === 'id' ? '' : `<button class="small" data-coluse="${esc(u.id + '|' + c[0])}" aria-expanded="${cu === c[0]}">${cu === c[0] ? 'Hide' : 'Where it is used'}</button>`}</td></tr>${cu === c[0] ? `<tr><td colspan="3" id="coluse" class="small">Looking through the code…</td></tr>` : ''}`))}</details>`);
@@ -341,12 +341,27 @@ function factsHtml(u) {
     out.push(`<p class="small">A ${esc(f.scope || '')} concern. Adds methods ${(f.methods || []).map(m => `<code>${esc(m)}</code>`).join(', ') || '—'}${f.callbacks?.length ? `, callbacks ${f.callbacks.map(c => codeName(c)).join(', ')}` : ''}${f.scopes?.length ? `, scopes ${f.scopes.map(c => `<code>${esc(c)}</code>`).join(', ')}` : ''}.</p>`);
     out.push(rulesHtml(u, tbl));
   }
+  if (u.kind === 'concern') out.splice(out.length - 1, 0, checksHtml(u, tbl));
+  out.push(constsHtml(u, tbl));
   const recent = (f.git?.recent || []).filter(c => !/^Merge (remote-tracking branch|branch|pull request)\b/.test(c[1])).slice(0, 4);
   const chapOf = sha => D.changes?.chapters.findIndex(ch => sha && ch.commit.sha && (sha.startsWith(ch.commit.sha) || ch.commit.sha.startsWith(sha)));
   if (recent.length) out.push(`<div class="grouphead">Recent history</div><div class="rows">${recent.map(c => { const ci = chapOf(c[0]); return `<div class="row"><div>${ci >= 0 ? `<a href="#changes" data-chapter="${ci}" data-step="0">${esc(c[1])}</a>` : esc(c[1])}</div><span class="small faint">${ci >= 0 ? 'in the review' : `<span class="mono">${esc(c[0])}</span>`}</span></div>`; }).join('')}</div>${recent.some(c => chapOf(c[0]) >= 0) ? '' : '<p class="small faint">None of these is part of the changes under review.</p>'}`);
   return out.join('');
 }
 // One-line predicates (admin?, can_change?) and scope bodies, so a reader sees what a rule checks.
+// What a model refuses to save (validates lines, and custom validate methods shown whole).
+function checksHtml(u, tbl) {
+  const f = u.facts || {}, src = [u.id, ...(u.kind === 'model' ? (f.concerns || []).filter(c => U[c]?.facts?.checks?.length) : [])];
+  const rows = src.flatMap(o => (U[o]?.facts?.checks || []).map(r => [o, ...r]));
+  if (!rows.length) return '';
+  return `<div class="grouphead">Checks before it saves <span class="small faint">a record that fails one is not saved</span></div><div class="rules">${tbl(['Check', 'What it does'], rows.map(r => `<tr><td><span class="mono" title="${esc(`line ${r[3]} of ${r[0]}`)}">${esc(r[1])}</span>${r[0] !== u.id ? `<div class="small faint">in ${ulink(r[0], r[0])}</div>` : ''}</td><td>${r[2] ? `<pre class="src snippet">${esc(r[2])}</pre>` : `<span class="small faint">${/presence/.test(r[1]) ? 'Must be filled in' : /uniqueness/.test(r[1]) ? 'Must be unique' : /format/.test(r[1]) ? 'Must match the pattern shown' : /length/.test(r[1]) ? 'Length limit shown' : /numericality/.test(r[1]) ? 'Must be a number' : /inclusion/.test(r[1]) ? 'Must be one of the values shown' : 'As written'}</span>`}</td></tr>`))}</div>`;
+}
+// Constants with their values: allow-lists, thresholds, limits.
+function constsHtml(u, tbl) {
+  const c = u.facts?.consts || [];
+  if (!c.length) return '';
+  return `<div class="grouphead">Fixed values set in this file</div><div class="rules">${tbl(['Name', 'Value'], c.map(x => `<tr><td class="mono" title="${esc(`line ${x[2]}`)}">${esc(x[0])}</td><td class="mono small">${esc(x[1])}</td></tr>`))}</div>`;
+}
 function rulesHtml(u, tbl) {
   const f = u.facts || {}, src = [u.id, ...(u.kind === 'model' ? (f.concerns || []).filter(c => U[c]?.facts?.rules?.length) : [])];
   const rows = src.flatMap(o => (U[o]?.facts?.rules || []).map(r => [o, ...r]));
@@ -374,6 +389,8 @@ function relations(id) {
   const ownedBy = new Set((IN[id] || []).filter(e => e.via === 'belongs_to' || e.via === 'belongs_to_poly').map(e => e.from));  // these belong to id
   for (const e of IN[id] || []) if (!(owns(e.via) && ownerOf.has(e.from))) add(e.from, e.via, 'in');
   for (const e of OUT[id] || []) if (!(owns(e.via) && ownedBy.has(e.to))) add(e.to, e.via, 'out');
+  // Jobs and mail its own callbacks queue (some come from included concerns), so this table agrees with the counts above.
+  for (const cb of U[id]?.facts?.callbacks || []) for (const fx of cb.effects || []) { const m = fx.match(/^(?:enqueues|delivers) ([\w:]+)$/); if (m && U[m[1]] && m[1] !== id) add(m[1], 'job_enqueue', 'out'); }
   return fam;
 }
 let FAMV = {};
