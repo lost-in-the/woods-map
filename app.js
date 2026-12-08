@@ -442,6 +442,8 @@ function reachOf(id) {
 function reachHtml(u) {
   const r = reachOf(u.id); if (r.n1 + r.n2 < 3) return '';
   const tests = (IN[u.id] || []).filter(e => e.fam === 'tests').length;
+  const incl = (OUT[u.id] || []).filter(e => e.fam === 'structure' && e.via === 'include').map(e => e.to);
+  const inclTests = incl.reduce((n, x) => n + (IN[x] || []).filter(e => e.fam === 'tests').length, 0);
   const reqs = new Set([...flowsThrough(u.id), ...flowsLoading(u.id)]).size;
   const open = S.reachOpen && S.reachOpen.startsWith(u.id + '|') ? S.reachOpen.slice(u.id.length + 1) : null;
   const cell = (list, key) => list.length ? `<button class="small cnt" data-reach="${esc(u.id + '|' + key)}" aria-expanded="${open === key}">${list.length}</button>` : '<span class="faint">—</span>';
@@ -452,7 +454,7 @@ function reachHtml(u) {
     list = `<div class="reachlist"><p class="small muted" style="margin:0 0 6px">${+i === REACH_GROUPS.length ? `Code that mentions ${esc(u.label)} by name, with no link the index could confirm` : `${esc(REACH_GROUPS[+i][0])}, ${d === '1' ? `linked to ${esc(u.label)} directly` : 'one step further out'}`}:</p><div class="chips">${items.slice(0, S.expanded['reach|' + open] ? 999 : 40).map(x => ulink(x.id) + chgPill(x.id)).join('')}</div>${items.length > 40 && !S.expanded['reach|' + open] ? `<button class="small" data-expand="reach|${esc(open)}">Show all ${items.length}</button>` : ''}</div>`; }
   return `<h2>If it changes</h2><p class="small muted" style="margin-top:-4px">What depends on ${esc(u.label)}, and what depends on those. Press a number to list them.</p>
     <div class="reach"><div class="tablebox"><table class="facts reachtbl"><thead><tr><th></th><th>Directly</th><th>One step further</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <div class="reachside small">${reqs ? `<p><b>${reqs}</b> traced request${reqs > 1 ? 's' : ''} run or load it <a href="#reqs" data-scroll="reqs">see below</a></p>` : ''}<p><b>${tests}</b> test file${tests === 1 ? '' : 's'} cover it directly${tests ? '' : ', so a change here is not caught by its own tests'}</p></div></div>${list}`;
+    <div class="reachside small">${reqs ? `<p><b>${reqs}</b> traced request${reqs > 1 ? 's' : ''} run or load it <a href="#reqs" data-scroll="reqs">see below</a></p>` : ''}<p><b>${tests}</b> test file${tests === 1 ? ' covers' : 's cover'} it directly${inclTests ? `, plus ${inclTests} for the concerns it includes` : ''}${tests || inclTests ? '' : ', so a change here is not caught by its own tests'}</p></div></div>${list}`;
 }
 function viewUnit() {
   const u = U[S.unit]; if (!u) return '<div class="empty">Pick something first.</div>';
