@@ -19,7 +19,7 @@ const VIEWS = ['home', 'map', 'unit', 'flow', 'changes'];
 /* ---------- helpers ---------- */
 const unitName = id => U[id] ? U[id].label : id;
 const ulink = (id, text) => U[id]
-  ? `<a data-unit="${esc(id)}" data-open="${esc(id)}">${esc(text ?? U[id].label)}</a>`
+  ? `<a href="#unit" data-unit="${esc(id)}" data-open="${esc(id)}">${esc(text ?? U[id].label)}</a>`
   : `<span>${esc(text ?? id)}</span>`;
 const kindPill = id => U[id] ? `<span class="pill">${esc(U[id].kindLabel)}</span>` : '';
 const chgPill = id => !U[id] || !S.marks ? '' : U[id].new ? '<span class="pill new">new</span>' : U[id].changed ? '<span class="pill chg">changed</span>' : '';
@@ -93,7 +93,7 @@ function showSugg() {
   if (!q.trim()) { box.classList.remove('open'); return; }
   box.innerHTML = suggList.length
     ? suggList.map((it, i) => `<button role="option" data-i="${i}" class="${i === suggOn ? 'on' : ''}"><span>${esc(it.text)}</span><span class="small muted">${esc(it.sub)}</span></button>`).join('')
-    : `<div class="empty">Nothing matches “${esc(q)}”. Try one word, or <a data-go="map">browse the map</a>.</div>`;
+    : `<div class="empty">Nothing matches “${esc(q)}”. Try one word, or <a href="#map" data-go="map">browse the map</a>.</div>`;
   box.classList.add('open');
 }
 function pickSugg(i) {
@@ -130,7 +130,7 @@ function unitRows(list, sub) {
   return `<div class="rows">${list.map(u => `<div class="row"><div>${ulink(u.id)} ${chgPill(u.id)}</div><span class="pill">${esc(u.kindLabel)}</span><div class="sub">${esc(sub ? sub(u) : u.purpose || u.area)}</div></div>`).join('')}</div>`;
 }
 function askPanel(k) {
-  if (k === 'where') return `<div class="pick"><p class="muted">Canopy has ${D.areas.length} areas. Pick one to see its most connected parts, or <a data-go="map">open the whole map</a>.</p>
+  if (k === 'where') return `<div class="pick"><p class="muted">Canopy has ${D.areas.length} areas. Pick one to see its most connected parts, or <a href="#map" data-go="map">open the whole map</a>.</p>
     <div class="questions">${D.areas.filter(a => a.id !== 'Shared').map(a => `<div class="card"><h3>${esc(a.name)}</h3><p class="small muted" style="margin:2px 0 10px">${esc(a.note)}</p>
     ${topUnits(u => u.area === a.id && ['model', 'controller', 'service', 'job'].includes(u.kind), 4).map(u => `<div style="margin:3px 0">${ulink(u.id)} <span class="faint small">${esc(u.kindLabel)}</span></div>`).join('')}
     <button class="small" style="margin-top:8px" data-mapsel-area="${esc(a.id)}">Show ${esc(a.name)} on the map</button></div>`).join('')}</div></div>`;
@@ -144,7 +144,7 @@ function askPanel(k) {
   if (k === 'when') {
     const groups = {};
     for (const e of Object.keys(D.flows)) (groups[flowArea(e)] ||= []).push(e);
-    return `<div class="pick">${D.areas.filter(a => groups[a.id]).map(a => `<div class="grouphead">${esc(a.name)}</div><div class="rows">${groups[a.id].sort((x, y) => D.flows[y].stops.length - D.flows[x].stops.length).slice(0, 8).map(e => `<div class="row"><div><a data-flow="${esc(e)}">${esc(flowTitle(e))}</a></div><span class="small muted">${D.flows[e].stops.length} stops</span><div class="sub mono">${esc(e)}</div></div>`).join('')}</div>`).join('')}</div>`;
+    return `<div class="pick">${D.areas.filter(a => groups[a.id]).map(a => `<div class="grouphead">${esc(a.name)}</div><div class="rows">${groups[a.id].sort((x, y) => D.flows[y].stops.length - D.flows[x].stops.length).slice(0, 8).map(e => `<div class="row"><div><a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a></div><span class="small muted">${D.flows[e].stops.length} stops</span><div class="sub mono">${esc(e)}</div></div>`).join('')}</div>`).join('')}</div>`;
   }
   if (k === 'changed') { const c = D.changes; return `<div class="pick card"><p style="margin:0 0 10px">${c.commits.length} commits changed ${c.changedCount} parts of the app. They read as ${c.chapters.length} chapters, riskiest first.</p>
     <div class="rows">${c.chapters.map((ch, i) => `<div class="row"><div><b>${i + 1}. ${esc(ch.commit.message)}</b></div><span class="pill ${i === 0 ? 'risk' : ''}">${i === 0 ? 'read first' : 'then'}</span><div class="sub">${esc(ch.why.join('; '))}</div></div>`).join('')}</div>
@@ -170,7 +170,7 @@ function neighbours(id) {
 function viewMap() {
   const areas = D.areas, layers = D.layers;
   const lit = S.mapSel ? neighbours(S.mapSel) : new Map();
-  const cols = `150px repeat(${areas.length}, minmax(130px, 1fr))`;
+  const cols = `140px repeat(${areas.length}, minmax(150px, 1fr))`;
   let html = `<div class="atlas ${S.mapSel ? 'focus' : ''}" style="grid-template-columns:${cols}"><div class="hd"></div>` +
     areas.map(a => `<div class="hd">${esc(a.name)}<small>${esc(a.note)}</small></div>`).join('');
   layers.forEach((l, li) => {
@@ -184,18 +184,29 @@ function viewMap() {
       html += `<div class="cell ${li % 2 ? 'alt' : ''}">` + shown.map(u => {
         const f = lit.get(u.id);
         const cls = ['chip', u.plumbing ? 'plumb' : '', S.marks && u.changed ? 'chg' : '', u.id === S.mapSel ? 'sel' : '', f ? 'lit' : ''].join(' ');
-        return `<button class="${cls}" data-sel="${esc(u.id)}" data-unit="${esc(u.id)}" ${f ? `style="border-color:${FAM_COLOR(f)}"` : ''} aria-pressed="${u.id === S.mapSel}"><span class="nm">${esc(u.label)}</span>${S.marks && u.new ? '<span class="pill new">new</span>' : ''}</button>`;
+        return `<button class="${cls}" data-sel="${esc(u.id)}" data-unit="${esc(u.id)}" ${f ? `style="border-color:${FAM_COLOR(f)}"` : ''} aria-pressed="${u.id === S.mapSel}"><span class="nm" title="${esc(u.label)}">${chipName(u)}</span>${S.marks && u.new ? '<span class="pill new">new</span>' : ''}</button>`;
       }).join('') + (rest > 0 ? `<button class="more" data-expand="${esc(key)}">${rest} more</button>` : '') + (list.length === 0 ? '<span class="faint small" style="padding:4px">none</span>' : '') + '</div>';
     }
   });
   html += '</div>';
   return `<section><h1>Map of Canopy</h1>
-    <p class="lead">Each column is an area of the app and each row is a layer, from where requests come in down to where data is stored. Boxes never move. Pick one to light up what it connects to.</p>
+    <p class="lead">Each column is an area of the app and each row is a layer, from where requests come in down to where data is stored. Boxes never move. Pick one to light up what it connects to; scroll sideways for more areas.</p>
     <div class="atlas-tools"><button class="small" data-toggle="marks" aria-pressed="${S.marks}">Mark recent changes</button>
       <button class="small" data-toggle="plumb" aria-pressed="${S.plumb}">Show base classes and plumbing</button>
       ${S.mapSel ? '<button class="small" data-sel="">Clear selection</button>' : ''}
       <div class="legend">${D.families.filter(f => f.id !== 'tests').map(f => `<span><i class="dot" style="background:${FAM_COLOR(f.id)}"></i>${esc(f.name)}</span>`).join('')}</div></div>
-    <div class="split"><div class="atlas-wrap">${html}</div><aside class="side">${mapSide(lit)}</aside></div></section>`;
+    ${S.mapSel ? '' : mapChanged()}
+    <div class="split ${S.mapSel ? '' : 'nosel'}"><div class="atlas-wrap">${html}</div>${S.mapSel ? `<aside class="side">${mapSide(lit)}</aside>` : ''}</div></section>`;
+}
+function chipName(u) {
+  let n = u.label.replace(/ \[format=json\]$/, '');
+  const m = /^(.+)::(.+)$/.exec(n);
+  if (m && D.areas.some(a => a.id === u.area && m[1].split('::')[0] === a.id)) return `<span class="ns">${esc(m[1])}::</span>${esc(m[2])}`;
+  return esc(n);
+}
+function mapChanged() {
+  const ch = Object.values(U).filter(u => u.changed && !u.plumbing);
+  return S.marks && ch.length ? `<div class="changedrow"><span class="muted">Changed since generation ${D.changes.from.gen}:</span>${ch.map(u => `<button class="small" data-sel="${esc(u.id)}" data-unit="${esc(u.id)}">${esc(u.label)}</button>`).join('')}</div>` : '';
 }
 function mapSide(lit) {
   if (!S.mapSel) {
@@ -227,7 +238,7 @@ function factsHtml(u) {
     if (f.scopes.length) out.push(`<div class="grouphead">Scopes</div><div class="badges">${f.scopes.map(s => `<span class="beacon">${esc(s)}</span>`).join('')}</div>`);
     out.push(`<details><summary>${f.columns.length} columns</summary>${tbl(['Column', 'Type'], f.columns.map(c => `<tr><td class="mono">${esc(c[0])}</td><td class="small muted">${esc(c[1])}</td></tr>`))}</details>`);
   } else if (u.kind === 'controller') {
-    out.push(`<div class="grouphead">Actions and the checks that run first</div>` + tbl(['Action', 'Route', 'App checks'], f.actions.map(a => `<tr><td class="mono">${esc(a.name)}</td><td>${a.path ? `<a data-flow="${esc(u.id + '#' + a.name)}">${esc(a.verb + ' ' + a.path)}</a>` : '—'}</td><td class="small">${esc(a.filters.join(', ') || '—')}</td></tr>`)));
+    out.push(`<div class="grouphead">Actions and the checks that run first</div>` + tbl(['Action', 'Route', 'App checks'], f.actions.map(a => `<tr><td class="mono">${esc(a.name)}</td><td>${a.path ? `<a href="#flow" data-flow="${esc(u.id + '#' + a.name)}">${esc(a.verb + ' ' + a.path)}</a>` : '—'}</td><td class="small">${esc(a.filters.join(', ') || '—')}</td></tr>`)));
     if (f.framework_filters) out.push(`<p class="small faint">${f.framework_filters} more checks come from Rails itself and are hidden.</p>`);
     if (f.filters.length) out.push(`<div class="grouphead">Checks (before_action and friends)</div>` + tbl(['Kind', 'Check', 'Defined in'], f.filters.map(x => `<tr><td class="mono small">${esc(x.kind)}</td><td class="mono">${esc(x.name)}</td><td>${ulink(x.owner, x.owner)}</td></tr>`)));
   } else if (u.kind === 'job') {
@@ -301,7 +312,7 @@ function viewUnit() {
     ${u.purpose ? `<p class="lead">${esc(u.purpose)}</p>` : ''}
     ${u.areaGuessed && u.area !== 'Shared' ? `<p class="small faint">Area guessed from the name; it has no namespace.</p>` : ''}
     <div class="cols"><div><h2>What it is</h2>${factsHtml(u) || '<p class="muted">No extra facts for this kind yet.</p>'}
-      ${fl.length ? `<div class="grouphead">Requests and jobs that pass through it</div><div class="rows">${fl.slice(0, 8).map(e => `<div class="row"><div><a data-flow="${esc(e)}">${esc(flowTitle(e))}</a></div><span class="small muted">${D.flows[e].stops.length} stops</span></div>`).join('')}</div>` : ''}
+      ${fl.length ? `<div class="grouphead">Requests and jobs that pass through it</div><div class="rows">${fl.slice(0, 8).map(e => `<div class="row"><div><a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a></div><span class="small muted">${D.flows[e].stops.length} stops</span></div>`).join('')}</div>` : ''}
       <details style="margin-top:16px" id="srcbox"><summary>Show the code</summary><div id="src" class="small muted">Loading…</div></details></div>
     <div><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between"><h2>Connected to</h2>
       <div class="dial" role="group" aria-label="How far to look">${[['just', 'Just this'], ['close', 'Close'], ['wider', 'Wider']].map(([k, t]) => `<button data-dial="${k}" aria-pressed="${S.dial === k}">${t}</button>`).join('')}</div></div>
@@ -390,13 +401,13 @@ function viewChanges() {
     <div><div class="chapterhead"><div class="small muted">Chapter ${S.chapter + 1} of ${chs.length} · commit <span class="mono">${esc(ch.commit.sha)}</span></div>
       <h2 style="margin-top:4px">${esc(ch.commit.message)}</h2>
       <p class="small" style="margin:8px 0 0">${S.chapter === 0 ? 'Read first because it ' : 'It '}${esc(ch.why.join(', ') || 'is small')}.</p>
-      ${ch.flows.length ? `<p class="small muted" style="margin:6px 0 0">Changes ${ch.flows.length} request${ch.flows.length > 1 ? 's' : ''} and job${ch.flows.length > 1 ? 's' : ''}: ${ch.flows.map(e => `<a data-flow="${esc(e)}">${esc(flowTitle(e))}</a>`).join(', ')}</p>` : ''}</div>
+      ${ch.flows.length ? `<p class="small muted" style="margin:6px 0 0">Changes ${ch.flows.length} request${ch.flows.length > 1 ? 's' : ''} and job${ch.flows.length > 1 ? 's' : ''}: ${ch.flows.map(e => `<a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a>`).join(', ')}</p>` : ''}</div>
       <div class="card"><div class="small muted">Step ${S.step + 1} of ${ch.steps.length}</div>
         <div class="title" style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-top:4px"><h2>${s.unit ? ulink(s.unit, s.label) : esc(s.label)}</h2>${s.unit ? kindPill(s.unit) : ''}${chgPill(s.unit)}</div>
         ${s.items.map(i => `<p class="sentence">${esc(i.text)}</p>`).join('')}
-        ${also.length ? `<div class="note warn"><b>This runs on every save that meets its condition, not only in the change's own request.</b> Today that includes ${also.map(e => `<a data-flow="${esc(e)}">${esc(flowTitle(e))}</a>`).join(', ')}.</div>` : ''}
-        ${s.items.some(i => i.risk === 'access') ? `<div class="note warn"><b>Who can do what changes here.</b> People who are not editors will now be stopped on: ${s.flows.map(e => `<a data-flow="${esc(e)}">${esc(flowTitle(e))}</a>`).join(', ')}.</div>` : ''}
-        ${s.flows.length && !also.length && !s.items.some(i => i.risk === 'access') ? `<p class="small muted">On ${s.flows.length} request${s.flows.length > 1 ? 's' : ''} or job${s.flows.length > 1 ? 's' : ''}: ${s.flows.slice(0, 5).map(e => `<a data-flow="${esc(e)}">${esc(flowTitle(e))}</a>`).join(', ')}</p>` : ''}
+        ${also.length ? `<div class="note warn"><b>This runs on every save that meets its condition, not only in the change's own request.</b> Today that includes ${also.map(e => `<a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a>`).join(', ')}.</div>` : ''}
+        ${s.items.some(i => i.risk === 'access') ? `<div class="note warn"><b>Who can do what changes here.</b> People who are not editors will now be stopped on: ${s.flows.map(e => `<a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a>`).join(', ')}.</div>` : ''}
+        ${s.flows.length && !also.length && !s.items.some(i => i.risk === 'access') ? `<p class="small muted">On ${s.flows.length} request${s.flows.length > 1 ? 's' : ''} or job${s.flows.length > 1 ? 's' : ''}: ${s.flows.slice(0, 5).map(e => `<a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a>`).join(', ')}</p>` : ''}
         ${s.diff.length ? `<details open style="margin-top:10px"><summary>The code change (+${s.added} −${s.removed})</summary>${diffHtml(s.diff)}</details>` : ''}</div>
       <div class="navbtns"><button data-step-go="-1" ${isFirst ? 'disabled' : ''}>Previous</button>
         <span style="display:flex;gap:8px"><button data-review="${esc(key)}" aria-pressed="${!!S.reviewed[key]}">${S.reviewed[key] ? 'Reviewed' : 'Mark reviewed'}</button><button class="primary" data-step-go="1" ${isLast ? 'disabled' : ''}>${isLast ? 'All steps read' : 'Next step'}</button></span></div>
@@ -421,6 +432,7 @@ function render() {
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-go],[data-open],[data-flow],[data-ask],[data-sel],[data-expand],[data-toggle],[data-dial],[data-pin],[data-mapsel],[data-mapsel-area],[data-flowsof],[data-chapter],[data-step-go],[data-review],[data-trail],#sugg button');
   if (!t) return;
+  if (t.tagName === 'A') e.preventDefault();
   const d = t.dataset;
   if (t.closest('#sugg')) return pickSugg(+d.i);
   if (d.go) return go(d.go);
