@@ -199,10 +199,13 @@ function viewMap() {
     <div class="split ${S.mapSel ? '' : 'nosel'}"><div class="atlas-wrap">${html}</div>${S.mapSel ? `<aside class="side">${mapSide(lit)}</aside>` : ''}</div></section>`;
 }
 function chipName(u) {
+  const brk = t => esc(t).replace(/(\/|::|_|\.)/g, '$1<wbr>');
   let n = u.label.replace(/ \[format=json\]$/, '');
+  const r = /^(GET|POST|PUT|PATCH|DELETE|ANY) (.+)$/.exec(n);
+  if (r) return `<span class="verb">${r[1]}</span> ${brk(r[2])}`;
   const m = /^(.+)::(.+)$/.exec(n);
-  if (m && D.areas.some(a => a.id === u.area && m[1].split('::')[0] === a.id)) return `<span class="ns">${esc(m[1])}::</span>${esc(m[2])}`;
-  return esc(n);
+  if (m && D.areas.some(a => a.id === u.area && m[1].split('::')[0] === a.id)) return `<span class="ns">${esc(m[1])}::</span><wbr>${brk(m[2])}`;
+  return brk(n);
 }
 function mapChanged() {
   const ch = Object.values(U).filter(u => u.changed && !u.plumbing);
