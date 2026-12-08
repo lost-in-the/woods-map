@@ -476,6 +476,26 @@ function diffHtml(lines) {
     return `<span class="${k}" data-n=""><b class="sg">${k === 'add' ? '+' : k === 'del' ? '−' : ' '}</b>${esc(l.slice(1)) || ' '}</span>`;
   }).join('')).join('<span class="hunk" data-n="">⋯</span>')}</pre>${hidden ? `<p class="small faint">${hidden} change${hidden > 1 ? 's' : ''} to Woods' own notes at the top of the file left out.</p>` : ''}`;
 }
+function causedGroups(list) {
+  const groups = new Map();
+  for (const r of list) {
+    const k = [r.kind, r.owner || '', r.what || ''].join('|');
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(r);
+  }
+  return [...groups.values()];
+}
+function causedText(list) {
+  return causedGroups(list).map(g => {
+    const r = g[0], units = g.map(x => x.unit);
+    const names = units.slice(0, 3).map(u => ulink(u)).join(', ') + (units.length > 3 ? ` and ${units.length - 3} more` : '');
+    if (r.what) {
+      const where = r.owner && units.some(u => u !== r.owner) ? `In ${ulink(r.owner)}, ${esc(r.what)}` : esc(r.what[0].toUpperCase() + r.what.slice(1));
+      return `<p>${where}. This changes the checks that run before ${units.length} ${units.length > 1 ? 'controllers' : 'controller'}: ${names}.</p>`;
+    }
+    return `<p>${esc(r.kind.replace(/_/g, ' '))} in ${names}.</p>`;
+  }).join('');
+}
 function viewChanges() {
   const c = D.changes, chs = c.chapters;
   const affFlows = new Set(chs.flatMap(ch => ch.flows));
@@ -485,7 +505,7 @@ function viewChanges() {
   const head = `<section><h1>What changed</h1>
     <p class="lead">${chs.length === c.commits.length ? `${c.commits.length} commits` : `${chs.length} of ${c.commits.length} commits`} changed ${changedParts().length} parts of ${esc(D.app.name)}. ${(l => `The latest to change app code is <b>${esc(l.message)}</b>, ${esc(when(l.date))}.`)(chs.map(x => x.commit).sort((a, b) => b.date.localeCompare(a.date))[0])} The review below reads each commit as a chapter, riskiest first; each step is one part, in the order a request reaches it.</p>
     ${commitList()}
-    <div class="tri"><div class="card caused"><b>${c.caused.length}</b>risks caused by these changes<div class="small muted">${c.caused.map(r => esc(r.kind.replace(/_/g, ' ') + ' in ' + r.unit)).join('; ')}</div></div>
+    <div class="tri"><div class="card caused">${(n => `<b>${n}</b>${n === 1 ? 'risk' : 'risks'} caused by these changes`)(causedGroups(c.caused).length)}<div class="small muted">${causedText(c.caused)}</div></div>
       <div class="card affected"><b>${affFlows.size}</b>requests and jobs that now behave differently<div class="small muted">${[...affFlows].slice(0, 4).map(e => esc(flowTitle(e))).join('; ')}${affFlows.size > 4 ? '…' : ''}</div></div>
       <div class="card existing"><b>${Object.values(c.existing).reduce((a, b) => a + b, 0)}</b>issues that were already there<div class="small muted">${esc(existing)}. Not caused by these changes, so left out of the review.</div></div></div>`;
   if (S.az) {
