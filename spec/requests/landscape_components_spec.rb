@@ -12,19 +12,16 @@ RSpec.describe 'Landscape components, charts and sharing', type: :request do
   context 'with Packwerk packages' do
     before { WoodsMap.configuration.index_dir = WoodsMap::PackageIndex.path }
 
-    it 'groups by package, marks the undeclared edge and draws the component diagram' do
+    it 'groups by package, marks the undeclared edge and draws the structure diagram' do
       document = page('/woods/landscape/components')
-      expect(document.css('.c4boxes.components .c4box b').map(&:text)).to eq(['.', 'packs/posts'])
+      expect(document.css('table[aria-label="Code structure groups"] tbody tr:not(.sub) td:nth-child(2) b').map(&:text))
+        .to eq(['.', 'packs/posts'])
       expect(document.at_css('[aria-label="Group components by"] a[aria-current=true]').text).to eq('package')
-      rows = document.css('table[aria-label="Component relationships"] tbody tr').map do |tr|
-        tr.css('td').map do |td|
-          td.text.strip
-        end
-      end
-      expect(rows).to include(a_collection_including('.', 'packs/posts', 'undeclared'))
+      expect(document.at_css('table[aria-label="Code structure groups"] tbody').text).to include('packs/posts',
+                                                                                                 'undeclared')
       expect([document.at_css('[data-controller~=diagram] pre').text,
-              document.at_css('.c4ladder [aria-current=page]').text])
-        .to match([start_with('flowchart LR'), include('L3 · Components')])
+              document.at_css('nav[aria-label="Landscape tabs"] [aria-current=page]').text.squish])
+        .to match([start_with('flowchart LR'), eq('Structure 2')])
     end
 
     it 'draws where the code is by package, with its .mmd text' do
@@ -53,15 +50,27 @@ RSpec.describe 'Landscape components, charts and sharing', type: :request do
       expect(page('/woods/landscape/components').at_css('[aria-label="Group components by"] a[aria-current=true]').text)
         .to eq('namespace')
       empty = page('/woods/landscape/components?group=package')
-      expect(empty.at_css('.empty-state').text).to include('No Packwerk packages in this generation')
+      expect(empty.at_css('.empty-state').text).to include('No Packwerk packages in this snapshot')
       get '/woods/landscape/components.mmd', params: { group: 'package' }
       expect(response).to have_http_status(:unprocessable_entity)
       expect(response.body).to include('no Packwerk packages')
     end
 
+    it 'omits table captions and row shortcuts on empty states and wires clickable Structure nodes' do
+      empty = page('/woods/landscape/components?group=package')
+      expect([empty.at_css('.sec > p.cap'), empty.at_css('.status').text])
+        .to match([be_nil, satisfy { |t| t.exclude?('expand all') }])
+
+      structure = page('/woods/landscape/components')
+      expect(structure.at_css('.dia')['data-diagram-node-target-prefix-value']).to eq('component-')
+      expect([structure.at_css('.dia .legend .lg-items .prov'), structure.at_css('.dia .legend .lg-meta')])
+        .to match([be_present, be_nil])
+    end
+
     it 'groups by the published domain clusters' do
       document = page('/woods/landscape/components?group=cluster')
-      expect(document.css('.c4boxes.components .c4box b').map(&:text)).to eq(['Users', '(no cluster)'])
+      expect(document.css('table[aria-label="Code structure groups"] tbody tr:not(.sub) td:nth-child(2) b').map(&:text))
+        .to eq(['Users', '(no cluster)'])
     end
 
     it 'draws the hotspots quadrant and the forward flow, each with its .mmd text' do
@@ -89,10 +98,12 @@ RSpec.describe 'Landscape components, charts and sharing', type: :request do
     it 'draws the context with the people the host names and the external systems the index records' do
       WoodsMap.configuration.landscape_actors = [{ name: 'Author', description: 'writes posts', uses: 'writes posts' }]
       document = page('/woods/landscape/context')
-      expect(document.css('.c4col[aria-label=People] .c4box b').map(&:text)).to eq(['Author'])
-      expect(document.css('.c4col[aria-label="External systems"] .c4box b').map(&:text)).to include('Mail delivery')
-      expect(document.at_css('.c4ladder [aria-current=page]').text).to include('L1 · Context')
-      expect(document.at_css('ul.limits').text).to include('woods#814')
+      expect(document.css('.c4col[aria-label=People] .c4box b').map { |b| b.text.strip }).to eq(['Author'])
+      expect(document.css('.c4col[aria-label="External systems"] .c4box b a').pluck('href'))
+        .to include('/woods/units?type=mailer')
+      expect(document.at_css('nav[aria-label="Landscape tabs"] [aria-current=page]').text.squish)
+        .to eq('Integrations 2')
+      expect(document.at_css('ul.limits').text).to include('Which services the code calls over the network')
     ensure
       WoodsMap.configuration.landscape_actors = []
     end
@@ -114,7 +125,7 @@ RSpec.describe 'Landscape components, charts and sharing', type: :request do
       expect(page('/woods/landscape/hotspots').text).to include('No source sizes in this generation')
       get '/woods/landscape/treemap.mmd'
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include('woods#810')
+      expect(response.body).to include('no source sizes')
     end
 
     it 'routes no diagram it does not draw' do

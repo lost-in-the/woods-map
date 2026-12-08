@@ -23,7 +23,7 @@ module WoodsMap
 
     GROUPINGS = %w[namespace database].freeze
     COLUMN_MODES = %w[keys all].freeze
-    NO_NAMESPACE = '(no namespace)'
+    NO_NAMESPACE = 'Ungrouped'
     CACHE_SIZE = 4
     @cache = {}
     @mutex = Mutex.new
@@ -72,7 +72,7 @@ module WoodsMap
     # @param models [Array<Hash>] model units, each with its index 'namespace'
     # @param unmodelled [Array<String>] graph_analysis.unmodelled_tables
     def initialize(tables:, models:, unmodelled: [])
-      @models = models.index_by { |m| m['identifier'] }
+      @models = models.reject { |m| m.dig('metadata', 'abstract_class') == true }.index_by { |m| m['identifier'] }
       @model_tables = @models.transform_values { |m| m.dig('metadata', 'table_name') }.compact
       @tables = tables.filter_map { |unit| table(unit) }.sort_by(&:name).index_by(&:name)
       resolved, @unresolved_unmodelled = resolve_analysis_names(unmodelled)
@@ -123,6 +123,13 @@ module WoodsMap
     # @return [Chunk, nil]
     def chunk(by, number)
       chunks(by).find { |c| c.number == number }
+    end
+
+    # @param by [String]
+    # @param table_name [String]
+    # @return [Chunk, nil] the chunk containing +table_name+, or nil
+    def chunk_for_table(by, table_name)
+      chunks(by).find { |c| c.tables.include?(table_name) }
     end
 
     # @return [Array<Relation>] foreign keys and belongs_to associations, one per table, column and target

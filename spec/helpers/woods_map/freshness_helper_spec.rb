@@ -43,15 +43,15 @@ RSpec.describe WoodsMap::FreshnessHelper, type: :helper do
 
   describe '#freshness_words' do
     it 'maps every state to a glyph class and words' do
-      expect(helper.freshness_words('current')).to eq(['fresh', 'index current'])
-      expect(helper.freshness_words('nonsense')).to eq(['dim', 'freshness unknown'])
+      expect(helper.freshness_words('current')).to eq(['fresh', 'up to date'])
+      expect(helper.freshness_words('nonsense')).to eq(['dim', 'freshness not checked'])
     end
 
     it 'says no drift was seen when an unknown check found none in what it read' do
       report = { 'state' => 'unknown', 'counts' => { 'added' => 0, 'changed' => 0, 'removed' => 0 },
                  'coverage' => { 'recorded_files' => 177, 'verified_files' => 120 } }
       expect(helper.freshness_words('unknown', report)).to eq(['dim', 'no drift seen'])
-      expect(helper.freshness_words('unknown', report.merge('coverage' => nil))).to eq(['dim', 'freshness unknown'])
+      expect(helper.freshness_words('unknown', report.merge('coverage' => nil))).to eq(['dim', 'freshness not checked'])
     end
   end
 end

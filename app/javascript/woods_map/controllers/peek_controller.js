@@ -20,20 +20,26 @@ export default class extends Controller {
   key(event) {
     if (event.key === "Escape") { this.close(); return }
     if (event.key !== "p") return
-    const link = event.target.closest(".cv .src a[href]")
+    const link = event.target.closest(".cv .src a[href], .codeview a[data-target][href]")
     if (link) { event.preventDefault(); this.openFor(link) }
   }
 
   click(event) {
-    const link = event.target.closest(".cv .src a[href]")
+    const ln = event.target.closest(".cv .row[id] > .ln")
+    if (ln) {
+      const id = ln.parentElement?.id
+      if (id) window.location.hash = id
+      return
+    }
+    const link = event.target.closest(".cv .src a[href], .codeview a[data-target][href]")
     if (link && event.altKey) { event.preventDefault(); this.openFor(link) }
   }
 
   async openFor(link) {
     this.remove()
     this.opener = link
-    const row = link.closest(".row")
-    if (!row) return
+    const anchor = link.closest(".row, .dl, pre.codeview")
+    if (!anchor) return
     try {
       const response = await fetch(this.constructor.peekUrl(link.getAttribute("href")), { headers: { Accept: "text/html" } })
       if (!response.ok) return
@@ -41,7 +47,7 @@ export default class extends Controller {
       const holder = document.createElement("div")
       holder.innerHTML = html
       this.peek = holder.firstElementChild
-      row.insertAdjacentElement("afterend", this.peek)
+      anchor.insertAdjacentElement("afterend", this.peek)
       this.peek.querySelector("a, button")?.focus()
     } catch (_) {
       this.peek = null

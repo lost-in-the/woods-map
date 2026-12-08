@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= content_for?(:title) ? yield(:title) : 'Woods Map' %></title>
+  <%= woods_map_favicon_tag %>
   <%= csrf_meta_tags %>
   <%= woods_map_stylesheet_tags %>
 </head>
-<body class="wm page" data-theme="dark"><main class="page-main<%= ' centered-state' if content_for?(:centered_state) %>"><%= yield %></main></body>
+<body class="wm page" data-theme="dark"><script nonce="<%= content_security_policy_nonce %>">(function(b){var s={};try{s=JSON.parse(localStorage.getItem("woods_map.display")||"{}")||{}}catch(e){}var t=s.theme==="coop"?"dark":s.theme;if(t==="system")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";if(["dark","violet","hc","light"].indexOf(t)>-1)b.dataset.theme=t;if(s.cvd)b.dataset.cvd="on";if(s.text==="lg"||s.text==="xl")b.dataset.text=s.text;if(s.reading)b.dataset.reading="on";if(s.underline)b.dataset.underline="on";if(s.motion==="reduce"||s.motion==="full")b.dataset.motion=s.motion})(document.body)</script><main class="page-main<%= ' centered-state' if content_for?(:centered_state) %>"><span id="main-content" tabindex="-1"></span><%= yield %></main></body>
 </html>

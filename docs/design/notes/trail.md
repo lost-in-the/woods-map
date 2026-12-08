@@ -49,18 +49,24 @@ Receiverless calls and dynamic dispatch stay as the flow labels them. A callback
 
 `WoodsMap::TrailFlags` derives flags from published facts. Each flag names its evidence, and a flag whose fact is absent becomes a limit that names the W-item:
 
-| Flag | Evidence | Absent fact |
-|---|---|---|
-| no retry_on or discard_on | job `retry_on` and `discard_on` both empty, `resilience_source` runtime or static (W-4) | "job resilience facts need W-4: re-extract" |
-| no rescue_from | job `rescue_from` empty, under the same condition | as above |
-| conditional callback | a model-event callback with `if`/`unless` conditions | — |
-| conditional without else | a flow `:conditional` operation with no `else` branch, with its line | — |
-| dynamic dispatch | a flow `:dynamic_dispatch` operation, with its line | — |
-| cross-database association | a graph edge with `cross_database: true` from a step or pin | — |
-| hub | the unit is a hub in `graph_analysis.json` (identifier scope, as everywhere) | analysis absent |
-| template reads an unassigned ivar | `Passage#flags` for the mailer action (W-7, advisory) | "per-action facts need W-7" |
+| Flag | Severity / chip | Evidence | Absent fact |
+|---|---|---|---|
+| no retry_on or discard_on | risk (`:warn` → `:failed` chip) | job `retry_on` and `discard_on` both empty, `resilience_source` runtime or static (W-4) | "job resilience facts need a newer Woods: re-extract with it" |
+| enqueues inside transaction | risk (`:warn` → `:failed` chip) | non-`after_commit` model callback with `jobs_enqueued` | — |
+| no rescue_from | warning (`:note` → `:warn` chip) | job `rescue_from` empty, under the same condition | as above |
+| dynamic dispatch | warning (`:note` → `:warn` chip) | a flow `:dynamic_dispatch` operation, with its line | — |
+| ambiguous call | warning (`:note` → `:warn` chip) | an ambiguous flow call with candidate targets | — |
+| cross-database association | warning (`:note` → `:warn` chip) | a graph edge with `cross_database: true` from a step or pin | — |
+| template reads an unassigned @variable | warning (`:note` → `:warn` chip) | `Passage#flags` for the mailer action (W-7, advisory) | "unassigned template @variables need per-action facts" |
+| conditional callback | note (`NEUTRAL_RULES` → `:idle` chip) | a model-event callback with `if`/`unless` conditions | — |
+| if without else | note (`NEUTRAL_RULES` → `:idle` chip) | a flow `:conditional` operation with no `else` branch, with its line | — |
+| hub | note (`NEUTRAL_RULES` → `:idle` chip) | the unit is a hub in `graph_analysis.json` with at least `MIN_HUB_DEPENDENTS` (5) direct dependents (identifier scope, as everywhere) | analysis absent |
 
-Flags are shown on their step, rolled up per pin and listed in one table.
+Flags sort by severity (risks first, then advisory warnings, then neutral informational notes in `NEUTRAL_RULES` so warning hues stay reserved for substantive issues). They are shown on their step, rolled up per pin, and listed in one table.
+
+### Section ordering
+
+When an entry lifecycle is present, the page leads with a compact risk-summary strip (`N risks`, `M warnings`, `K notes`, and a `View warnings ↓` jump link) followed by **Lanes**, then **Warnings**, **Steps**, the collapsed reading walkthrough (when pins exist), and **Pinboard** (matching the sidebar rail order). On a pins-only board (no `entry`), **Warnings** renders first.
 
 ## Pinboard
 

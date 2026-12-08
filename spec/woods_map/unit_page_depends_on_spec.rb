@@ -104,9 +104,10 @@ RSpec.describe WoodsMap::UnitPage do
     expect(linked(shown)).to match_array(shared_edges.map(&:first).uniq)
   end
 
-  it 'links a target under each named relationship that reaches it' do
-    rows = tile([%w[Author model belongs_to], %w[Author model code_reference], %w[Tag model code_reference]])[:rows]
-    expect(rows.to_h.transform_values { |v| v[:links] })
+  it 'links a target under each named relationship that reaches it and says so in the eyebrow' do
+    shown = tile([%w[Author model belongs_to], %w[Author model code_reference], %w[Tag model code_reference]])
+    expect(shown[:eyebrow]).to eq('Depends on 2, some in more than one row')
+    expect(shown[:rows].to_h.transform_values { |v| v[:links] })
       .to eq('belongs_to' => [%w[Author model]], 'references' => [%w[Author model], %w[Tag model]])
   end
 end

@@ -12,7 +12,7 @@ RSpec.describe 'Best-effort flow gaps (W-14)', type: :request do
 
   it 'names the missing flow on the passage of that action' do
     get '/woods/units/controller/UsersController/passage?action_name=show'
-    expect(response.body).to include('The precomputed flow of UsersController#show did not assemble',
+    expect(response.body).to include('The flow of <code>UsersController#show</code> did not assemble',
                                      'cannot trace UsersController#show')
     get '/woods/units/controller/UsersController/passage?action_name=edit'
     expect(response.body).not_to include('did not assemble')

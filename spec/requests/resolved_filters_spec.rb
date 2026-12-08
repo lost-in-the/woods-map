@@ -59,9 +59,9 @@ RSpec.describe 'The filter chain on the Passage tab', type: :request do
     end
 
     it 'counts applying filters from the resolved chain and labels the rest skipped' do
-      expect(response.body).to include('Filters, 2 of 3 apply', 'resolved chain, W-8')
+      expect(response.body).to include('Filters, 2 of 3 apply', 'resolved chain')
       expect(response.body).to include('<span>skipped</span><span>admin_user, only: destroy, from ')
-      expect(response.body).to include('filter if/unless conditions are not evaluated')
+      expect(response.body).to include('Woods does not evaluate filter if/unless conditions')
       expect(response.body).not_to include('W-8, re-extract', 'declared scope')
     end
   end
@@ -77,8 +77,8 @@ RSpec.describe 'The filter chain on the Passage tab', type: :request do
     end
 
     it 'names the resolved chain as a limit' do
-      expect(response.body).to include('this generation has no resolved chain (W-8)', 'W-8, re-extract',
-                                       'resolved filter chain and owners, not in this generation')
+      expect(response.body).to include('this generation has no resolved chain', 're-extract',
+                                       'This snapshot has no resolved filter chain')
     end
   end
 end

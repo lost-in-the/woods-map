@@ -1,20 +1,112 @@
 <% content_for :title, "#{@page.identifier} · Code · Woods Map" %>
 <% content_for :banner, render('woods_map/shared/freshness', freshness: @freshness) %>
-<% lens_controls = safe_join([tag.span('lens', class: 'lbl'), tag.span(safe_join([
-     link_to('as written', woods_map.unit_path(type: @page.type, identifier: @page.identifier, lens: 'written'), 'aria-current': (@code.lens == 'written' ? 'true' : nil)),
-     link_to('effective class', woods_map.unit_path(type: @page.type, identifier: @page.identifier, lens: 'effective'), 'aria-current': (@code.lens == 'effective' ? 'true' : nil))
-   ]), class: 'seg', role: 'group', 'aria-label': 'lens')]) %>
-<%= render 'woods_map/units/frame', page: @page, tab: 'code', controls: lens_controls, definition: @code.definition_line, editor: true, context: "gen #{@repository.generation_number} · #{@code.lens == 'effective' ? 'effective class' : 'as written'} lens" %>
+<%# The code view mode (Part 3D): "File only" or "With concerns"; on a phone "File" and "+Concerns". The URL keeps ?lens=. %>
+<% lens_controls = safe_join([tag.span('View', class: 'lbl lens-lbl'), tag.span(safe_join([
+     link_to(safe_join([tag.span('File only', class: 'lens-long'), tag.span('File', class: 'lens-short')]), woods_map.unit_path(type: @page.type, identifier: @page.identifier, lens: 'written'), 'aria-current': (@code.lens == 'written' ? 'true' : nil)),
+     link_to(safe_join([tag.span('With concerns', class: 'lens-long'), tag.span('+Concerns', class: 'lens-short')]), woods_map.unit_path(type: @page.type, identifier: @page.identifier, lens: 'effective'), 'aria-current': (@code.lens == 'effective' ? 'true' : nil))
+   ]), class: 'seg', role: 'group', 'aria-label': 'Code view')]) %>
+<% groups = @outline.groups.map { |g| { label: g.label, count: g.count, items: g.items.map { |i| { key: i.key, text: i.text, own: i.own, href: i.href } } } } %>
+<% groups = [{ label: 'nothing to outline', count: '', items: [{ key: '·', text: 'the index records no members for this unit' }] }] if groups.empty? %>
+<%# Outline and the line notes are closed disclosures in the tab row, so the source starts high on the page.
+    The Files sheet still borrows the outline's nav.rail as this page's sections. Rails notes is the phone's
+    view of the marginalia lane, which narrow screens drop. %>
+<% noted = @code.rows.select { |row| row.note && row.number } %>
+<% dock = safe_join([lens_controls,
+     tag.details(safe_join([tag.summary('Outline ▾', class: 'btn'), tag.div(render('woods_map/components/rail', heading: 'Outline', groups: groups), class: 'pop-panel')]), class: 'ws-pop outline-pop'),
+     (@code.annotated? ? tag.button('Notes', type: 'button', class: 'btn notes-toggle', 'aria-pressed': 'true', title: 'Hide Rails margin notes to widen the code', data: { settings_target: 'notesToggle', action: 'settings#toggleNotes', needs_js: true }) : nil),
+     (noted.any? ? tag.details(safe_join([tag.summary("Rails notes (#{noted.size})", class: 'btn'), tag.div(tag.ol(safe_join(noted.map { |row| tag.li(safe_join([link_to("L#{row.number}", "#L#{row.number}", class: 'ln-link'), ' ', tag.span(marginalia_note_html(row.note))])) }), class: 'notes-list'), class: 'pop-panel', role: 'group', 'aria-label': 'Rails notes by line')]), class: 'ws-pop mobile-notes') : nil),
+     tag.button('Settings', class: 'btn', type: 'button', 'aria-haspopup': 'dialog', data: { action: 'settings#open', needs_js: true })].compact) %>
+<% format_tile = ->(tile) { { eyebrow: tile[:eyebrow], rows: tile[:rows].map { |label, value| [label, tile_value(value)] } } } %>
+<% structural_tile = @page.fact_tile && format_tile.call(@page.fact_tile) %>
+<% reference_tiles = @page.edge_tiles.map(&format_tile) %>
+<% provenance = @code.lens == 'effective' ? 'Concern bodies come from the index. Line numbers are the file\'s own.' : 'From the working tree at extraction, not always a commit.' %>
+<%= render 'woods_map/units/frame', page: @page, tab: 'code', controls: dock, definition: @code.definition_line, editor: true %>
 <div class="body" data-controller="trail peek card disambiguation" data-trail-url-value="<%= trail_url %>" data-trail-title-value="<%= @page.identifier %>">
-  <% groups = @outline.groups.map { |g| { label: g.label, count: g.count, items: g.items.map { |i| { key: i.key, text: i.text, own: i.own, href: i.href } } } } %>
-  <% groups = [{ label: 'nothing to outline', count: '', items: [{ key: '·', text: 'the index records no members for this unit' }] }] if groups.empty? %>
-  <%= render 'woods_map/components/rail', heading: 'Outline, as Rails runs it', groups: groups %>
   <div class="main">
-    <%= render 'woods_map/units/code_view', code: @code, page: @page, heat: @heat, concern_paths: @concern_paths %>
+    <% if structural_tile %>
+      <% fact_summary = WoodsMap::UnitFacts.summary_for(@page.fact_tile) %>
+      <details class="unit-facts-strip" id="unit-facts">
+        <summary>
+          <span class="unit-facts-title"><%= structural_tile[:eyebrow] %> facts</span>
+          <% if fact_summary %><span class="unit-facts-meta"><%= fact_summary %></span><% end %>
+        </summary>
+        <div class="unit-facts-body" role="group" aria-label="<%= structural_tile[:eyebrow] %> facts for <%= @page.identifier %>">
+          <%= render 'woods_map/components/facts', tiles: [structural_tile] %>
+          <p class="cap unit-facts-note"><%= provenance %><% if @page.path %> <button class="tool" type="button" data-controller="copy" data-copy-text-value="<%= "#{@page.path}:#{@code.definition_line || 1}" %>" data-action="copy#copy" data-needs-js>⎘ Copy path:line</button><% end %></p>
+        </div>
+      </details>
+    <% end %>
+    <% if @state_machine %>
+      <section class="sec" aria-labelledby="sm-unit">
+        <header>
+          <h2 class="t2" id="sm-unit">State machine transitions <%= count_tag("#{@state_machine.events.size} #{'event'.pluralize(@state_machine.events.size)}, #{@state_machine.states.size} #{'state'.pluralize(@state_machine.states.size)}") %></h2>
+          <% if @state_machine_owner %>
+            <%= link_to("Open #{@state_machine_owner['identifier']} Lifecycle →", woods_map.unit_lifecycle_path(type: 'model', identifier: @state_machine_owner['identifier']), class: 'goto') %>
+          <% end %>
+        </header>
+        <%= render 'woods_map/components/diagram', title: 'State', facts: [@state_machine.identifier, @state_machine.gem].compact, name: "#{@state_machine.identifier} state", mermaid_url: woods_map.unit_lifecycle_mmd_path(type: 'state_machine', identifier: @state_machine.identifier), mermaid: @state_machine.mermaid, label: "State diagram of #{@state_machine.identifier}: #{@state_machine.states.size} states and the events that move between them", refusal: (@state_machine.refusal && "#{@state_machine.refusal}; the transitions below list every one."), legend: [[legend_mark(:initial), 'initial state'], [legend_mark(:transition), 'event [guard] / callbacks']], provenance: ['state_machine unit', "gen #{@repository.generation_number}"] %>
+        <% if @state_machine.structured? %>
+          <%= render 'woods_map/components/table', label: "Transitions of #{@state_machine.identifier}", min_width: '900px', columns: [{ label: 'event', width: '140px', cell_class: 'nw id' }, { label: 'from → to', width: '170px' }, { label: 'guard', width: '120px' }, { label: 'before', cell_class: 'inline-links' }, { label: 'around', cell_class: 'inline-links' }, { label: 'after', cell_class: 'inline-links' }],
+                rows: @state_machine.transitions.map { |t|
+                  carried = @state_machine.callbacks_for(t)
+                  owner_unit = @state_machine_owner || @unit
+                  { cells: [t.event || empty_value(applicable: false), "#{t.from} → #{t.to}", t.guard || empty_value(applicable: false),
+                            transition_callbacks_cell(carried['before'], owner_unit), transition_callbacks_cell(carried['around'], owner_unit),
+                            transition_callbacks_cell(Array(carried['after']) + Array(carried['after_failure']), owner_unit)] }
+                } %>
+        <% elsif @state_machine.transitions.any? %>
+          <%= render 'woods_map/components/table', label: "Transitions of #{@state_machine.identifier}", min_width: '560px', columns: [{ label: 'event', width: '180px', cell_class: 'nw id' }, { label: 'from → to' }, { label: 'guard', width: '200px' }],
+                rows: @state_machine.transitions.map { |t| { cells: [t.event || empty_value(applicable: false), "#{t.from} → #{t.to}", t.guard || empty_value(applicable: false)] } } %>
+        <% end %>
+      </section>
+    <% end %>
+    <% if !@state_machine || @code.line_count.positive? %>
+      <%= render 'woods_map/units/code_view', code: @code, page: @page, heat: @heat, concern_paths: @concern_paths %>
+    <% end %>
     <%= render 'woods_map/units/disambiguation', ambiguities: @code.ambiguities %>
+    <% if @page.subclasses.any? %>
+      <section class="sec" id="unit-subclasses" aria-labelledby="unit-subclasses-h">
+        <header>
+          <h2 class="t2" id="unit-subclasses-h">Subclasses <%= count_tag(@page.subclasses.size) %><%= info_tip('Direct subclasses that inherit from this base class in the published dependency graph.') %></h2>
+        </header>
+        <%= render 'woods_map/components/facts', tiles: [{ eyebrow: 'Inheritance', rows: [['direct subclasses', tile_links(@page.subclasses)]] }] %>
+      </section>
+    <% end %>
+    <% if @triggers&.any? %>
+      <% grouped_triggers = @triggers.grouped %>
+      <% trigger_row = lambda do |items|
+           safe_join(items.map do |item|
+             label = item.type == 'feature_flag' ? tag.code(item.identifier) : unit_link(item.identifier, item.type, label: breakable(item.identifier))
+             via_note = item.hop > 1 && item.via_path.any? ? tag.span(" (via #{item.via_path.join(' → ')})", class: 'dim') : nil
+             safe_join([label, via_note].compact)
+           end, ', ')
+         end %>
+      <% trigger_rows = [
+           (grouped_triggers[:jobs].any? ? ['background jobs', trigger_row.call(grouped_triggers[:jobs])] : nil),
+           (grouped_triggers[:mailers].any? ? ['mailers', trigger_row.call(grouped_triggers[:mailers])] : nil),
+           (grouped_triggers[:flags].any? ? ['feature flags', trigger_row.call(grouped_triggers[:flags])] : nil)
+         ].compact %>
+      <section class="sec" id="unit-triggers" aria-labelledby="unit-triggers-h">
+        <header>
+          <h2 class="t2" id="unit-triggers-h">Triggers &amp; side effects <%= count_tag("#{@triggers.triggers.size} reachable in 1–3 hops") %><%= info_tip('Downstream background jobs, mailers, and feature-flag gates reachable within 1 to 3 hops along published dependency edges.') %></h2>
+        </header>
+        <%= render 'woods_map/components/facts', tiles: [{ eyebrow: 'Reachable side effects', rows: trigger_rows }] %>
+      </section>
+    <% end %>
+    <% if reference_tiles.any? %>
+      <section class="sec" id="unit-references" aria-labelledby="unit-references-h">
+        <header>
+          <h2 class="t2" id="unit-references-h">Connections &amp; references</h2>
+          <% if @page.tabs.include?('graph') %>
+            <%= link_to('Open graph →', woods_map.unit_graph_path(type: @page.type, identifier: @page.identifier), class: 'goto') %>
+          <% end %>
+        </header>
+        <%= render 'woods_map/components/facts', tiles: reference_tiles %>
+      </section>
+    <% end %>
     <%= render 'woods_map/units/callers', callers: @callers, page: @page %>
     <% @cards.each do |card| %><template data-card-target="card" data-href="<%= woods_map.unit_path(type: card.type, identifier: card.identifier) %>"><%= render 'woods_map/units/card', card: card %></template><% end %>
     <%= render 'woods_map/units/settings', page: @page, lens: @code.lens %>
-    <%= render 'woods_map/shared/status', items: ['links: published reference spans; dashed static, dotted ambiguous', "heat strip: #{@page.unit.dig('metadata', 'git', 'change_frequency') || 'unknown'} churn, per unit until W-3", "gen #{@repository.generation_number}"], keys: [[%w[?], 'keyboard help'], [%w[p], 'peek'], [%w[/], 'search']] %>
+    <%= render 'woods_map/shared/status', items: ['links: published reference spans, dashed static, dotted ambiguous', "heat strip: #{@page.unit.dig('metadata', 'git', 'change_frequency') || 'not recorded'} churn for the whole file", "gen #{@repository.generation_number}"], keys: [[%w[?], 'keyboard help'], [%w[p], 'peek'], [%w[/], 'search']] %>
   </div>
 </div>

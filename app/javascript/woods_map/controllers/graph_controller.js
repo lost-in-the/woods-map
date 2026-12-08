@@ -32,16 +32,19 @@ import { Controller } from "@hotwired/stimulus"
 // the set the guide panel sends as context; a "woods-map:graph-pick" event
 // carries the set and "woods-map:graph-pick-clear" empties it.
 export default class extends Controller {
-  static targets = ["panel", "canvas", "facts", "status", "message", "fallback", "flowchart", "positions", "list", "play", "scrub", "scrubFrom", "scrubTo", "window"]
-  static values = { url: String, unitUrl: String, label: String, generation: Number, cache: String, blast: Array, emphasis: String, flow: Object, timeline: Array, pick: Boolean, fitAll: Boolean }
+  static targets = ["panel", "canvas", "facts", "status", "message", "fallback", "flowchart", "positions", "resetLayout", "list", "play", "scrub", "scrubFrom", "scrubTo", "window", "openCode"]
+  static values = { url: String, unitUrl: String, codeUrl: String, label: String, generation: Number, cache: String, blast: Array, emphasis: String, flow: Object, timeline: Array, pick: Boolean, fitAll: Boolean }
 
   static POSITIONS_KEY = "woods-map:graph-positions"
   static POSITIONS_KEPT = 24
   static ASSOCIATIONS = new Set(["belongs_to", "has_many", "has_one", "has_and_belongs_to_many", "through", "polymorphic"])
-  static TINT = 0.18
+  static TINT = 0.24
+  static BORDER_TINT = 0.58
   static LIGHT_NODES = 120
   static LIGHT_EDGES = 150
   static READABLE_ZOOM = 0.75
+  // The direction in the facts line, as the direction control names it (PlainWords::DIRECTION).
+  static DIRECTION_WORDS = { both: "both", dependents: "used by", dependencies: "uses" }
   static MAX_ZOOM = 1.6
   static FIT_ZOOM = 0.02
 
@@ -73,7 +76,10 @@ export default class extends Controller {
     if (!this.cy || !this.payload) return
     const palette = this.palette(this.payload.elements.nodes)
     this.cy.batch(() => {
-      this.cy.nodes().forEach((node) => node.data("fill", palette.get(this.byId.get(node.id())?.type)))
+      this.cy.nodes().forEach((node) => {
+        const tone = palette.get(this.byId.get(node.id())?.type)
+        if (tone) node.data({ fill: tone.fill, border: tone.border })
+      })
       this.cy.style(this.stylesheet(this.font()))
     })
   }
@@ -128,7 +134,7 @@ export default class extends Controller {
       this.element.appendChild(host)
       const elements = []
       for (let i = 0; i < 24; i++) {
-        elements.push({ group: "nodes", data: { id: `w${i}`, label: `w${i}\nwarm`, w: 80, h: 40, fill: "rgb(0, 0, 0)" }, position: { x: (i % 6) * 120, y: Math.floor(i / 6) * 60 }, classes: i % 2 ? "detail" : "" })
+        elements.push({ group: "nodes", data: { id: `w${i}`, label: `w${i}\nwarm`, w: 80, h: 40, fill: "rgb(0, 0, 0)", border: "rgb(60, 60, 60)" }, position: { x: (i % 6) * 120, y: Math.floor(i / 6) * 60 }, classes: i % 2 ? "detail" : "" })
       }
       for (let i = 1; i < 24; i++) {
         elements.push({ group: "edges", data: { id: `we${i}`, source: `w${i - 1}`, target: `w${i}`, label: "via", turn: -16, off: 20 }, classes: i % 2 ? "detail dep taxi lt" : "assoc" })
@@ -167,19 +173,23 @@ export default class extends Controller {
     const elements = []
     for (const node of nodes) {
       const d = node.data
-      const meta = [d.type, d.hub ? "hub" : null, d.cycle ? "cycle" : null].filter(Boolean).join(", ")
+      const meta = [d.type_label || d.type, d.hub ? "key unit" : null, d.cycle ? "cycle" : null].filter(Boolean).join(" · ")
       const boundary = hidden.get(d.id)
-      const more = boundary ? `  +${boundary.hidden_nodes} hidden` : ""
+      const more = boundary && boundary.hidden_nodes > 0
+        ? `  +${boundary.hidden_nodes} hidden`
+        : (boundary && boundary.hidden_edges > 0 ? `  +${boundary.hidden_edges} edges` : "")
       const name = d.label.length > 44 ? `${d.label.slice(0, 43)}…` : d.label
       const width = Math.ceil(Math.max(this.measure(name, font), this.measure(meta + more, font))) + 26
       const weight = maxRank > 0 && typeof d.pagerank === "number" ? Math.sqrt(d.pagerank / maxRank) : 0
+      const tone = palette.get(d.type)
       elements.push({
         group: "nodes",
-        data: { id: d.id, label: `${meta}${more}\n${name}`, w: width, h: Math.round(40 + 16 * weight), fill: palette.get(d.type) },
+        data: { id: d.id, label: `${meta}${more}\n${name}`, w: width, h: Math.round(40 + 16 * weight), fill: tone.fill, border: tone.border },
         classes: [d.focus ? "focus" : "", boundary ? "boundary" : ""].join(" ").trim()
       })
     }
     const marks = { elements: performance.now() - started }
+    this.canvasTarget.dataset.nodeLabels = elements.map((el) => el.data.label).join(" | ")
     const positions = this.constructor.butterfly(nodes, edges, this.focusId, elements)
     marks.layout = performance.now() - started
     this.butterflyPositions = positions
@@ -235,6 +245,10 @@ export default class extends Controller {
     })
     this.cy.on("mouseover", "node", (event) => { this.canvasTarget.style.cursor = "pointer"; this.light(event.target) })
     this.cy.on("mouseout", "node", () => { this.canvasTarget.style.cursor = ""; this.light(this.cy.nodes(".sel")) })
+    this.cy.on("grab", "node", () => { this.canvasTarget.classList.add("is-grabbing") })
+    this.cy.on("free", "node", () => { this.canvasTarget.classList.remove("is-grabbing") })
+    this.cy.on("mousedown", (event) => { if (event.target === this.cy) this.canvasTarget.classList.add("is-grabbing") })
+    this.cy.on("mouseup", () => { this.canvasTarget.classList.remove("is-grabbing") })
     this.cy.on("dragfree", "node", () => this.remember())
     this.restore()
     this.tint()
@@ -471,8 +485,10 @@ export default class extends Controller {
 
   // One label for the edges between two units: the mechanism, with a count
   // when it repeats, or the first mechanisms and how many more.
+  // One label for the edges between two units, in plain words (PlainWords): the
+  // published mechanism's via_label, the raw via only when the label is absent.
   static pairLabel(group) {
-    const vias = [...new Set(group.map((data) => data.via))]
+    const vias = [...new Set(group.map((data) => data.via_label || data.via))]
     if (vias.length === 1) return group.length > 1 ? `${vias[0]} ×${group.length}` : vias[0]
     const two = `${vias[0]}, ${vias[1]}`
     if (vias.length === 2 && two.length <= 24) return two
@@ -489,7 +505,7 @@ export default class extends Controller {
     return [
       { selector: "node", style: {
         shape: "round-rectangle", width: "data(w)", height: "data(h)",
-        "background-color": "data(fill)", "border-width": 1, "border-color": t.rule2
+        "background-color": "data(fill)", "border-width": 1.25, "border-color": "data(border)"
       } },
       { selector: "node.detail, node.sel", style: {
         label: "data(label)", "text-wrap": "wrap", "text-valign": "center", "text-halign": "center",
@@ -557,6 +573,7 @@ export default class extends Controller {
       storage.setItem(this.constructor.POSITIONS_KEY, JSON.stringify(index))
       this.element.dataset.graphPositions = "kept"
     } catch (_error) { /* storage is a convenience */ }
+    if (this.hasResetLayoutTarget) this.resetLayoutTarget.hidden = false
   }
 
   restore() {
@@ -568,6 +585,7 @@ export default class extends Controller {
     this.cy.nodes().positions((node) => ({ x: positions[node.id()][0], y: positions[node.id()][1] }))
     this.fit()
     this.element.dataset.graphPositions = "restored"
+    if (this.hasResetLayoutTarget) this.resetLayoutTarget.hidden = false
     return true
   }
 
@@ -575,10 +593,18 @@ export default class extends Controller {
     const key = this.positionsKey()
     try { if (key) window.localStorage.removeItem(key) } catch (_error) { /* storage is a convenience */ }
     delete this.element.dataset.graphPositions
+    if (this.hasResetLayoutTarget) {
+      if (document.activeElement === this.resetLayoutTarget) {
+        const fallbackFocus = this.panelTarget.querySelector(".dia-zoom button") || this.canvasTarget
+        fallbackFocus?.focus({ preventScroll: true })
+      }
+      this.resetLayoutTarget.hidden = true
+    }
     if (!this.cy) return
     const positions = this.butterflyPositions
     this.cy.nodes().positions((node) => ({ ...positions.get(node.id()) }))
     this.fit()
+    if (this.hasStatusTarget) this.statusTarget.textContent = "Layout reset to automatic positions."
   }
 
   // Blast radius tint (E-9): units a change to this one reaches, from the
@@ -637,7 +663,9 @@ playFlow() {
   this.stopFlow()
   const total = this.flowValue.total || this.flowSteps.length
   const name = (step) => `${step.position}. ${step.identifier}`
-  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+  const motion = document.body?.dataset?.motion
+  const reduceMotion = motion === "reduce" || (motion !== "full" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+  if (reduceMotion) {
     this.cy.batch(() => this.flowSteps.forEach((step) => this.lightStep(step, false)))
     this.statusTarget.textContent = `Flow ${this.flowValue.entry_point}, ${this.flowSteps.length} of ${total} steps drawn: ${this.flowSteps.map(name).join(" → ")}`
     return
@@ -690,6 +718,16 @@ pickCommit(event) {
   this.scrubFromTarget.value = index
   this.scrubToTarget.value = index
   this.tintWindow(index, index)
+}
+
+pickPreset(event) {
+  if (!this.hasScrubTarget || !this.hasTimelineValue || !this.timelineValue.length) return
+  const count = Number(event.currentTarget.dataset.count)
+  const last = this.timelineValue.length - 1
+  const from = Number.isInteger(count) && count > 0 ? Math.max(0, last - count + 1) : 0
+  this.scrubFromTarget.value = from
+  this.scrubToTarget.value = last
+  this.tintWindow(from, last)
 }
 
 clearWindow() {
@@ -752,11 +790,24 @@ tintWindow(from, to) {
       const ideal = size / 2 - zoom * at
       const lowest = pad - zoom * low
       const highest = size - pad - zoom * high
-      // The extent fits the room exactly when the plain zoom decides: the two bounds then differ by rounding only.
-      if (lowest > highest + 1) return ideal
+      // When the extent fits, [lowest, highest] keeps both sides inside padding.
+      // When wider than the viewport (lowest > highest), clamping to [highest, lowest]
+      // avoids leaving dead empty space on one side while clipping the opposite column.
       return Math.min(Math.max(lowest, highest), Math.max(Math.min(lowest, highest), ideal))
     }
-    return { zoom, pan: { x: pan(width, focus.x, box.x1, box.x2), y: pan(height, focus.y, box.y1, box.y2) } }
+    return { zoom, pan: { x: this.oneSide(pan(width, focus.x, box.x1, box.x2), zoom, focus.x, box, width, pad), y: pan(height, focus.y, box.y1, box.y2) } }
+  }
+
+  // A neighbourhood wider than the canvas at the readable zoom cannot fit, and a centred view crops both
+  // sides. Show one whole side instead, the one nearer the centred view, while this unit stays in the
+  // middle half of the canvas; when neither side can, keep this unit centred.
+  static oneSide(x, zoom, focusX, box, width, pad) {
+    const lowest = pad - zoom * box.x1
+    const highest = width - pad - zoom * box.x2
+    if (lowest <= highest) return x
+    const middle = (p) => p + zoom * focusX >= width / 4 && p + zoom * focusX <= (3 * width) / 4
+    const sides = [lowest, highest].filter(middle).sort((p, q) => Math.abs(p - x) - Math.abs(q - x))
+    return sides.length ? sides[0] : x
   }
 
   // The extent of the units about to be drawn, from their positions and sizes.
@@ -785,14 +836,21 @@ tintWindow(from, to) {
     this.cy.zoom({ level: this.cy.zoom() * factor, position: { x: (extent.x1 + extent.x2) / 2, y: (extent.y1 + extent.y2) / 2 } })
   }
 
-  // The flowchart (Pele, D-21) under the canvas: the Mermaid view of the same edges.
+  // Swap between the interactive Cytoscape canvas and the Mermaid flowchart/source (D-21).
   flowchart() {
     this.show(this.fallbackTarget.hidden)
   }
 
   show(flowchart) {
     this.fallbackTarget.hidden = !flowchart
-    if (this.hasFlowchartTarget) this.flowchartTarget.setAttribute("aria-pressed", String(flowchart))
+    this.panelTarget.classList.toggle("is-mermaid-view", flowchart)
+    if (this.hasFlowchartTarget) {
+      this.flowchartTarget.setAttribute("aria-pressed", String(flowchart))
+      this.flowchartTarget.textContent = flowchart ? "Interactive graph" : "Mermaid view"
+      this.flowchartTarget.title = flowchart
+        ? "Switch back to the interactive draggable graph"
+        : "Switch to the static Mermaid flowchart and source"
+    }
   }
 
   key(event) {
@@ -804,6 +862,8 @@ tintWindow(from, to) {
       else this.announce(this.selectedId, "nothing further that way")
     } else if (event.key === "Enter") {
       this.open(this.selectedId)
+    } else if (event.key === "o") {
+      this.openCode(this.selectedId)
     } else if (event.key === " " && this.pickValue) {
       this.togglePick(this.selectedId)
     } else if (event.key === "Home") {
@@ -857,6 +917,7 @@ tintWindow(from, to) {
     const node = this.cy.getElementById(id)
     if (!node.nonempty()) return
     this.selectedId = id
+    this.syncOpenCode(id)
     if (!announce) return
     node.addClass("sel")
     this.light(node)
@@ -942,18 +1003,36 @@ tintWindow(from, to) {
     window.location.assign(this.unitUrl(d))
   }
 
+  openCode(id) {
+    const d = this.byId?.get(id)
+    if (!d || !this.hasCodeUrlValue || !this.codeUrlValue) return
+    window.location.assign(this.resolveUrl(this.codeUrlValue, d))
+  }
+
+  syncOpenCode(id) {
+    if (!this.hasOpenCodeTarget || !this.hasCodeUrlValue || !this.codeUrlValue) return
+    const d = this.byId?.get(id)
+    if (!d || !d.identifier || !d.type) return
+    this.openCodeTarget.href = this.resolveUrl(this.codeUrlValue, d)
+    this.openCodeTarget.textContent = `Open code: ${d.identifier}`
+  }
+
   // Rails route globbing escapes everything outside RFC 3986's unreserved
   // and sub-delimiter sets, keeping ":", "@" and "/"; this matches it.
   unitUrl(d) {
+    return this.resolveUrl(this.unitUrlValue, d)
+  }
+
+  resolveUrl(template, d) {
     const escape = (value) => Array.from(new TextEncoder().encode(value), (byte) => {
       const ch = String.fromCharCode(byte)
       return byte < 128 && /[A-Za-z0-9\-._~!$&'()*+,;=:@/]/.test(ch) ? ch : `%${byte.toString(16).toUpperCase().padStart(2, "0")}`
     }).join("")
     // In a query string (the full-screen page re-centres) values are components.
-    const query = this.unitUrlValue.indexOf("?")
-    const inQuery = (marker) => query >= 0 && this.unitUrlValue.indexOf(marker) > query
+    const query = template.indexOf("?")
+    const inQuery = (marker) => query >= 0 && template.indexOf(marker) > query
     const encode = (marker, value) => (inQuery(marker) ? encodeURIComponent(value) : escape(value))
-    return this.unitUrlValue.replace("__type__", encode("__type__", d.type)).replace("__identifier__", encode("__identifier__", d.identifier))
+    return template.replace("__type__", encode("__type__", d.type)).replace("__identifier__", encode("__identifier__", d.identifier))
   }
 
   facts() {
@@ -963,7 +1042,7 @@ tintWindow(from, to) {
     const edges = this.payload.elements.edges.length
     const query = this.payload.query || {}
     const facts = [
-      query.summary || `${query.centre}, depth ${query.depth}, ${query.direction}`,
+      query.summary || `${query.centre}, depth ${query.depth}, ${this.constructor.DIRECTION_WORDS[query.direction] || query.direction}`,
       `${nodes} ${nodes === 1 ? "unit" : "units"}`,
       `${edges} ${edges === 1 ? "edge" : "edges"}`
     ]
@@ -1046,10 +1125,13 @@ tintWindow(from, to) {
     return this.ruler.measureText(text).width
   }
 
-  // Each type's tint: the --g its [data-gtype] rule sets in map.css, mixed
-  // into the panel colour as the legend's swatches mix it.
+  // Each type's tint and border: the --g its [data-gtype] rule sets in map.css,
+  // mixed into the panel colour as the legend's swatches mix it.
   palette(nodes) {
-    const panel = this.rgb(getComputedStyle(this.canvasTarget).getPropertyValue("--panel"))
+    const computed = getComputedStyle(this.canvasTarget)
+    const fallbackFill = computed.getPropertyValue("--panel").trim()
+    const fallbackBorder = computed.getPropertyValue("--rule2").trim()
+    const panel = this.rgb(fallbackFill)
     const probe = document.createElement("i")
     probe.hidden = true
     this.canvasTarget.appendChild(probe)
@@ -1057,7 +1139,10 @@ tintWindow(from, to) {
     for (const type of new Set(nodes.map((node) => node.data.type))) {
       probe.dataset.gtype = type || ""
       const hue = this.rgb(getComputedStyle(probe).getPropertyValue("--g"))
-      tints.set(type, hue && panel ? this.mix(hue, panel, this.constructor.TINT) : getComputedStyle(this.canvasTarget).getPropertyValue("--panel").trim())
+      tints.set(type, {
+        fill: hue && panel ? this.mix(hue, panel, this.constructor.TINT) : fallbackFill,
+        border: hue && panel ? this.mix(hue, panel, this.constructor.BORDER_TINT) : fallbackBorder
+      })
     }
     probe.remove()
     return tints

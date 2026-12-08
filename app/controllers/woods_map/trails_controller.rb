@@ -111,10 +111,33 @@ module WoodsMap
                                         page: woods_map.trail_path(@board.to_query))
     end
 
-    # Starting points the chooser offers: jobs, mailer actions and model create events.
+    # Starting points the chooser offers: controller actions, jobs, mailer actions and model create events.
     helper_method def chooser_entries
-      { 'jobs' => chooser_jobs.map { |id| "#{id}#perform" }, 'mailer actions' => chooser_mailer_actions,
+      { 'controller actions' => chooser_controller_actions,
+        'jobs' => chooser_jobs.map { |id| "#{id}#perform" },
+        'mailer actions' => chooser_mailer_actions,
         'model events' => chooser_models.map { |id| "#{id}@create" } }
+    end
+
+    # What each chooser row shows beside its entry (Rule 10: no label repeated on every row):
+    # a controller action's routes as "VERB /path", from the controller's published
+    # metadata.routes, or nil when the action has no route.
+    helper_method def chooser_context(entry)
+      controller, action = entry.split('#', 2)
+      routes = @repository.unit(controller, type: 'controller')&.dig('metadata', 'routes')
+      return nil unless routes.is_a?(Hash) && action
+
+      Array(routes[action]).grep(Hash).map { |route| "#{route['verb']} #{route['path']}".strip }.uniq.first(2)
+                           .join(', ').presence
+    end
+
+    def chooser_controller_actions
+      @repository.units(type: 'controller').flat_map do |entry|
+        next [] if entry['identifier'].to_s.end_with?('ApplicationController')
+
+        actions = Array(@repository.unit(entry['identifier'], type: 'controller')&.dig('metadata', 'actions'))
+        actions.map { |action| "#{entry['identifier']}##{action}" }
+      end.sort.first(CHOOSER_SHOWN)
     end
 
     def chooser_jobs

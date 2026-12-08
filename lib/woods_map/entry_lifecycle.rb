@@ -28,7 +28,8 @@ module WoodsMap
     def initialize(repository, unit, action: nil, hops: TrailBoard::DEFAULT_HOPS)
       @repository = repository
       @unit = unit
-      @actions = unit['type'] == 'job' ? ['perform'] : Array(unit.dig('metadata', 'actions')).map(&:to_s)
+      raw_actions = unit['type'] == 'job' ? ['perform'] : Array(unit.dig('metadata', 'actions')).map(&:to_s)
+      @actions = PrimaryAction.sort(unit, raw_actions)
       @action = @actions.include?(action.to_s) ? action.to_s : @actions.first
       @hops = hops
     end
@@ -142,9 +143,38 @@ module WoodsMap
     end
 
     def message(step)
-      text = step.hop ? "#{step.hop.mechanism} → #{step.title}" : step.title
-      text = "save implies #{step.title}" if step.via == :inferred
+      call = caller_call_for(step)
+      text = if step.hop
+               "#{step.hop.mechanism} → #{step.title}"
+             elsif step.via == :inferred
+               call ? "#{call} (implies #{step.title})" : "save implies #{step.title}"
+             else
+               call || step.title
+             end
       text.tr(';#', ',·')
+    end
+
+    def caller_call_for(step)
+      return nil unless step.title == step.unit
+
+      parent = caller_step(step)
+      return nil unless parent
+
+      op = find_target_call(parent.operations, step.unit)
+      op && "#{op[:target]}.#{op[:method]}"
+    end
+
+    def find_target_call(operations, target_unit)
+      Array(operations).each do |op|
+        next unless op.is_a?(Hash)
+        return op if op[:target].to_s == target_unit && op[:method].present?
+
+        %i[nested then_ops else_ops].each do |key|
+          found = find_target_call(op[key], target_unit)
+          return found if found
+        end
+      end
+      nil
     end
 
     def quoted(text)

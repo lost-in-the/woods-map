@@ -18,8 +18,8 @@ module WoodsMap
     private
 
     def require_guide!
-      unless woods_map_config.token? || loopback_without_token?
-        return render(json: { 'error' => 'forbidden', 'message' => 'The guide needs the token on this host.' },
+      unless authenticated?
+        return render(json: { 'error' => 'forbidden', 'message' => 'The guide needs remote auth on this host.' },
                       status: :forbidden)
       end
       return if WoodsMap::Guide.status(woods_map_config) == :ready

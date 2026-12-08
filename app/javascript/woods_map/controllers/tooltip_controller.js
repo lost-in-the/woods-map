@@ -10,7 +10,7 @@ import { Controller } from "@hotwired/stimulus"
 // with data-tip; data-tip-html carries server-rendered markup with links, and
 // data-tip-delay overrides the hover delay (hover cards open at 100 ms, B-3). An identity cell of a
 // table (td.id) carries the full name, type and mechanism and opens only while its text is cut off.
-const TRIGGERS = "abbr[title], .info[title], .who[title], .mg[title], .bar-fresh .why[title], .tbl td.id[title]"
+const TRIGGERS = "abbr[title], .info[title], .who[title], .bar-fresh .why[title], .tbl td.id[title]"
 
 export default class extends Controller {
   static values = { delay: { type: Number, default: 300 } }

@@ -4,7 +4,7 @@ module WoodsMap
   # Helpers for the unit pages: links to units, the facts tile values, the
   # tab table. Freshness words are in {FreshnessHelper}.
   module UnitsHelper
-    TAB_LABELS = { 'code' => 'Code', 'routes' => 'Routes', 'schema' => 'Schema', 'passage' => 'Passage',
+    TAB_LABELS = { 'code' => 'Code', 'routes' => 'Routes', 'schema' => 'Schema', 'passage' => 'Request flow',
                    'lifecycle' => 'Lifecycle', 'graph' => 'Graph', 'history' => 'History' }.freeze
     # Published callback origin (woods#936) => who wrote it and what the Lifecycle tab did with it.
     CALLBACK_ORIGIN_PHRASES = { 'framework' => %w[framework hidden], 'gem' => %w[gem hidden],
@@ -27,9 +27,10 @@ module WoodsMap
     #   pinned generation holds no such typed unit
     def unit_link(identifier, type = nil, label: nil, since: nil, listed: false)
       type ||= Array(current_repository&.identifier_types(identifier)).first
-      return ERB::Util.html_escape(label || identifier) unless type && (listed || unit_indexed?(identifier, type))
+      label ||= WoodsMap::PlainWords.unit_name(identifier, type)
+      return ERB::Util.html_escape(label) unless type && (listed || unit_indexed?(identifier, type))
 
-      link_to(label || identifier, woods_map.unit_path(type: type, identifier: identifier, **{ since: since }.compact))
+      link_to(label, woods_map.unit_path(type: type, identifier: identifier, **{ since: since }.compact))
     end
 
     # Whether the request's generation holds the typed unit a link would open.
@@ -68,11 +69,19 @@ module WoodsMap
     # @return [ActiveSupport::SafeBuffer, String]
     def code_line_link(file, line, text: nil)
       text ||= [file, line].compact.join(':')
-      owner = current_repository&.file_owner(file)
-      return ERB::Util.html_escape(text) unless owner && owner['type']
+      (href = code_line_href(file, line)) ? link_to(text, href) : ERB::Util.html_escape(text)
+    end
 
-      url = woods_map.unit_path(type: owner['type'], identifier: owner['identifier'])
-      link_to(text, "#{url}#{"#L#{line}" if line}")
+    # The Code view URL of a file line, for a button beside a warning.
+    #
+    # @param file [String, nil] an indexed file path
+    # @param line [Integer, nil] a 1-based line
+    # @return [String, nil] nil when no indexed unit owns the file
+    def code_line_href(file, line)
+      owner = file && current_repository&.file_owner(file)
+      return nil unless owner && owner['type']
+
+      "#{woods_map.unit_path(type: owner['type'], identifier: owner['identifier'])}#{"#L#{line}" if line}"
     end
 
     # Highlight query text while preserving indexed names and paths as text.
@@ -157,7 +166,7 @@ module WoodsMap
     # @param text [#to_s]
     # @return [ActiveSupport::SafeBuffer]
     def breakable(text)
-      safe_join(text.to_s.split(%r{(?<=::|/)}), tag.wbr)
+      safe_join(text.to_s.split(%r{(?<=::|/)|(?=[#.@])}), tag.wbr)
     end
 
     # @param value [Hash] a tile value with :who and :date, or :text and :hot
@@ -169,12 +178,20 @@ module WoodsMap
     end
 
     # @param links [Array<Array(String, String)>] identifier, type pairs
-    # @return [ActiveSupport::SafeBuffer] the first three as links, the rest as a count
+    # @return [ActiveSupport::SafeBuffer] the first three as links, with overflow in an inline disclosure
     def tile_links(links)
       shown = links.first(3).map { |identifier, type| unit_link(identifier, type, label: breakable(identifier)) }
-      rest = links.size - shown.size
-      shown << tag.span("+#{rest} more", class: 'dim') if rest.positive?
-      safe_join(shown, ', ')
+      overflow = links.drop(3)
+      return safe_join(shown, ', ') if overflow.empty?
+
+      more_links = overflow.map { |identifier, type| unit_link(identifier, type, label: breakable(identifier)) }
+      disclosure = tag.details(class: 'tile-more') do
+        safe_join([
+                    tag.summary("+#{overflow.size} more", class: 'tile-more-toggle'),
+                    tag.span(safe_join(more_links, ', '), class: 'tile-more-list')
+                  ])
+      end
+      safe_join([safe_join(shown, ', '), disclosure], ' ')
     end
 
     private
@@ -182,10 +199,12 @@ module WoodsMap
     # Without `origin`: the inferred framework count, and the missing field named.
     def inferred_callback_limits(lifecycle)
       count = lifecycle.framework.size
-      [{ key: '·', text: "#{count} framework #{'callback'.pluralize(count)} hidden",
-         own: layer_chip('not defined here') },
-       { key: '·', text: "no callback origin in this generation: a gem's callback counts as the framework's",
-         own: layer_chip('origin, woods#936') }]
+      hidden = { key: '·', text: "#{count} framework #{'callback'.pluralize(count)} hidden",
+                 own: layer_chip('not defined here') }
+      origin = { key: '·', own: layer_chip('origin'),
+                 text: 'This snapshot has no callback origin. Woods counts a gem callback as a framework callback.' }
+      # A zero count stays quiet (Rule 10): only a real number of hidden callbacks is a limit.
+      [(hidden if count.positive?), origin].compact
     end
   end
 end

@@ -44,14 +44,20 @@ async function runSettingsRegression() {
     const settings = make(storage)
     settings.connect()
     const editor = doc.querySelector('[data-settings-target="editor"]')
-    const code = doc.querySelector('[data-settings-target="code"]')
+    // The Code tab keeps no filled primary without an editor; Definition L… stays docked in the tab row.
+    const definition = doc.querySelector('.ws-dock a.def-link')
     const region = doc.querySelector('.cvwrap')
     const src = doc.querySelector('.cv .src')
-    check(editor.hidden && !code.hidden, 'no editor: Code at L stays the primary action')
+    check(editor.hidden && !!definition && !definition.hidden, 'no editor: no filled primary, Definition L stays docked')
     check(!doc.body.dataset.codeWrap && win.getComputedStyle(src).whiteSpace === 'pre', 'unwrapped by default')
     check(region.scrollWidth > region.clientWidth, 'default: one region scrolls the long line')
 
-    const opener = doc.querySelector('[aria-controls="wm-settings"]')
+    // From 640 up the code header holds Settings. On a phone that header leaves (source first) and the
+    // Details disclosure holds Settings instead, so open Details and use the visible control.
+    const visible = (el) => (el.checkVisibility ? el.checkVisibility() : el.getClientRects().length > 0)
+    const openers = () => [...doc.querySelectorAll('[data-action~="settings#open"]')].filter(visible)
+    if (openers().length === 0) doc.querySelector('.relations-pop').open = true
+    const opener = openers()[0]
     opener.focus(); opener.click()
     const dialog = doc.getElementById('wm-settings')
     check(dialog.open && doc.activeElement?.name === 'lens' && doc.activeElement.checked, 'opens modally with the current lens focused')
@@ -68,12 +74,12 @@ async function runSettingsRegression() {
     check(win.getComputedStyle(doc.querySelector('.cv')).fontSize === '15px', 'large font size')
 
     form.elements.editor.value = 'vscode'; fire(form.elements.editor)
-    check(editor.hidden && !code.hidden, 'a preset without a checkout path makes no link')
+    check(editor.hidden && !definition.hidden, 'a preset without a checkout path makes no link')
     form.elements.root.value = '/home/me/my app/'; fire(form.elements.root)
-    check(!editor.hidden && code.hidden && editor.getAttribute('href') === `vscode://file/home/me/my%20app/${editor.dataset.file}:${editor.dataset.line}`, 'VS Code link from the checkout path')
-    check(editor.textContent === `In editor at L${editor.dataset.line}`, 'editor button names the line')
+    check(!editor.hidden && !definition.hidden && editor.getAttribute('href') === `vscode://file/home/me/my%20app/${editor.dataset.file}:${editor.dataset.line}`, 'VS Code link from the checkout path')
+    check(editor.textContent === `Open in editor at L${editor.dataset.line}`, 'editor button names the line')
     win.location.hash = '#L5'; await wait(30)
-    check(editor.textContent === 'In editor at L5' && editor.getAttribute('href').endsWith(':5'), 'the targeted line follows the hash')
+    check(editor.textContent === 'Open in editor at L5' && editor.getAttribute('href').endsWith(':5'), 'the targeted line follows the hash')
     form.elements.editor.value = 'custom'; fire(form.elements.editor)
     const custom = dialog.querySelector('[data-settings-target="custom"]')
     check(!custom.hidden && editor.hidden, 'custom shows its template field')

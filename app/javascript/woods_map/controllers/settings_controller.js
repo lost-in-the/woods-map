@@ -41,7 +41,7 @@ function editorUrl(settings, file, line) {
 }
 
 export default class extends Controller {
-  static targets = ["dialog", "form", "editor", "code", "custom", "preview"]
+  static targets = ["dialog", "form", "editor", "code", "custom", "preview", "notesToggle"]
 
   connect() {
     this.settings = readSettings(this.storage())
@@ -66,13 +66,26 @@ export default class extends Controller {
     const root = this.element
     if (this.settings.wrap === true) root.dataset.codeWrap = "on"
     else delete root.dataset.codeWrap
+    if (this.settings.notes === false) root.dataset.codeNotes = "off"
+    else delete root.dataset.codeNotes
     if (SIZES.includes(this.settings.size) && this.settings.size !== "medium") root.dataset.codeSize = this.settings.size
     else delete root.dataset.codeSize
+    const notesOn = this.settings.notes !== false
+    for (const btn of root.querySelectorAll('[data-settings-target~="notesToggle"]')) {
+      btn.setAttribute("aria-pressed", String(notesOn))
+      btn.title = notesOn ? "Hide Rails margin notes to widen the code" : "Show Rails margin notes beside the code"
+    }
     this.refreshEditor()
   }
 
-  // The Code tab's primary action becomes "In editor at L…" only when this
-  // browser has an editor; otherwise "Code at L…" stays.
+  toggleNotes() {
+    this.settings = { ...this.settings, notes: this.settings.notes === false }
+    this.save()
+    this.apply()
+  }
+
+  // The Code tab's primary action is "Open in editor at L…" only when this
+  // browser has an editor; otherwise the tab has no filled primary.
   refreshEditor() {
     if (!this.hasEditorTarget) return
     const link = this.editorTarget
@@ -82,7 +95,7 @@ export default class extends Controller {
     link.hidden = !url
     if (url) {
       link.href = url
-      link.textContent = `In editor at L${line}`
+      link.textContent = `Open in editor at L${line}`
     } else {
       link.removeAttribute("href")
     }
@@ -115,6 +128,7 @@ export default class extends Controller {
     const form = this.formTarget
     const s = this.settings
     form.elements.wrap.checked = s.wrap === true
+    if (form.elements.notes) form.elements.notes.checked = s.notes !== false
     for (const radio of form.querySelectorAll("input[name=size]")) radio.checked = radio.value === (SIZES.includes(s.size) ? s.size : "medium")
     form.elements.editor.value = s.editor && (s.editor === "custom" || PRESETS[s.editor]) ? s.editor : "none"
     form.elements.root.value = s.root || ""
@@ -132,6 +146,7 @@ export default class extends Controller {
     }
     this.settings = {
       wrap: form.elements.wrap.checked,
+      notes: form.elements.notes ? form.elements.notes.checked : this.settings.notes !== false,
       size: form.querySelector("input[name=size]:checked")?.value || "medium",
       editor: form.elements.editor.value,
       root: form.elements.root.value.trim(),

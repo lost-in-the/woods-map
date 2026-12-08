@@ -3,7 +3,8 @@
 Scope: FR-5, A-1 to A-6 endpoint slice; relates to #7. Other milestone work remains separate.
 
 `GET /woods/graph/neighbourhood?centre=User&type=model` is mount-relative and
-JSON-only, behind the same host, bearer/cookie and loopback gates as the
+JSON-only, behind the same access gate (`config.authorize`, HTTP Basic,
+bearer/cookie, or loopback/`allowed_cidrs` with a trusted `Host`) as the
 existing graph page. It opens one published generation. Invalid queries
 return 400, a missing typed centre 404, unavailable index 503, host refusal
 403 and missing credentials 401. Successful responses are not cached.

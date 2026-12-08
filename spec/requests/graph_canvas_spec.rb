@@ -26,7 +26,7 @@ RSpec.describe 'Graph tab canvas', type: :request do
     canvas = panel.at_css('[data-graph-target=canvas]')
     expect(panel['hidden']).not_to be_nil
     expect(canvas.to_h).to include('tabindex' => '0', 'role' => 'application', 'aria-describedby' => 'graph-status')
-    expect(canvas['aria-label']).to start_with('Neighbourhood of User at depth 1, both')
+    expect(canvas['aria-label']).to start_with('Connections of User at depth 1, both:')
     expect(panel.at_css('#graph-status[role=status]')).not_to be_nil
   end
 

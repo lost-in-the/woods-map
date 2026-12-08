@@ -1,0 +1,44 @@
+<dialog id="wm-display" class="settings-dialog display-dialog" aria-labelledby="wm-display-title" aria-modal="true" data-display-target="dialog" data-action="close->display#restore click->display#outside">
+  <form method="dialog" data-display-target="form" data-action="change->display#change">
+    <header>
+      <h2 class="t2" id="wm-display-title">Display &amp; accessibility</h2>
+      <button class="tool" type="submit" aria-label="Close display settings">Close</button>
+    </header>
+    <p>Kept in this browser only. Shortcuts: <kbd class="kbd">,</kbd> opens, <kbd class="kbd">Shift+,</kbd> resets.</p>
+    <fieldset>
+      <legend>Theme</legend>
+      <div class="opts theme-opts" role="radiogroup" aria-label="Theme">
+        <label><input type="radio" name="theme" value="dark" checked> Coop at Night</label>
+        <label><input type="radio" name="theme" value="violet"> Night Violet</label>
+        <label><input type="radio" name="theme" value="hc"> High contrast (AAA)</label>
+        <label><input type="radio" name="theme" value="light"> Daylight</label>
+        <label><input type="radio" name="theme" value="system"> Match system</label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Colour &amp; links</legend>
+      <label><input type="checkbox" name="cvd"> Colour-vision safe colours</label>
+      <label><input type="checkbox" name="underline"> Always underline links</label>
+    </fieldset>
+    <fieldset>
+      <legend>Text &amp; reading</legend>
+      <div class="opts" role="radiogroup" aria-label="Text size">
+        <label><input type="radio" name="text" value="md" checked> 100%</label>
+        <label><input type="radio" name="text" value="lg"> 112%</label>
+        <label><input type="radio" name="text" value="xl"> 125%</label>
+      </div>
+      <label><input type="checkbox" name="reading"> Reading comfort spacing</label>
+    </fieldset>
+    <fieldset>
+      <legend>Motion</legend>
+      <div class="opts" role="radiogroup" aria-label="Motion">
+        <label><input type="radio" name="motion" value="system" checked> Match system</label>
+        <label><input type="radio" name="motion" value="reduce"> Reduce</label>
+        <label><input type="radio" name="motion" value="full"> Full</label>
+      </div>
+    </fieldset>
+    <footer class="display-foot">
+      <button class="btn" type="button" aria-keyshortcuts="Shift+," data-action="display#reset">Reset to defaults</button>
+    </footer>
+  </form>
+</dialog>

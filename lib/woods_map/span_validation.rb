@@ -7,8 +7,27 @@ module WoodsMap
   module SpanValidation
     KINDS = %w[constant association callback_method scope].freeze
     CONFIDENCES = %w[verified static ambiguous].freeze
+    CONFIDENCE_RANK = { 'verified' => 0, 'static' => 1, 'ambiguous' => 2 }.freeze
 
     private
+
+    def collapse_same_target(spans)
+      spans.group_by { |entry| [entry.first, entry.last, span_identity_key(entry.record)] }
+           .values
+           .map { |group| group.min_by { |entry| span_preference(entry.record) } }
+    end
+
+    def span_identity_key(record)
+      if record['confidence'] == 'ambiguous'
+        [:ambiguous, Array(record['candidates']).map { |c| c.values_at('target', 'target_type') }.sort]
+      else
+        [:target, record['target'], record['target_type']]
+      end
+    end
+
+    def span_preference(record)
+      [CONFIDENCE_RANK.fetch(record['confidence'], 3), record['method'].nil? ? 1 : 0, record['kind'].to_s]
+    end
 
     def valid_record?(record)
       return false unless record.is_a?(Hash) && KINDS.include?(record['kind']) &&

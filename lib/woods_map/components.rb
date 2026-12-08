@@ -14,8 +14,8 @@ module WoodsMap
 
     # Units that are not application code, or are bookkeeping about it.
     EXCLUDED = %w[route route_file migration config_file configuration doc i18n test_mapping database_table
-                  database_view js_module package engine middleware rails_source rake_task factory test_support
-                  scheduled_job].freeze
+                  database_view js_module package engine middleware rails_source gem_source rake_task factory
+                  test_support scheduled_job caching].freeze
 
     # Edges that are tests, documentation or schema bookkeeping, not coupling.
     NOT_COUPLING = Hotspots::NOT_COUPLING + %w[package_dependency]
@@ -24,10 +24,11 @@ module WoodsMap
     BUDGET = 40
 
     # Name of the group of units no package, namespace or cluster claims.
-    UNGROUPED = { 'package' => '(no package)', 'namespace' => '(top level)', 'cluster' => '(no cluster)' }.freeze
+    UNGROUPED = { 'package' => '(no package)', 'namespace' => 'Ungrouped', 'cluster' => '(no cluster)' }.freeze
 
-    # One component: its name, members as [identifier, type], and the hub.
-    Component = Struct.new(:name, :members, :types, :hub, :declared, keyword_init: true) do
+    # One component: its name, members as [identifier, type], hub, and optional
+    # root namespace unit/file when grouped by namespace.
+    Component = Struct.new(:name, :members, :types, :hub, :declared, :root_unit, :root_file, keyword_init: true) do
       # @return [String] a Mermaid-safe node id
       def id
         "c_#{Digest::SHA256.hexdigest(name)[0, 10]}"
@@ -50,14 +51,10 @@ module WoodsMap
     attr_reader :group
 
     # @return [Boolean] whether any application unit belongs to a Packwerk package
-    def packages?
-      members.any? { |identifier, _| package_of(identifier) }
-    end
+    def packages? = members.any? { |identifier, _| package_of(identifier) }
 
     # @return [Boolean] whether the generation publishes domain clusters at all
-    def clusters?
-      @analysis.key?('domain_clusters')
-    end
+    def clusters? = @analysis.key?('domain_clusters')
 
     # @return [Symbol, nil] why the selected grouping has nothing to show:
     #   :no_packages, :no_clusters, or nil
@@ -69,19 +66,16 @@ module WoodsMap
     end
 
     # @return [Array<Component>] largest first, the ungrouped last
-    def components
-      @components ||= limit ? [] : build_components
-    end
+    def components = @components ||= limit ? [] : build_components
 
     # @return [Array<Relationship>] most edges first
-    def relationships
-      @relationships ||= limit ? [] : build_relationships
-    end
+    def relationships = @relationships ||= limit ? [] : build_relationships
+
+    # @return [Array<BaseClasses::Entry>] application-owned inheritance base classes
+    def base_classes = @base_classes ||= BaseClasses.new(@graph).all
 
     # @return [Integer] application units considered
-    def unit_count
-      members.size
-    end
+    def unit_count = members.size
 
     # @return [String, nil] why the flowchart is not drawn, nil within the budget
     def refusal
@@ -110,9 +104,7 @@ module WoodsMap
       "#{edges} #{'edge'.pluralize(edges)}#{', undeclared' if relationship.undeclared}"
     end
 
-    def default_group
-      members.any? { |identifier, _| package_of(identifier) } ? 'package' : 'namespace'
-    end
+    def default_group = packages? ? 'package' : 'namespace'
 
     # Application units as [identifier, type]: a relative source file and a
     # type that is code rather than bookkeeping.
@@ -125,17 +117,30 @@ module WoodsMap
       end
     end
 
-    def package_of(identifier)
-      @graph.dig('nodes', identifier, 'package')
-    end
+    def package_of(identifier) = @graph.dig('nodes', identifier, 'package')
 
-    def group_of(identifier)
+    def group_of(identifier, type = nil)
       case @group
       when 'package' then package_of(identifier)
       when 'cluster' then cluster_index[identifier]
-      else @graph.dig('nodes', identifier, 'namespace').to_s.split('::').first.presence
+      else
+        return 'Views' if type == 'view_template'
+
+        ns = @graph.dig('nodes', identifier, 'namespace').to_s.split('::').first.presence
+        ns || (active_namespaces.include?(identifier) ? identifier : nil)
       end
     end
+
+    def active_namespaces
+      @active_namespaces ||= members.each_with_object(Set.new) do |(identifier, type), set|
+        next if type == 'view_template'
+
+        ns = @graph.dig('nodes', identifier, 'namespace').to_s.split('::').first.presence
+        set << ns if ns
+      end
+    end
+
+    def namespace_files = @namespace_files ||= Hash(@graph['namespace_files'])
 
     def cluster_index
       @cluster_index ||= Array(@analysis['domain_clusters']).each_with_object({}) do |cluster, index|
@@ -145,7 +150,7 @@ module WoodsMap
 
     def assignment
       @assignment ||= members.to_h do |identifier, type|
-        [[identifier, type], group_of(identifier) || UNGROUPED[@group]]
+        [[identifier, type], group_of(identifier, type) || UNGROUPED[@group]]
       end
     end
 
@@ -157,9 +162,19 @@ module WoodsMap
 
     def component_for(name, units)
       ranks = Hash(@graph['pagerank'])
-      hub = units.max_by { |identifier, _| [ranks[identifier].to_f, identifier] }
+      ranked = units.sort_by { |identifier, _| [-ranks[identifier].to_f, identifier] }
       types = units.map(&:last).tally.sort_by { |type, n| [-n, type] }.to_h
-      Component.new(name: name, members: units.sort, types: types, hub: hub, declared: declared_dependencies(name))
+      root_unit, root_file = namespace_root(name, ranked)
+      Component.new(name: name, members: ranked, types: types, hub: ranked.first,
+                    declared: declared_dependencies(name), root_unit: root_unit, root_file: root_file)
+    end
+
+    def namespace_root(name, ranked)
+      return [nil, nil] unless @group == 'namespace' && name != UNGROUPED['namespace'] && name != 'Views'
+
+      unit = ranked.find { |identifier, _| identifier == name }
+      file = unit ? nil : namespace_files[name].presence
+      [unit, file]
     end
 
     # Packages a package declares in its package.yml, as package_dependency edges.
@@ -204,12 +219,8 @@ module WoodsMap
       Array(@analysis['undeclared_package_edges']).any? { |e| e['from_package'] == from && e['to_package'] == to }
     end
 
-    def component(name)
-      components.find { |c| c.name == name }
-    end
+    def component(name) = components.find { |c| c.name == name }
 
-    def text(value)
-      value.to_s.gsub('"', '#quot;').gsub('<', '#lt;').gsub('>', '#gt;')
-    end
+    def text(value) = value.to_s.gsub('"', '#quot;').gsub('<', '#lt;').gsub('>', '#gt;')
   end
 end

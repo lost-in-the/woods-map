@@ -121,8 +121,17 @@ module WoodsMap
     # @return [Hash, nil]
     def unit(identifier, type: nil)
       @units.fetch([identifier, type]) do
-        @units[[identifier, type]] = typed_read { @index.unit(identifier, type: type) }
+        @units[[identifier, type]] = read_unit_uncached(identifier, type: type)
       end
+    end
+
+    # Read a unit without retaining it in the per-request cache.
+    #
+    # @param identifier [String]
+    # @param type [String, nil]
+    # @return [Hash, nil]
+    def read_unit_uncached(identifier, type: nil)
+      typed_read { @index.unit(identifier, type: type) }
     end
 
     # Resolve a constant or identifier to the unit types that own it, from
@@ -218,11 +227,8 @@ module WoodsMap
     #
     # @return [Hash] with 'state' (current, drifted, unknown, unavailable)
     def freshness
-      key = [@index.index_dir.to_s, @index.payload_dir.to_s, generation_number]
-      @freshness ||= FreshnessCache.fetch(key) do
-        Woods::SourceInputs::Status.new(output_dir: @index.index_dir, payload_dir: @index.payload_dir,
-                                        generation: generation_number, mode: 'quick').call
-      end
+      @freshness ||= FreshnessCache.check(index_dir: @index.index_dir, payload_dir: @index.payload_dir,
+                                          generation: generation_number)
     rescue StandardError => e
       @freshness = { 'state' => 'unknown', 'reasons' => [e.class.name] }
     end

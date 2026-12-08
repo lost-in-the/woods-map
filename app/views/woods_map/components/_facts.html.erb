@@ -1,6 +1,6 @@
 <%# Facts tiles (C5-Chrome): an eyebrow with a rule, then label / value rows.
     Locals: tiles (Array of Hash with :eyebrow and :rows, each row [label, value]). %>
-<div class="facts">
+<div class="<%= ['facts', local_assigns[:css]].compact.join(' ') %>">
   <% tiles.each do |tile| %>
     <div><span class="eyebrow"><%= tile[:eyebrow] %></span><dl><% tile[:rows].each do |label, value| %><dt><%= label %></dt><dd><div class="fact-value" role="region" aria-label="<%= tile[:eyebrow] %>: <%= label %>" tabindex="0" data-controller="cliff"><%= value %></div></dd><% end %></dl></div>
   <% end %>

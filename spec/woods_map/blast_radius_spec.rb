@@ -38,7 +38,7 @@ RSpec.describe WoodsMap::BlastRadius do
 
   it 'annotates hubs and cycles, weighs by PageRank and draws the paths' do
     r = radius(focus: 'User', depth: 1)
-    expect(r.notes('User')).to eq(['hub, 19 dependents by identifier', 'in a cycle'])
+    expect(r.notes('User')).to eq(['key unit, 19 dependents by identifier', 'in a cycle'])
     expect(r.weight('User')).to be > r.weight('CreateUsers')
     expect(r.dependent_count('User')).to eq(6)
     expect(r.mermaid).to start_with('flowchart LR').and include('User -- belongs_to --> Micropost', 'class User focus')
@@ -54,5 +54,21 @@ RSpec.describe WoodsMap::BlastRadius do
               ] } }
     repository = instance_double(WoodsMap::Repository, graph: graph, graph_analysis: {})
     expect(described_class.new(repository, focus: 'Widget').dependent_count('Widget')).to eq(3)
+  end
+
+  it 'keeps direct + transitive aligned with counted when documentation sits 2+ hops out' do
+    graph = {
+      'nodes' => { 'Widget' => { 'type' => 'model' }, 'WidgetsController' => { 'type' => 'controller' },
+                   'docs/widgets.md' => { 'type' => 'doc' } },
+      'reverse_via' => {
+        'Widget' => [{ 'source' => 'WidgetsController', 'source_type' => 'controller', 'via' => 'code_reference' }],
+        'WidgetsController' => [{ 'source' => 'docs/widgets.md', 'source_type' => 'doc', 'via' => 'doc_reference' }]
+      }
+    }
+    repo = instance_double(WoodsMap::Repository, graph: graph, graph_analysis: {})
+    default_radius = described_class.new(repo, focus: 'Widget', depth: 2)
+    with_docs = described_class.new(repo, focus: 'Widget', depth: 2, filters: { show: 'with_docs' })
+
+    expect([default_radius.transitive, with_docs.transitive.map(&:identifier)]).to eq([[], ['docs/widgets.md']])
   end
 end

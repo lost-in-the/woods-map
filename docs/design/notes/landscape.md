@@ -6,8 +6,11 @@ for Containers, Components and the group control, [B6-Overview](../boards/B6-Ove
 for Hotspots. B8-Landscape draws Context only as the first rung of the ladder; the
 Context tab and the Domains tab have no board of their own, so this note covers them.
 
-`/woods/landscape(/context|containers|components|hotspots|domains)` reads one pinned
-generation; without a tab it opens Containers, as on the board.
+`/woods/landscape(/components|hotspots|domains|containers|context|status)` reads
+one pinned generation; without a tab it opens **Components** (with a quick
+unit-type browse bar for models, controllers, services, jobs, mailers, concerns,
+and views) so developers land directly on codebase structure, with **Containers**
+and **Context** as secondary runtime/boundary tabs separated by a divider.
 `Landscape` joins the primary bar, between Units and Graph.
 
 ## Context (C4 level 1)
@@ -16,12 +19,15 @@ The board's ladder names L1 as "people, 1 system, external systems". The tab dra
 exactly that, in the Containers tab's three columns:
 
 - **People** come only from the host's `config.landscape_actors` (`name`, `description`,
-  `uses`). The index does not know who uses the system. With none declared, the column
-  says how to declare them.
-- **The software system** is one box: the host's `config.system_name`, Rails from the
-  BehavioralProfile unit, the number of application units, and a link to Containers.
-- **External systems** are the ones Containers already draws: mail delivery and object
-  storage from the BehavioralProfile unit, and each declared `external_consumer` unit.
+  `uses`). The index does not know who uses the system. When none are declared,
+  Context and Containers collapse into a balanced two-column grid (`no-people`)
+  with a compact configuration note underneath.
+- **The software system** is one box: the host's `config.system_name` (linking to
+  Components), Rails from the BehavioralProfile unit, clickable links to Units,
+  Containers, and top unit types, and clickable links to each external system.
+- **External systems** are the ones Containers already draws: mail delivery (linking
+  to mailers), object storage (linking to attachment search), declared
+  `external_consumer` units, and external services (listing clickable calling units).
 
 Each person is linked to the system with their `uses` text, and the system to mail
 delivery and object storage. A declared consumer is linked to the system as *reads

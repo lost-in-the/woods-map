@@ -1,0 +1,4 @@
+<%# StatusChip: names a state with its inline SVG shape, word, and soft fill.
+    Locals: kind (Symbol: :fresh, :stopped, :failed, :warn, :working, :idle, :unknown),
+            label (String). %>
+<span class="status-chip is-<%= kind %>"><%= woods_map_status_icon(kind) %><span><%= label %></span></span>

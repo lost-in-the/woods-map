@@ -63,4 +63,18 @@ RSpec.describe WoodsMap::NeighbourhoodResponse do
     expect(json['elements']['edges'].size).to eq(299)
     expect(json['truncation']).to include('total_nodes' => 1201, 'omitted_nodes' => 901, 'omitted_edges' => 901)
   end
+
+  it 'prioritizes runtime code over doc and migration bookkeeping when truncating to node_limit' do
+    graph['nodes']['Focus'] = { 'type' => 'model' }
+    graph['nodes']['DocsA'] = { 'type' => 'doc' }
+    graph['nodes']['MigA'] = { 'type' => 'migration' }
+    graph['nodes']['RealController'] = { 'type' => 'controller' }
+    graph['edges']['Focus'] = [
+      { 'target' => 'DocsA', 'type' => 'doc', 'via' => 'documents' },
+      { 'target' => 'MigA', 'type' => 'migration', 'via' => 'migrates' },
+      { 'target' => 'RealController', 'type' => 'controller', 'via' => 'code_reference' }
+    ]
+    json = response(node_limit: 2)
+    expect(json['elements']['nodes'].pluck('data').pluck('identifier')).to eq(%w[Focus RealController])
+  end
 end

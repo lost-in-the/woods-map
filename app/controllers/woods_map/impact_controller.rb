@@ -10,6 +10,7 @@ module WoodsMap
   class ImpactController < ApplicationController
     woods_map_rate_limit :impact
     LENSES = %w[changed risks flows tests graph unknown].freeze
+    HUBS_SHOWN = 16
 
     def show
       with_repository do |repository|
@@ -45,6 +46,14 @@ module WoodsMap
       @files_sheet = true
       @nav = primary_nav(:impact)
       @lens = LENSES.include?(params[:lens]) ? params[:lens] : 'changed'
+    end
+
+    helper_method def hubs
+      Array(@repository.graph_analysis['hubs']).first(HUBS_SHOWN).filter_map do |hub|
+        identifier = hub['identifier']
+        type = @repository.graph_node(identifier)&.dig('type')
+        type && { identifier: identifier, type: type, dependents: hub['dependent_count'] }
+      end
     end
 
     # The Graph tab in pre-change mode: the first focus unit's neighbourhood,
@@ -120,7 +129,8 @@ module WoodsMap
       @lens = WoodsMap::RangeReport::LENSES.include?(params[:lens]) ? params[:lens] : 'overview'
       if @report&.state == :available
         @range_report = WoodsMap::RangeReport.new(@report.data, repository: repository,
-                                                                focus: params[:focus].to_s.split(','))
+                                                                focus: params[:focus].to_s.split(','),
+                                                                focus_type: params[:focus_type])
         centre = @range_report.graph_centre if @lens == 'graph'
         @graph = graph_for(repository, centre) if centre
         @flows = WoodsMap::ImpactFlows.for_report(repository, @range_report) if @lens == 'flows'

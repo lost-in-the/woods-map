@@ -4,9 +4,9 @@ source 'https://rubygems.org'
 
 gemspec
 
-# Woods 2.2 is unreleased while M0 lands. Prefer a sibling checkout (the
-# woods-testbed layout), otherwise follow the Woods main branch.
-sibling = File.expand_path('../woods', __dir__)
+# Prefer an explicit WOODS_PATH or sibling checkout (the woods-testbed layout),
+# otherwise follow the Woods main branch.
+sibling = ENV.fetch('WOODS_PATH', '').then { |path| path.empty? ? File.expand_path('../woods', __dir__) : path }
 if File.directory?(sibling)
   gem 'woods', path: sibling
 else

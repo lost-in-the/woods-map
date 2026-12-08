@@ -42,52 +42,32 @@ module WoodsMap
     attr_reader :unit
 
     # @return [String]
-    def identifier
-      @unit['identifier'].to_s
-    end
+    def identifier = @unit['identifier'].to_s
 
     # @return [String] the singular unit type
-    def type
-      @unit['type'].to_s
-    end
+    def type = @unit['type'].to_s
 
     # @return [String] what the unit is, for the subtitle: "model, table posts"
     def subtitle
       label = TYPE_LABELS.fetch(type) { type.tr('_', ' ') }
-      detail = case type
-               when 'model' then @metadata['table_name'] && "table #{@metadata['table_name']}"
-               when 'controller' then "#{Array(@metadata['actions']).size} actions"
-               when 'view_template' then [@metadata['template_engine'],
-                                          (@metadata['is_partial'] ? 'partial' : nil)].compact.join(', ')
-               when 'job' then @metadata['queue'] && "queue #{@metadata['queue']}"
-               when 'database_table' then "#{@metadata['column_count']} columns"
-               end
-      [label, detail].compact.join(', ')
+      [label, subtitle_detail].compact.join(', ')
     end
 
     # @return [String, nil] the unit's file, relative to the application root
-    def path
-      @unit['file_path']
-    end
+    def path = @unit['file_path']
 
     # @return [Array<Array(String, String)>] breadcrumb labels and types
-    def crumbs
-      [['units', nil], [type.pluralize.tr('_', ' '), type], [identifier, :current]]
-    end
+    def crumbs = [['units', nil], [type.pluralize.tr('_', ' '), type], [identifier, :current]]
 
     # @return [Array<String>] the tab keys this type shows
-    def tabs
-      TABS.fetch(type, DEFAULT_TABS)
-    end
+    def tabs = TABS.fetch(type, DEFAULT_TABS)
 
     # Woods' lines of code: lines that are neither blank nor a comment, as
     # its extractors count them (`metadata.loc`). The code view's header
     # names the file's full line count beside it.
     #
     # @return [Integer, nil]
-    def loc
-      @metadata['loc']
-    end
+    def loc = @metadata['loc']
 
     # The count each tab shows (C5: one count per tab).
     #
@@ -96,19 +76,25 @@ module WoodsMap
     def tab_count(tab)
       case tab
       when 'code' then loc && "#{loc} loc"
-      when 'schema' then @metadata['column_count']
+      when 'schema' then column_count
       when 'passage' then Array(@metadata['actions']).size.nonzero?
       when 'routes' then routes_count
       when 'lifecycle' then lifecycle_count
-      when 'graph' then dependencies.size + dependents.size
+      when 'graph' then graph_count
       when 'history' then @metadata.dig('git', 'commit_count')
       end
     end
 
-    # @return [Array<Hash>] typed forward edges
-    def dependencies
-      Array(@unit['dependencies'])
+    # The Graph tab's count: distinct units that use this one plus distinct units it uses, the
+    # same two numbers the facts line shows ("used by 9 · depends on 7" is 16), never raw edges.
+    #
+    # @return [Integer, nil]
+    def graph_count
+      (dependents.pluck('source').uniq.size + dependencies.pluck('target').uniq.size).nonzero?
     end
+
+    # @return [Array<Hash>] typed forward edges
+    def dependencies = Array(@unit['dependencies'])
 
     # @return [Array<Hash>] reverse edges with their mechanism, from the graph
     def dependents
@@ -116,11 +102,51 @@ module WoodsMap
         Array(@unit['dependents']).map { |d| { 'source' => d['identifier'], 'source_type' => d['type'], 'via' => nil } }
     end
 
-    # @return [Array<Hash>] the facts tiles (eyebrow, rows)
-    def tiles
-      edges = EdgeTiles.new(dependents: dependents, dependencies: dependencies)
-      [UnitFacts.new(@unit).tile || table_tile, edges.used_by, edges.depends_on, history_tile].compact
+    # @return [Array<Array(String, String)>] distinct direct subclasses [identifier, type] via inheritance
+    def subclasses
+      @subclasses ||= dependents
+                      .select { |d| d['via'].to_s == 'inheritance' }
+                      .map { |d| [d['source'], d['source_type'].to_s] }
+                      .uniq
+                      .sort_by(&:first)
     end
+
+    # @return [Boolean] whether this model is an abstract ActiveRecord base class
+    def abstract_model? = type == 'model' && @metadata['abstract_class'] == true
+
+    # The facts line under the title: what the unit is, its table or other
+    # detail, its edges and its history, each with where it links. It takes
+    # the subtitle's place; the facts tiles move into the #relations
+    # disclosure, off the path to the code.
+    #
+    # @return [Array<Hash>] items with :text and :target (a tab key, :relations or nil)
+    def facts_line
+      used = dependents.pluck('source').uniq.size
+      uses = dependencies.pluck('target').uniq.size
+      [{ text: TYPE_LABELS.fetch(type) { type.tr('_', ' ') } },
+       subtitle_detail && { text: subtitle_detail.delete_prefix('table '), target: fact_tab('schema') },
+       { text: "used by #{used} · depends on #{uses}", target: fact_tab('graph') },
+       history_fact && { text: history_fact, target: fact_tab('history') }].compact
+    end
+
+    # The unit's own structural metadata tile (Template, Table, Job, Mailer,
+    # Concern, Serializer), excluding relationship and history tiles that have
+    # their own dedicated tabs.
+    #
+    # @return [Hash, nil]
+    def fact_tile = UnitFacts.new(@unit).tile || table_tile
+
+    # @return [Array<Hash>] Used by / Depends on tiles rendered below the Code view
+    def edge_tiles
+      EdgeTiles.new(dependents: dependents, dependencies: dependencies, owner_type: type)
+               .then { |e| [e.used_by, e.depends_on].compact }
+    end
+
+    # @return [Array<Hash>] structural metadata plus Used by / Depends on
+    def code_tiles = [fact_tile, *edge_tiles].compact
+
+    # @return [Array<Hash>] the facts tiles (eyebrow, rows)
+    def tiles = code_tiles + [history_tile].compact
 
     # @return [Hash, nil] the database table unit behind a model
     def table
@@ -132,8 +158,14 @@ module WoodsMap
 
     private
 
-    def routes_count
-      RoutesView.count_for(@repository, @unit).nonzero?
+    def routes_count = RoutesView.count_for(@repository, @unit).nonzero?
+
+    def fact_tab(tab) = tabs.include?(tab) ? tab : nil
+
+    def history_fact
+      git = @metadata['git'].to_h
+      commits = git['commit_count']
+      [commits && "#{commits} #{'commit'.pluralize(commits)}", git['change_frequency']].compact.join(' · ').presence
     end
 
     def lifecycle_count
@@ -148,16 +180,48 @@ module WoodsMap
 
       indexes = Array(table&.dig('metadata', 'indexes')).size
       fks = Array(table&.dig('metadata', 'foreign_keys'))
+      cols = [column_count, "#{indexes} #{'index'.pluralize(indexes)}"].compact.join(', ')
       { eyebrow: 'Table', rows: [
         ['name', { link: ["table:#{@metadata['table_name']}", 'database_table', @metadata['table_name']] }],
-        ['columns', "#{@metadata['column_count']}, #{indexes} #{'index'.pluralize(indexes)}"],
+        ['columns', cols],
         ['FK', fks.any? ? fks.map { |fk| "#{fk['column']} → #{fk['to_table']}" }.join(', ') : 'none'],
         ['source', { layer: 'model metadata' }]
       ] }
     end
 
-    def history_tile
-      HistoryTile.new(@repository, @unit).tile
+    def subtitle_detail
+      case type
+      when 'model' then model_subtitle
+      when 'controller' then controller_subtitle
+      when 'view_template'
+        [@metadata['template_engine'], (@metadata['is_partial'] ? 'partial' : nil)].compact.join(', ')
+      when 'job' then @metadata['queue'] && "queue #{@metadata['queue']}"
+      when 'database_table' then column_count && "#{column_count} #{'column'.pluralize(column_count)}"
+      end
     end
+
+    def model_subtitle
+      return @metadata['table_name'] && "table #{@metadata['table_name']}" unless abstract_model?
+
+      subclasses.any? ? "abstract base class · #{pluralize_subclasses}" : 'abstract base class'
+    end
+
+    def controller_subtitle
+      actions = Array(@metadata['actions']).size
+      actions.zero? && subclasses.any? ? "base controller · #{pluralize_subclasses}" : "#{actions} actions"
+    end
+
+    def pluralize_subclasses = "#{subclasses.size} #{'subclass'.pluralize(subclasses.size)}"
+
+    def column_count
+      sources = [@metadata, table&.dig('metadata')].compact
+      sources.filter_map do |meta|
+        meta['column_count'] || array_count(meta['columns']) || array_count(meta['column_names'])
+      end.first
+    end
+
+    def array_count(value) = (value.size.nonzero? if value.is_a?(Array))
+
+    def history_tile = HistoryTile.new(@repository, @unit).tile
   end
 end

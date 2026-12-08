@@ -86,10 +86,14 @@ RSpec.describe WoodsMap do
     expect(drawing).to include('lit' => ['e_0'], 'listMoved' => true)
   end
 
-  it 'centres this unit alone in its band, dependents left and dependencies right, and names the hidden units (D-30)' do
+  it 'places this unit mid-canvas alone in its band, dependents left, dependencies right, names the hidden (D-30)' do
     expect(drawing['butterfly']).to eq('centred' => true, 'alone' => true, 'dependentsLeft' => true,
                                        'dependenciesRight' => true)
     expect(drawing['facts']).to include('300 units', '1000 edges', '40 more units and 100 edges hidden')
+  end
+
+  it 'opens a neighbourhood wider than the canvas with one whole side in view, never cropped on both (D-30)' do
+    expect(drawing['crop']).to eq('oneSide' => true, 'focusMiddle' => true, 'readable' => true, 'hugeCentred' => true)
   end
 
   describe 'the readable zoom (D-30)' do

@@ -29,11 +29,11 @@ RSpec.describe 'Reading settings', type: :request do
     expect(form.at_css('[data-settings-target="custom"]')['hidden']).not_to be_nil
   end
 
-  it 'keeps Code at L as the primary action and renders the editor button hidden until a scheme is set' do
-    code = doc.at_css('.ident [data-settings-target="code"]')
+  it 'docks Definition L1 on the Code tab and keeps Open in editor hidden until a scheme is set' do
+    expect(doc.css('.ident a.btn.primary:not([hidden])')).to be_empty
+    expect(doc.at_css('.ws-dock a.def-link').text).to eq('Definition L1')
     editor = doc.at_css('.ident [data-settings-target="editor"]')
-    expect(code.text).to eq('Code at L1')
-    expect(editor.text).to eq('In editor at L1')
+    expect(editor.text).to eq('Open in editor')
     expect([editor['hidden'], editor['href'], editor['data-file'], editor['data-line']])
       .to eq(['hidden', nil, 'app/models/user.rb', '1'])
   end
@@ -41,6 +41,6 @@ RSpec.describe 'Reading settings', type: :request do
   it 'leaves the other tabs without an editor slot' do
     get '/woods/units/model/User/schema'
     expect(doc.at_css('[data-settings-target="editor"], #wm-settings')).to be_nil
-    expect(doc.at_css('.ident a.btn.primary').text).to eq('Code at L1')
+    expect(doc.at_css('.ident a.btn:not(.primary)').text).to eq('Code at L1')
   end
 end

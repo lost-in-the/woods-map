@@ -37,8 +37,8 @@ HTML. The text is byte for byte what the panel draws, plus a final newline.
 | 422 | the diagram is over its R-4 budget | the reason ("41 tables is over the ER budget of 40") and the page that lists everything; never a truncated diagram |
 | 400 | `/woods/impact.mmd` without a focus | how to name one |
 | 404 | an unknown unit or chunk, a tab the type does not have, an impact range (Woods' report is the range export, D-1) | what is missing |
-| 401 | a token is configured and neither the `Authorization: Bearer` header nor the session cookie is present | `WWW-Authenticate: Bearer`. A `?token=` is never exchanged on these routes, so no token ends up in a URL that gets shared |
-| 403 | the host's `authorize` hook or the token gate refuses | one line, with no index facts |
+| 401 | credentials are configured (`token` or `basic_auth`) and valid credentials (`Authorization: Bearer`, session cookie, or `Authorization: Basic`) are missing | `WWW-Authenticate: Bearer` (or `Basic` when `basic_auth` is configured without `token`). A `?token=` is never exchanged on these routes, so no token ends up in a URL that gets shared |
+| 403 | the host's `authorize` hook or the access gate refuses (no remote auth configured, untrusted `Host`, or foreign origin) | one line, with no index facts |
 | 503 | no published index | one line |
 
 ## Limits

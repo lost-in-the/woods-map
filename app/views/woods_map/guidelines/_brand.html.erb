@@ -1,0 +1,57 @@
+<%# Living Brand Guide cover: Coop at Night identity, live theme switcher,
+    five core principles, content voice, and tonal surface elevation ladder. %>
+<section class="sec" id="brand" aria-labelledby="brand-heading">
+  <div class="guide-cover">
+    <div class="guide-cover-top">
+      <div class="guide-cover-brand">
+        <%= woods_map_pigeon_mark %>
+        <span>Woods Map · Living Brand Guide · Coop at Night</span>
+      </div>
+      <h2 class="t1" id="brand-heading">Calm until something needs you.</h2>
+      <p class="guide-cover-lead">Woods Map adapts the CodePigeon <em>Coop at Night</em> language for codebase intelligence. Night violet-greys and a wing-silver accent stay quiet while you read; pigeon status colours appear only when a risk, drift or blocking finding earns attention. Every component below renders live from the engine's own partials and stylesheet.</p>
+    </div>
+    <div class="guide-switcher" role="group" aria-label="Live theme preview">
+      <span class="eyebrow">Try live</span>
+      <button class="btn" type="button" data-display-theme-btn="dark" data-action="display#pickTheme" aria-pressed="true" data-needs-js>Coop at Night</button>
+      <button class="btn" type="button" data-display-theme-btn="violet" data-action="display#pickTheme" aria-pressed="false" data-needs-js>Night Violet</button>
+      <button class="btn" type="button" data-display-theme-btn="hc" data-action="display#pickTheme" aria-pressed="false" data-needs-js>High contrast (AAA)</button>
+      <button class="btn" type="button" data-display-theme-btn="light" data-action="display#pickTheme" aria-pressed="false" data-needs-js>Daylight</button>
+      <button class="btn" type="button" data-display-cvd-btn="on" data-action="display#toggleCvd" aria-pressed="false" data-needs-js>Colour-vision safe</button>
+      <button class="tool gap-left" type="button" data-action="display#open" data-needs-js>All display &amp; accessibility settings (Aa)</button>
+    </div>
+  </div>
+
+  <h3 class="t3 h-first" id="brand-principles">Principles</h3>
+  <div class="principle-grid">
+    <article class="principle-card">
+      <h4>1. Quiet by default</h4>
+      <p>Most of a screen is muted ink on dark violet-grey surfaces. Spend bright ink on the one thing to read, and status colour only on findings that matter.</p>
+    </article>
+    <article class="principle-card">
+      <h4>2. Controls look like controls</h4>
+      <p>Buttons carry a crisp 3:1+ edge or fill; text boxes sit sunk into <code>--field</code>; links carry a permanent underline that thickens on hover. Inline submit buttons attach flush to their input.</p>
+    </article>
+    <article class="principle-card">
+      <h4>3. Never colour alone</h4>
+      <p>Every state pairs an inline 16px geometric SVG shape, a fixed word, and a high-contrast colour tested for greyscale lightness and colour-vision separation.</p>
+    </article>
+    <article class="principle-card">
+      <h4>4. One primary per view</h4>
+      <p>Wing-silver primary fill appears at most once per screen. Inline forms and secondary controls use bordered or outline buttons so real decisions keep focus.</p>
+    </article>
+    <article class="principle-card">
+      <h4>5. Motion means change</h4>
+      <p>Nothing moves to decorate. Hover and working shimmers use one curve and stop cleanly under <code>prefers-reduced-motion</code> or the Display menu's Reduce setting.</p>
+    </article>
+  </div>
+
+  <h3 class="t3 h-next" id="brand-surfaces">Tonal surface ladder</h3>
+  <div class="surface-ladder" role="list" aria-label="The five Harness grounds, live in this theme">
+    <div class="surface-step s-canvas" role="listitem"><span class="lvl">L0</span><b>--canvas</b><span>Reading and workspace ground</span><span class="hex"></span></div>
+    <div class="surface-step s-surface" role="listitem"><span class="lvl">L1</span><b>--surface</b><span>Rail, bar, quiet cards</span><span class="hex"></span></div>
+    <div class="surface-step s-raised" role="listitem"><span class="lvl">L2</span><b>--raised</b><span>Hover, selected, popovers</span><span class="hex"></span></div>
+    <div class="surface-step s-stripe" role="listitem"><span class="lvl">L3</span><b>--stripe</b><span>Zebra rows in long lists</span><span class="hex"></span></div>
+    <div class="surface-step s-field" role="listitem"><span class="lvl">L4</span><b>--field</b><span>Recessed input wells</span><span class="hex"></span></div>
+  </div>
+  <p class="spec-note"><b>Content voice:</b> sentence case everywhere; mono uppercase <code>eyebrow</code> for column heads, tabs and section labels; tabular figures for counts; no emoji or filler prose; errors name what failed and what to run next.</p>
+</section>

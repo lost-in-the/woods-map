@@ -20,13 +20,16 @@ module WoodsMap
     # @param data [Hash] the unchanged report (`WoodsMap::ImpactRange#data`)
     # @param repository [WoodsMap::Repository] the pinned current generation
     # @param focus [Array<String>] identifiers the focus URL selects
-    def initialize(data, repository:, focus: [])
+    # @param focus_type [String, nil] the unit type the focus URL names, so an identifier shared by two
+    #   types selects one of them; nil selects every type
+    def initialize(data, repository:, focus: [], focus_type: nil)
       @data = data
       @repository = repository
       @focus = Array(focus).map(&:to_s).reject(&:empty?)
+      @focus_type = focus_type.to_s.presence
     end
 
-    attr_reader :data, :focus
+    attr_reader :data, :focus, :focus_type
 
     # @return [Integer, nil]
     def from_generation
@@ -91,9 +94,25 @@ module WoodsMap
     end
 
     # @param record [Hash]
-    # @return [Boolean] whether the focus URL selects this record
+    # @return [Boolean] whether the focus URL selects this record: by identifier, and by type when it names one
     def focused?(record)
-      @focus.include?(record['identifier'].to_s)
+      @focus.include?(record['identifier'].to_s) && (@focus_type.nil? || record['type'].to_s == @focus_type)
+    end
+
+    # A changed record whose source Woods compared on both sides: modified, with a source diff. Overview's
+    # View diff and the Changed tab's diff both ask this, so one never promises what the other cannot show.
+    #
+    # @param record [Hash, nil] a changed record
+    # @return [Boolean]
+    def diffable?(record)
+      record.is_a?(Hash) && record['status'].to_s == 'modified' && record['source_changes'].is_a?(Hash)
+    end
+
+    # @param identifier [String]
+    # @param type [String]
+    # @return [Hash, nil] the changed record of this typed unit
+    def change_of(identifier, type)
+      changed.find { |record| record['identifier'].to_s == identifier.to_s && record['type'].to_s == type.to_s }
     end
 
     # @param root [Hash] a changed record
@@ -105,6 +124,31 @@ module WoodsMap
     # @return [Boolean] both endpoints are one generation: nothing can have changed
     def same_payload?
       !from_generation.nil? && from_generation == to_generation
+    end
+
+    # One method of a changed unit whose published extent overlaps a hunk in
+    # the report's `source_changes`.
+    ChangedMethod = Struct.new(:name, :kind, :line, :candidate, keyword_init: true) do
+      # @return [String] "self.call" or "full_name"
+      def label
+        kind == 'singleton' ? "self.#{name}" : name
+      end
+    end
+
+    # @param change [Hash] a changed record from the report
+    # @return [Array<ChangedMethod>] methods of the pinned unit whose extent holds a changed line
+    def changed_methods(change)
+      return [] unless current?(change, generation: generation_of_change(change))
+
+      marks = line_marks_for(change)
+      return [] unless marks
+
+      unit = @repository.unit(change['identifier'], type: change['type'])
+      return [] unless unit
+
+      moved_methods(unit, marks)
+    rescue IOError
+      []
     end
 
     # @return [Integer, nil] the 0-based position of the first focused changed
@@ -150,5 +194,43 @@ module WoodsMap
     def graph_blast
       GraphBlast.new(emphasis)
     end
+
+    def line_marks_for(change)
+      sc = change['source_changes']
+      return nil unless sc.is_a?(Hash) && sc['hunks'].is_a?(Array)
+
+      marks = Since::LineMarks.new(changed: Set.new, removed_after: {}, added: sc['added_lines'],
+                                   removed: sc['removed_lines'], coverage: sc['coverage'])
+      sc['hunks'].each { |hunk| mark_hunk(marks, hunk) }
+      marks
+    end
+    private :line_marks_for
+
+    def mark_hunk(marks, hunk)
+      start, length = Array(hunk['after'])
+      return unless start.is_a?(Integer) && length.is_a?(Integer)
+
+      if length.positive?
+        start.upto(start + length - 1) { |number| marks.changed << number }
+      elsif start.positive?
+        marks.removed_after[start] = Array(hunk['before'])[1].to_i
+      end
+    end
+    private :mark_hunk
+
+    def moved_methods(unit, marks)
+      entries = Array(unit.dig('metadata', 'methods')).select { |entry| own_method_entry?(entry, unit['identifier']) }
+      entries.select { |entry| Since.moved?(marks, entry['line'], entry['end_line']) }.map do |entry|
+        ChangedMethod.new(name: entry['name'], kind: entry['kind'],
+                          line: References.file_line(unit, entry['line']), candidate: entry['candidate'])
+      end
+    end
+    private :moved_methods
+
+    def own_method_entry?(entry, identifier)
+      entry.is_a?(Hash) && entry['owner'] == identifier &&
+        entry['name'].is_a?(String) && entry['line'].is_a?(Integer) && entry['end_line'].is_a?(Integer)
+    end
+    private :own_method_entry?
   end
 end

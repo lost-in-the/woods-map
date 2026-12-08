@@ -76,6 +76,8 @@ async function runPaletteRegression() {
     check(options.length === 2, 'query renders two typed choices')
     check(options.every(node => node.closest('[role=listbox]')), 'every option belongs to listbox')
     check(!doc.querySelector('[role=listbox] .foot'), 'keyboard hints are outside listbox')
+    check(!input.hasAttribute('aria-activedescendant'), 'no suggestion is auto-selected before arrow navigation')
+    key(input, 'ArrowDown')
     key(input, 'ArrowDown')
     const selected = doc.getElementById(input.getAttribute('aria-activedescendant'))
     check(selected?.getAttribute('aria-selected') === 'true' && selected.textContent.includes('UserProfile'), 'combobox identifies keyboard-selected option')
@@ -93,7 +95,7 @@ async function runPaletteRegression() {
       check(!palette.wrapTarget.hidden && palette.hits.length === 0, `${action} reopens without stale choices`)
       await new Promise(resolve => win.setTimeout(resolve, 150))
       check(!palette.wrapTarget.hidden && input.getAttribute('aria-expanded') === 'true' &&
-        doc.getElementById(input.getAttribute('aria-activedescendant'))?.getAttribute('aria-selected') === 'true', `${action} exposes fetched suggestions and selection`)
+        palette.hits.length === 2, `${action} exposes fetched suggestions`)
       palette.open()
     }
     let finishDismissed

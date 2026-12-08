@@ -1,15 +1,24 @@
 <% content_for :title, 'Graph · Woods Map' %>
+<% content_for :layout_mode, 'reading' %>
 <% content_for :banner, render('woods_map/shared/freshness', freshness: @freshness) %>
-<%= render 'woods_map/shared/crumbs', crumbs: [['graph', nil]], trail: tag.span('', data: { trail_target: 'list' }) %>
-<%= render 'woods_map/shared/ident', title: 'Graph', subtitle: "graph page, gen #{@repository.generation_number}" %>
-<div class="body" data-controller="trail" data-trail-url-value="<%= trail_url %>">
-  <div class="main inset">
-    <%= render 'woods_map/components/empty_state', title: @missing ? "No unit named #{@missing} in gen #{@repository.generation_number}" : 'Pick a centre',
-          text: 'The graph page draws the neighbourhood of one unit, with room for depth two and the blast radius of a change to it. Start from a hub below, or open any unit and choose its Graph tab.' %>
-    <section class="sec">
-      <header><h2 class="t2">Hubs <%= count_tag(hubs.size) %><%= info_tip('The units with the most dependents, from graph_analysis.json (per identifier). Each opens the full-screen graph centred on it.') %></h2></header>
-      <%= render 'woods_map/components/table', label: 'Hubs', min_width: '480px', columns: [{ label: 'unit', width: '55%' }, { label: 'type', width: '25%' }, { label: 'dependents' }],
-            rows: hubs.map { |hub| { cells: [link_to(hub[:identifier], woods_map.graph_path(centre: hub[:identifier], type: hub[:type])), hub[:type].tr('_', ' '), hub[:dependents].to_s] } } %>
+<%= render 'woods_map/shared/crumbs', crumbs: [['Graph', nil]], trail: tag.span('', data: { trail_target: 'list' }) %>
+<%= render 'woods_map/shared/ident', title: 'Graph', subtitle: 'See what connects to a unit' %>
+<div class="body chooser-body" data-controller="trail" data-trail-url-value="<%= trail_url %>">
+  <div class="main">
+    <%= render 'woods_map/components/empty_state', title: @missing ? "No unit named #{@missing} in gen #{@repository.generation_number}" : 'Pick a unit',
+          text: tag.p('Pick a unit to map its connections.', class: 'lead'),
+          how: tag.p('The graph shows the units that use one unit and the units that it uses, up to depth two. Type any unit name, or start from a hub below. A unit page has the same graph in its Graph tab.') %>
+    <form method="get" action="<%= woods_map.graph_path %>" class="chooser-form">
+      <label class="lbl" for="graph-centre">unit</label>
+      <div class="input-group focus-group">
+        <input class="filter focus-input" id="graph-centre" type="text" name="centre" value="<%= @missing %>" placeholder="User, PostsController, users/show.html.erb" aria-label="Unit name" spellcheck="false" autocomplete="off">
+        <button class="btn primary" type="submit">Open graph</button>
+      </div>
+    </form>
+    <section class="sec" aria-labelledby="graph-hubs">
+      <header><h2 class="t2" id="graph-hubs">Hubs <%= count_tag(hubs.size) %><%= info_tip('The units that the most units use, counted per name. Each opens the full graph centred on it.') %></h2></header>
+      <%= render 'woods_map/components/table', label: 'Hubs', min_width: '480px', columns: [{ label: 'unit', width: '55%', cell_class: 'id' }, { label: 'type', width: '25%' }, { label: 'used by', cell_class: 'num' }],
+            rows: hubs.map { |hub| { cells: [link_to(hub[:identifier], woods_map.graph_path(centre: hub[:identifier], type: hub[:type])), type_label(hub[:type]), hub[:dependents].to_s] } } %>
     </section>
   </div>
 </div>

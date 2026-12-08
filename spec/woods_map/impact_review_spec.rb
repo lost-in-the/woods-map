@@ -10,7 +10,7 @@ RSpec.describe WoodsMap::ImpactReview do
   it 'runs the rules one generation allows' do
     v = review('User')
     expect(v.findings.map { |f| [f.rule, f.severity, f.where] })
-      .to contain_exactly(['hub touched', 'blocking', 'User'], ['cycle entered', 'note', 'User'])
+      .to contain_exactly(['key unit touched', 'blocking', 'User'], ['cycle entered', 'note', 'User'])
     expect(v.rules.size).to eq(9)
     expect(v.rules.count { |x| x.result.is_a?(Integer) }).to eq(4)
   end
@@ -23,12 +23,20 @@ RSpec.describe WoodsMap::ImpactReview do
 
   it 'runs the unassigned-ivar rule on the per-action facts, from the mailer or from its template' do
     [review('MailingListMailer', depth: 1), review('mailing_list_mailer/new_post.html.erb', depth: 1)].each do |v|
-      finding = v.findings.find { |f| f.rule == 'template reads unassigned ivar' }
+      finding = v.findings.find { |f| f.rule == 'template reads an unassigned @variable' }
       expect(finding.where).to eq('mailing_list_mailer/new_post.html.erb')
       expect(finding.evidence).to start_with('mailing_list_mailer/new_post.html.erb mentions @preferences')
     end
-    expect(review('UsersController', depth: 1).rules.find { |x| x.name == 'template reads unassigned ivar' }.result)
-      .to include('incomplete')
+    rule = review('UsersController', depth: 1).rules.find { |x| x.name == 'template reads an unassigned @variable' }
+    expect(rule.result).to include('incomplete')
+  end
+
+  it 'orders blocking findings ahead of note findings' do
+    v = review(%w[MailingListMailer User], depth: 1)
+    severities = v.findings.map(&:severity)
+    expect(severities).to include('blocking', 'note')
+    expect(severities.index('blocking')).to be < severities.index('note')
+    expect(severities).to eq(severities.sort_by { |s| s == 'blocking' ? 0 : 1 })
   end
 
   it 'lists the gaps where no test reaches the focus or a direct dependent' do

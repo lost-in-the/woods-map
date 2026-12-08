@@ -102,4 +102,44 @@ RSpec.describe WoodsMap::Repository do
       expect(results.pluck('type')).to eq(%w[factory model])
     end
   end
+
+  describe '#freshness' do
+    let(:status_double) { instance_double(Woods::SourceInputs::Status, call: { 'state' => 'current' }) }
+
+    around do |example|
+      previous = ENV.fetch('WOODS_SOURCE_ROOT', nil)
+      ENV.delete('WOODS_SOURCE_ROOT')
+      WoodsMap::FreshnessCache.reset!
+      example.run
+    ensure
+      ENV['WOODS_SOURCE_ROOT'] = previous
+      WoodsMap::FreshnessCache.reset!
+    end
+
+    it 'passes relocated_root from ServedIdentity.app_root when WOODS_SOURCE_ROOT is unset' do
+      skip 'needs a Woods that supports relocated_root' unless defined?(Woods::MCP::ServedIdentity)
+
+      index = synthetic_published_index
+      allow(Woods::MCP::ServedIdentity).to receive(:app_root).with(index.index_dir.to_s).and_return('/host/checkout')
+      allow(Woods::SourceInputs::Status).to receive(:new).and_return(status_double)
+
+      expect(described_class.new(index).freshness).to eq('state' => 'current')
+      expect(Woods::SourceInputs::Status).to have_received(:new).with(
+        output_dir: index.index_dir, payload_dir: index.payload_dir, generation: index.generation_number,
+        mode: 'quick', root: nil, relocated_root: '/host/checkout'
+      )
+    end
+
+    it 'passes WOODS_SOURCE_ROOT as explicit root without relocated_root when set' do
+      index = synthetic_published_index
+      allow(Woods::SourceInputs::Status).to receive(:new).and_return(status_double)
+      ENV['WOODS_SOURCE_ROOT'] = '/explicit/checkout'
+
+      expect(described_class.new(index).freshness).to eq('state' => 'current')
+      expect(Woods::SourceInputs::Status).to have_received(:new).with(
+        output_dir: index.index_dir, payload_dir: index.payload_dir, generation: index.generation_number,
+        mode: 'quick', root: '/explicit/checkout'
+      )
+    end
+  end
 end

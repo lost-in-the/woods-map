@@ -65,4 +65,50 @@ RSpec.describe WoodsMap::Marginalia do
 
     expect(rows[1].note&.text).to eq('concern ::Canopy::MoneyColumns, inlined below')
   end
+
+  it 'resolves a lexically scoped include against the unit dependencies without a false not-in-index note' do
+    unit = {
+      'identifier' => 'Catalog::OrdersController',
+      'metadata' => { 'inlined_concerns' => [] },
+      'dependencies' => [{ 'target' => 'Catalog::Formatting', 'type' => 'concern', 'via' => 'include' }]
+    }
+    note = described_class.new(unit, lifecycle: nil).for_line('  include Formatting')
+
+    expect(note.text).to eq('concern Catalog::Formatting')
+    expect(note.link).to eq('Catalog::Formatting')
+    expect(note.layer).to eq('resolved ancestors')
+  end
+
+  it 'resolves a lexically scoped include against the repository index when not inlined' do
+    repository = instance_double(WoodsMap::Repository)
+    allow(repository).to receive(:identifier_types).with('Catalog::Formatting').and_return(['concern'])
+    unit = { 'identifier' => 'Catalog::PricingService', 'metadata' => { 'inlined_concerns' => [] } }
+
+    note = described_class.new(unit, lifecycle: nil, repository: repository).for_line('  include Formatting')
+
+    expect(note.text).to eq('concern Catalog::Formatting')
+    expect(note.link).to eq('Catalog::Formatting')
+    expect(note.layer).to eq('resolved ancestors')
+  end
+
+  it 'links a relative inlined concern using its resolved full identifier' do
+    unit = { 'identifier' => 'Canopy::Order', 'metadata' => { 'inlined_concerns' => ['Canopy::MoneyColumns'] } }
+
+    note = described_class.new(unit, lifecycle: nil).for_line('  include MoneyColumns')
+
+    expect(note.text).to eq('concern Canopy::MoneyColumns, inlined below')
+    expect(note.link).to eq('Canopy::MoneyColumns')
+  end
+
+  it 'prefers enclosing lexical namespace over a top-level inlined concern of the same short name' do
+    unit = {
+      'identifier' => 'Catalog::Order',
+      'metadata' => { 'inlined_concerns' => ['Formatting', 'Catalog::Formatting'] }
+    }
+
+    note = described_class.new(unit, lifecycle: nil).for_line('  include Formatting')
+
+    expect(note.text).to eq('concern Catalog::Formatting, inlined below')
+    expect(note.link).to eq('Catalog::Formatting')
+  end
 end

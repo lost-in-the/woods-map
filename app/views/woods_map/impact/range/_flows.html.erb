@@ -2,11 +2,11 @@
     records through the changes (computed from the inverted flow membership,
     W-13), with each flow's steps when it belongs to the pinned generation.
     Locals: rr, range_url. %>
-<% coverage = rr.coverage['flows'] || 'not recorded' %>
+<% coverage = WoodsMap::CoverageHelper.words(rr.coverage['flows']) %>
 <section class="sec" aria-labelledby="flw" data-controller="rows">
-  <header><h2 class="t2" id="flw">Flows <%= count_tag(rr.flows.size) %><%= info_tip("Entry points whose retained flow documents pass through a changed unit, as Woods' report records them from the inverted flow membership (W-13). Coverage: #{coverage}. Steps are drawn from the pinned generation's flow document; flows of another generation keep their route and changed units only.") %></h2><% if rr.flows.any? %><button class="tool goto" type="button" data-action="rows#expandAll" data-needs-js>expand all</button><% end %></header>
+  <header><h2 class="t2" id="flw">Flows <%= count_tag(rr.flows.size) %><%= info_tip("Entry points whose saved flows pass through a changed unit. Coverage: #{coverage}. Steps come from the flow document of this snapshot. A flow from another snapshot keeps only its route and changed units.") %></h2><% if rr.flows.any? %><button class="tool goto" type="button" data-action="rows#expandAll" data-needs-js>expand all</button><% end %></header>
   <% if rr.flows.empty? %>
-    <%= render 'woods_map/components/empty_state', title: 'No flow evidence recorded', text: "Woods recorded no retained flow through the changes (coverage: #{coverage}). Flows are precomputed per action only when the host enables precompute_flows, and membership is bounded by each document's depth; the Unknown tab says why when Woods could not read them. This is not a conclusive zero." %>
+    <%= render 'woods_map/components/empty_state', title: 'No flow evidence recorded', text: safe_join([tag.p("0 flows recorded. Coverage: #{coverage}.", class: 'lead'), tag.p(safe_join(['Woods records flows only when the host enables ', tag.code('precompute_flows'), '. Flows can still exist. ', link_to('See what was skipped', range_url.call(lens: 'unknown')), '.']))]) %>
   <% else %>
     <%= render 'woods_map/impact/flow_table', flows: @flows, focus: rr.focus %>
   <% end %>

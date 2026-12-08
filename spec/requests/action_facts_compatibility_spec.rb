@@ -21,7 +21,7 @@ RSpec.describe 'Action facts coverage pages', type: :request do
     serve_actions(action_owner(facts: { 'show' => action_entry(renders: [{ 'template' => 'widgets/missing' }]) }))
     get '/woods/units/controller/WidgetsController/passage?action_name=show'
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include('widgets/missing', 'not in the index', 'Flag coverage is incomplete')
+    expect(response.body).to include('widgets/missing', 'not indexed', 'Woods did not check every template')
     expect(response.body).not_to include('none: every instance variable', 'unassigned</span><span>none')
   end
 
@@ -30,7 +30,7 @@ RSpec.describe 'Action facts coverage pages', type: :request do
     serve_actions(owner)
     get '/woods/units/controller/WidgetsController/passage?action_name=show'
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include('WidgetsController#show', 'No flag can be raised yet')
+    expect(response.body).to include('WidgetsController#show', 'Woods did not check @variables for this action')
   end
 
   it 'reports known-empty covered actions separately from missing bodies on Impact' do
@@ -64,7 +64,7 @@ RSpec.describe 'Action facts coverage pages', type: :request do
   it 'names a dynamic render target and an unresolved partial in the passage coverage note (#47)' do
     serve_unresolved
     get '/woods/units/controller/WidgetsController/passage?action_name=show'
-    expect(response.body).to include('Flags 0, incomplete', 'Flag coverage is incomplete',
+    expect(response.body).to include('Warnings 0, incomplete', 'Woods did not check every template',
                                      'render target <code>params[:template]</code> in WidgetsController#show',
                                      'partial <code>shared/#{variant}</code> in widgets/show.html.erb, interpolation') # rubocop:disable Lint/InterpolationCheck
     expect(response.body).not_to include('none in available facts')
@@ -99,20 +99,20 @@ RSpec.describe 'Action facts coverage pages', type: :request do
   it 'raises the permitted-param and partial-local flags from published writers and locals (B-18)' do
     serve_b18_flags
     get '/woods/units/controller/WidgetsController/passage?action_name=show'
-    expect(response.body).to include('Flags 2', 'no attribute: <span class="iv bad">nickname</span>',
-                                     '<span class="iv bad">nickname</span> is permitted for',
-                                     '<span class="iv bad">size</span> is passed to',
+    expect(response.body).to include('Warnings 2', 'no attribute: <span class="iv bad">nickname</span>',
+                                     '<code>nickname</code> is permitted, but',
+                                     '<code>size</code> is passed to',
                                      'reads <span class="iv">widget</span>')
-    expect(response.body).not_to include('Unverified, not flagged', 'Partial locals are not checked', 'woods#797')
+    expect(response.body).not_to include('Woods could not verify', 'Woods did not check partial locals', 'woods#797')
   end
 
   it 'raises the permitted-param flag only on actions that read the params method' do
     repository = serve_b18_flags
     get '/woods/units/controller/WidgetsController/passage?action_name=show'
-    expect(response.body).to include('is permitted for')
+    expect(response.body).to include('is permitted, but')
     repository.unit('WidgetsController', type: 'controller')['metadata']['action_facts']['show']['params'] = []
     get '/woods/units/controller/WidgetsController/passage?action_name=show'
-    expect(response.body).not_to include('is permitted for', 'no attribute: <span class="iv bad">')
+    expect(response.body).not_to include('is permitted, but', 'no attribute: <span class="iv bad">')
     expect(response.body).to include('no attribute: <span class="iv">nickname</span>')
   end
 end

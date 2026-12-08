@@ -11,7 +11,8 @@ RSpec.describe 'Status page', type: :request do
 
   it 'puts the page in a main landmark under the bar' do
     get '/woods'
-    expect(response.body).to include('<header class="bar">').and include('<main class="page-main">')
+    expect(response.body).to include('<header class="bar">')
+      .and include('<main class="page-main" data-layout="reading">')
   end
 
   it 'links the token sheet by content hash' do
@@ -20,6 +21,13 @@ RSpec.describe 'Status page', type: :request do
     expect(response.body).to include("/woods/assets/#{digest}/woods_map/tokens.css")
     expect(response.body).to include("/woods/assets/#{digest}/woods_map/fonts.css")
     expect(response.body).to include('rel="preload" as="font"')
+  end
+
+  it 'links Browse by type pills with singular type parameters that filter /woods/units' do
+    get '/woods'
+    hrefs = html_response_document.css('.home-types a.home-type-link').pluck('href')
+    expect(hrefs).to include('/woods/units?type=model')
+    expect(hrefs).not_to include('/woods/units?type=models')
   end
 
   it 'explains a missing index with the first-run empty state instead of failing' do

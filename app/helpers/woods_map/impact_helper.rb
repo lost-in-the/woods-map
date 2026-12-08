@@ -40,12 +40,22 @@ module WoodsMap
     def impact_identity(record, report, generation: record['generation'], since: nil)
       identifier = record['identifier'].to_s
       type = record['type'].to_s
+      name = breakable(WoodsMap::PlainWords.unit_name(identifier, type))
       if report.current?(record, generation: generation)
         params = since ? { since: "gen:#{since}" } : {}
-        return link_to(identifier, woods_map.unit_path(type: type, identifier: identifier, **params))
+        return link_to(name, woods_map.unit_path(type: type, identifier: identifier, **params))
       end
 
-      safe_join([ERB::Util.html_escape(identifier), (generation ? layer_chip("gen #{generation}") : nil)].compact, ' ')
+      safe_join([name, (generation ? layer_chip("gen #{generation}") : nil)].compact, ' ')
+    end
+
+    # Tab labels of both Impact pages in the product vocabulary; the URL keeps its lens.
+    IMPACT_LENS_LABELS = { 'risks' => 'Warnings', 'unknown' => 'Missing data' }.freeze
+
+    # @param lens [String] an Impact lens
+    # @return [String] its tab label
+    def impact_lens_label(lens)
+      IMPACT_LENS_LABELS.fetch(lens.to_s) { lens.to_s.capitalize }
     end
 
     # @param record [Hash] a record with endpoint and generation
@@ -62,12 +72,9 @@ module WoodsMap
     end
 
     # @param path [Hash] one witness path: root and edges
-    # @return [ActiveSupport::SafeBuffer] the edges as "source via ← target", root last
+    # @return [ActiveSupport::SafeBuffer] the edges as "source via → target", root last
     def impact_path(path)
-      edges = Array(path['edges']).map do |edge|
-        safe_join([edge.dig('source', 'identifier').to_s, ' ', tag.span(edge['via'].to_s, class: 'mut'), ' ',
-                   tag.span('→', class: 'ar'), ' ', edge.dig('target', 'identifier').to_s])
-      end
+      edges = Array(path['edges']).map { |edge| impact_edge(edge) }
       edges.any? ? safe_join(edges, tag.br) : tag.span('no edges recorded', class: 'mut')
     end
 
@@ -77,6 +84,17 @@ module WoodsMap
     def line_delta(added, removed)
       parts = [("+#{added}" if added.to_i.positive?), ("−#{removed}" if removed.to_i.positive?)].compact
       parts.empty? ? '0' : parts.join(' ')
+    end
+
+    # @param added [Integer, nil]
+    # @param removed [Integer, nil]
+    # @return [ActiveSupport::SafeBuffer] semantic green/red line-count shorthand
+    def line_delta_html(added, removed)
+      parts = [
+        (tag.span("+#{added}", class: 'delta-add') if added.to_i.positive?),
+        (tag.span("−#{removed}", class: 'delta-del') if removed.to_i.positive?)
+      ].compact
+      parts.empty? ? tag.span('0', class: 'mut') : safe_join(parts, ' ')
     end
 
     # One page of a long list (records, the page and its neighbours).
@@ -134,36 +152,22 @@ module WoodsMap
 
     private
 
+    def impact_edge(edge)
+      source = edge['source'] || {}
+      target = edge['target'] || {}
+      safe_join([unit_link(source['identifier'].to_s, source['type'].presence), ' ',
+                 tag.span(edge['via'].to_s, class: 'mut'), ' ',
+                 tag.span('→', class: 'ar'), ' ',
+                 unit_link(target['identifier'].to_s, target['type'].presence)])
+    end
+
     def impact_facts(value)
+      id_type = value['identifier'].is_a?(String) && value['type'].is_a?(String) ? value['type'] : nil
       facts = value.map do |key, item|
-        safe_join([tag.dt(key.tr('_', ' ')), tag.dd(impact_evidence(item))])
+        rendered = key == 'identifier' && id_type ? unit_link(item.to_s, id_type) : impact_evidence(item)
+        safe_join([tag.dt(key.tr('_', ' ')), tag.dd(rendered)])
       end
       tag.dl(safe_join(facts), class: 'det impact-evidence')
-    end
-
-    # The diff of one changed record on the range Changed tab: Woods' unified
-    # diff (woods#802) for a focused row, a focus link otherwise, so a page
-    # of many changes does not open every payload twice.
-    #
-    # @param change [Hash] a `changed` record
-    # @param report [WoodsMap::RangeReport]
-    # @param range_url [#call] the page's URL with overrides
-    # @return [ActiveSupport::SafeBuffer, String]
-    def changed_diff(change, report, range_url)
-      return tag.span('no source on both sides', class: 'mut') unless change['source_changes']
-      unless report.focused?(change)
-        return link_to('show the diff', range_url.call(focus: change['identifier'], lens: 'changed', anchor: 'chg'))
-      end
-
-      diff = SourceDiff.new(woods_map_config.index_path, identifier: change['identifier'], type: change['type'],
-                                                         from: report.from_generation, to: report.to_generation)
-      diff.state == :available ? source_diff_block(change['identifier'], diff) : tag.span(diff.message, class: 'mut')
-    end
-
-    def source_diff_block(name, diff)
-      counts = diff.changes
-      eyebrow = "diff, #{name}, #{line_delta(counts['added_lines'], counts['removed_lines'])}"
-      render('woods_map/components/diff', name: name, hunks: diff.hunks, coverage: counts['coverage'], eyebrow: eyebrow)
     end
   end
 end

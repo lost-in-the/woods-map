@@ -7,7 +7,7 @@ RSpec.describe 'Impact action on a unit page', type: :request do
     expect(action['href']).to eq('/woods/impact?focus=User')
 
     get action['href']
-    expect(response.body).to include('<h1 class="t1">Blast radius<span class="sub">User, depth 2, gen 1</span></h1>')
+    expect(response.body).to include('<h1 class="t1">Change reach<span class="sub">User, depth 2, gen 1</span></h1>')
   end
 
   it 'is on every tab of the unit' do

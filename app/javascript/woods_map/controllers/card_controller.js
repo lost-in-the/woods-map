@@ -6,7 +6,7 @@ import { Controller } from "@hotwired/stimulus"
 // reference link in the code view gets its card as data-tip-html with a
 // 100 ms delay; the one tooltip (D-16) then owns hover, focus, placement and
 // Escape. Without JavaScript the templates stay inert and links navigate.
-const LINKS = ".cv .src a[href]"
+const LINKS = ".cv .src a[href], .cv .mg a[href]"
 
 export default class extends Controller {
   static targets = ["card"]

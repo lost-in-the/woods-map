@@ -70,10 +70,34 @@ module WoodsMap
     # @return [Array(String, String)] the glyph class and the words for the bar
     def freshness_words(state, freshness = nil)
       case state
-      when 'current' then ['fresh', 'index current']
-      when 'drifted' then ['hot', 'index drifted']
-      when 'stale' then ['mod', 'index stale']
-      else ['dim', no_drift_seen?(freshness) ? 'no drift seen' : 'freshness unknown']
+      when 'current' then ['fresh', CopyHelper.freshness_state('current')]
+      when 'drifted' then ['hot', CopyHelper.freshness_state('drifted')]
+      when 'stale' then ['mod', CopyHelper.freshness_state('stale')]
+      else ['dim', no_drift_seen?(freshness) ? 'no drift seen' : CopyHelper.freshness_state('unknown')]
+      end
+    end
+
+    # Maps freshness class to our geometric inline SVG icon kind.
+    #
+    # @param fresh_class [String] class returned by {#freshness_words}
+    # @return [Symbol]
+    def freshness_icon_kind(fresh_class)
+      case fresh_class
+      when 'fresh' then :fresh
+      when 'hot', 'mod' then :warn
+      else :unknown
+      end
+    end
+
+    # Distinct geometric status glyph per freshness class (never colour alone).
+    #
+    # @param fresh_class [String] class returned by {#freshness_words}
+    # @return [String]
+    def freshness_glyph(fresh_class)
+      case fresh_class
+      when 'fresh' then '●'
+      when 'hot', 'mod' then '▲'
+      else '○'
       end
     end
 

@@ -25,6 +25,8 @@ module WoodsMap
         candidates = all_methods.select { |entry| entry['name'] == name }
         own = candidates.select { |entry| entry['owner'] == owner }
         candidates = own if own.any?
+        definite = candidates.reject { |entry| entry['candidate'] }
+        candidates = definite if definite.any?
         candidates.any? { |entry| methods.include?(entry) }
       end
 

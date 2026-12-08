@@ -11,5 +11,5 @@
     <button class="btn<%= ' primary' unless @range_report %>" type="submit">Compare range</button>
   </form>
   <p>Retained: <%= safe_join(@repository.generations.map { |n| @repository.retention.pinned?(n) ? safe_join(["gen:#{n} ", layer_chip('pinned')]) : "gen:#{n}" }, ', ') %>. <%= @repository.retention.pins.any? ? 'Pinned generations are kept past retention until released.' : @repository.retention.fallback %></p>
-  <p><%= link_to 'Open pre-change blast radius', woods_map.impact_path %></p>
+  <p><%= link_to 'Check a change before you make it', woods_map.impact_path %></p>
 </section>

@@ -17,21 +17,19 @@ module WoodsMap
 
     # @param step [LifecycleBuilder::Step]
     # @return [String] `Unit#method`, `Unit@event` or the template
-    def trail_step_title(step)
-      step.title
-    end
+    def trail_step_title(step) = step.title
 
     # @param step [LifecycleBuilder::Step]
-    # @return [ActiveSupport::SafeBuffer] the step's unit page; a model event opens the Lifecycle tab
+    # @return [ActiveSupport::SafeBuffer] the step's unit page (at its method line when known)
     def trail_step_link(step)
       identifier, type = step.identity
+      title = breakable(trail_step_title(step))
       if step.type == 'model_event'
-        return link_to(trail_step_title(step),
-                       woods_map.unit_lifecycle_path(type: type, identifier: identifier))
+        return link_to(title, woods_map.unit_lifecycle_path(type: type, identifier: identifier))
       end
-      return ERB::Util.html_escape(trail_step_title(step)) unless current_repository.graph_node(identifier, type: type)
+      return title unless current_repository.graph_node(identifier, type: type)
 
-      link_to(trail_step_title(step), woods_map.unit_path(type: type, identifier: identifier))
+      method_or_unit_link(identifier, step.method_name, type: type, label: title)
     end
 
     # @param step [LifecycleBuilder::Step]
@@ -63,31 +61,80 @@ module WoodsMap
     # @return [ActiveSupport::SafeBuffer] the async boundary's label
     def trail_hop_text(hop)
       where = hop.file ? code_line_link(hop.file, hop.line) : nil
-      safe_join(["⇒ async hop, new process: #{hop.label}", (" from #{hop.from}" if hop.from), " (#{hop.mechanism}",
-                 (where ? safe_join([', ', where]) : nil), ')'].compact)
+      safe_join(['⇒ async hop, new process: ', trail_entry_link(hop.label),
+                 (hop.from ? safe_join([' from ', trail_entry_link(hop.from)]) : nil),
+                 " (#{hop.mechanism}", (where ? safe_join([', ', where]) : nil), ')'].compact)
+    end
+
+    # Link an entry label like `Unit#method` to the method line or unit page when indexed.
+    #
+    # @param label [String]
+    # @return [ActiveSupport::SafeBuffer, String]
+    def trail_entry_link(label)
+      text = label.to_s
+      identifier, method_name = text.split('#', 2)
+      return ERB::Util.html_escape(text) if identifier.blank?
+
+      method_or_unit_link(identifier, method_name, label: text)
     end
 
     # @param operation [Hash] a flow operation
-    # @return [String] one line: kind, target and method
+    # @return [ActiveSupport::SafeBuffer, String] one line: kind, target and method
     def trail_operation_text(operation)
       if operation.key?(:ambiguous_candidates)
         return safe_join(["? ambiguous call .#{operation[:method]}: ",
                           flow_candidates(operation[:ambiguous_candidates])])
       end
 
-      op = operation
-      kind = op[:type].to_s
-      word = OPERATION_WORDS.fetch(kind, kind)
-      case kind
-      when 'callback' then "#{op[:callback]} #{op[:method]}#{" (#{op[:unexpanded]})" if op[:unexpanded]}"
-      when 'conditional' then "#{op[:kind]} #{op[:condition]}"
-      when 'transaction' then "transaction on #{op[:receiver]}"
-      when 'response' then "responds #{op[:status_code]}"
-      else
-        target = [op[:target], op[:method]].compact.join('.')
-        mailer = op[:mailer_action] ? " → #{op[:mailer_action]}" : ''
-        "#{word} #{target}#{mailer}"
+      case operation[:type].to_s
+      when 'callback'
+        suffix = operation[:unexpanded] ? " (#{operation[:unexpanded]})" : ''
+        "#{operation[:callback]} #{operation[:method]}#{suffix}"
+      when 'conditional' then "#{operation[:kind]} #{operation[:condition]}"
+      when 'transaction' then safe_join(['transaction on ', unit_link(operation[:receiver].to_s)])
+      when 'response' then "responds #{operation[:status_code]}"
+      else trail_operation_target(operation)
       end
+    end
+
+    # Syntax-highlight and link published reference spans inside a walkthrough code excerpt.
+    #
+    # @param card [Hash] one {WoodsMap::TrailWalkthrough} card
+    # @return [ActiveSupport::SafeBuffer]
+    def trail_walkthrough_html(card)
+      excerpt = card[:excerpt].to_s
+      language = WoodsMap::Highlighter.language_for(card[:unit]&.dig('file_path'))
+      refs = walkthrough_references(card[:unit], excerpt, truncated: card[:truncated])
+      unit_path = ->(id, type) { woods_map.unit_path(type: type, identifier: id) }
+      html = WoodsMap::Highlighter.lines(excerpt, language: language, references: refs,
+                                                  unit_path: unit_path).join("\n")
+      safe_join([html.html_safe, (excerpt.end_with?("\n") ? "\n" : '')]) # rubocop:disable Rails/OutputSafety -- Highlighter escapes every input and emits only its own tags
+    end
+
+    private
+
+    def trail_operation_target(operation)
+      word = OPERATION_WORDS.fetch(operation[:type].to_s, operation[:type].to_s)
+      label = [operation[:target], operation[:method]].compact.join('.')
+      target = if operation[:target].present?
+                 method_or_unit_link(operation[:target].to_s, operation[:method], label: label, kind: 'constant')
+               else
+                 ERB::Util.html_escape(label)
+               end
+      mailer = operation[:mailer_action] ? " → #{operation[:mailer_action]}" : ''
+      safe_join([word, ' ', target, mailer])
+    end
+
+    def walkthrough_references(unit, excerpt, truncated:)
+      return {} unless unit && current_repository && excerpt.present?
+
+      composite = WoodsMap::CompositeSource.new(unit)
+      rows = (composite.file_lines.presence || composite.lines).first(excerpt.lines.size)
+      rows.pop if truncated && rows.any?
+      links = WoodsMap::References.new(current_repository, unit).by_source_line(rows)
+      rows.each_with_index.to_h { |row, index| [index + 1, links.fetch(row.number, [])] }
+    rescue StandardError
+      {}
     end
 
     # @param flag [TrailFlags::Flag]
@@ -99,7 +146,8 @@ module WoodsMap
     # @param flag [TrailFlags::Flag]
     # @return [ActiveSupport::SafeBuffer]
     def trail_flag_chip(flag)
-      flag.severity == :warn ? chip(:risk, flag.rule) : chip(:note, flag.rule)
+      kind = WoodsMap::TrailFlags.neutral?(flag) ? :idle : { warn: :failed }.fetch(flag.severity, :warn)
+      render('woods_map/components/status_chip', kind: kind, label: trail_flag_label(flag.rule))
     end
   end
 end

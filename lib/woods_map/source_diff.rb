@@ -8,7 +8,7 @@ module WoodsMap
   # unreadable payload are explicit states, never an empty diff.
   class SourceDiff
     MESSAGES = {
-      unavailable: 'Line diffs need a Woods with Woods::Impact::UnitDiff (woods#802).',
+      unavailable: 'Line diffs need a Woods with Woods::Impact::UnitDiff.',
       invalid: 'A generation of this range is no longer retained, so its source cannot be compared.',
       error: 'The retained payloads could not be read; the diff is unavailable, not empty.'
     }.freeze

@@ -11,7 +11,9 @@ module WoodsMap
         @files_sheet = true
         @freshness = repository.freshness
         @results = WoodsMap::SearchResults.new(repository, params[:q], mode: params[:in].to_s,
-                                                                       types: Array(params[:types]).presence)
+                                                                       types: Array(params[:types]).presence,
+                                                                       page: params[:page],
+                                                                       group: params[:group].to_s)
         @nav = primary_nav
         render :show
       end

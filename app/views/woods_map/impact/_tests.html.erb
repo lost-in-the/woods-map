@@ -1,12 +1,34 @@
-<%# The Tests tab: specs mapped to the focus, its direct dependents and the units further out within the depth, then the gaps. %>
+<%# The Tests tab: untested focus entry points first, then direct focus/entry-point
+    tests separated from transitive tests reached via shared key units, then gaps. %>
+<% if v.untested_focus.any? %>
+  <%= render 'woods_map/components/banner', severity: :mod,
+        lead: "#{pluralize(v.untested_focus.size, 'focus unit')} with no mapped test.",
+        text: safe_join(['No mapped test reaches ', safe_join(v.untested_focus.map { |id| unit_link(id, r.type_of(id)) }, ', '), ' directly. Transitive specs below may only touch them through a shared key unit.']) %>
+<% end %>
 <section class="sec" aria-labelledby="tr">
-  <header><h2 class="t2" id="tr">Mapped tests <%= count_tag(v.tests.size) %><%= info_tip("test_coverage edges from the focus, its direct dependents and the units further out within depth #{r.depth}, nearest first. The mapping is heuristic; fixture facts are not in the index, so what a spec seeds is not known here.") %></h2></header>
+  <header><h2 class="t2" id="tr">Mapped tests <%= count_tag("#{v.direct_tests.size} direct, #{v.transitive_tests.size} transitive") %><%= info_tip("Mapped test edges from the focus, its direct dependents and units further out within depth #{r.depth}, grouped by direct vs transitive reach. The mapping is heuristic. Fixture facts are not published, so what a spec seeds is not known here.") %></h2></header>
   <% if v.tests.empty? %>
-    <%= render 'woods_map/components/empty_state', title: "No mapped test reaches the focus or the units within depth #{r.depth}", text: 'No test_coverage edge points at them in this generation; see the gaps below.' %>
+    <%= render 'woods_map/components/empty_state', title: "No mapped test reaches the focus or the units within depth #{r.depth}", text: 'No mapped test points at them in this snapshot. See the gaps below.' %>
   <% else %>
-    <%= render 'woods_map/components/table', label: 'Mapped tests', min_width: '900px',
-               columns: [{ label: 'spec', width: '330px', cell_class: 'id' }, { label: 'covers' }, { label: 'reaches', width: '170px' }, { label: 'layer', width: '150px', cell_class: 'nw' }],
-               rows: v.tests.map { |t| { cells: [unit_link(t.spec, 'test_mapping'), safe_join(t.covers.map { |id| unit_link(id, r.type_of(id)) }, ', '), t.reaches, layer_chip(t.layer)] } } %>
+    <% render_test_row = lambda do |t|
+         reach_cell = t.via_hub ? safe_join([t.reaches, ' ', tag.span("(via #{t.via_hub})", class: 'mut')]) : t.reaches
+         { cells: [unit_link(t.spec, 'test_mapping'), safe_join(t.covers.map { |id| unit_link(id, r.type_of(id)) }, ', '), reach_cell, layer_chip(t.layer)] }
+       end %>
+    <% if v.direct_tests.any? %>
+      <%= render 'woods_map/components/table', label: 'Mapped tests', min_width: '900px',
+                 columns: [{ label: 'spec', width: '330px', cell_class: 'id' }, { label: 'covers' }, { label: 'reaches', width: '210px' }, { label: 'layer', width: '150px', cell_class: 'nw' }],
+                 rows: v.direct_tests.map(&render_test_row) %>
+    <% else %>
+      <%= render 'woods_map/components/empty_state', title: 'No spec is directly mapped to the focus or immediate dependents', text: 'Transitive tests reached deeper in the graph are listed below.' %>
+    <% end %>
+    <% if v.transitive_tests.any? %>
+      <details class="impact-fold"<%= ' open' if v.direct_tests.empty? %>>
+        <summary>Transitive &amp; key-unit-reached tests (<%= v.transitive_tests.size %>)</summary>
+        <%= render 'woods_map/components/table', label: (v.direct_tests.any? ? 'Transitive tests' : 'Mapped tests'), min_width: '900px',
+                   columns: [{ label: 'spec', width: '330px', cell_class: 'id' }, { label: 'covers' }, { label: 'reaches', width: '210px' }, { label: 'layer', width: '150px', cell_class: 'nw' }],
+                   rows: v.transitive_tests.map(&render_test_row) %>
+      </details>
+    <% end %>
   <% end %>
 </section>
 <section class="sec" aria-labelledby="gp">

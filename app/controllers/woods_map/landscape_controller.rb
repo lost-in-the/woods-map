@@ -7,14 +7,17 @@ module WoodsMap
   # container diagram is also served as Mermaid, Structurizr DSL and LikeC4
   # text, for agents and architecture tools (D-25).
   class LandscapeController < ApplicationController
-    TABS = %w[context containers components hotspots domains status].freeze
+    TABS = %w[components hotspots domains containers context status].freeze
+    APP_TYPE_ORDER = %w[model controller service job mailer concern component view_component view_template
+                        helper action_cable_channel graphql_type].freeze
+    private_constant :APP_TYPE_ORDER
 
     prepend_before_action :text_response, only: %i[export diagram]
 
     def show
       with_repository do |repository|
         load_frame(repository)
-        @tab = TABS.include?(params[:tab]) ? params[:tab] : 'containers'
+        @tab = TABS.include?(params[:tab]) ? params[:tab] : 'components'
         render @tab
       end
     end
@@ -84,21 +87,25 @@ module WoodsMap
 
     def components_text(repository)
       components = WoodsMap::Components.new(repository, group: params[:group])
-      components.limit ? [nil, limit_message(components.limit)] : [components.mermaid]
+      return [nil, limit_message(components.limit)] if components.limit
+
+      diagram = WoodsMap::ComponentsDiagram.new(components, hide_ungrouped: params[:top_level] == '0')
+      [diagram.focused? ? diagram.mermaid : components.mermaid]
     end
 
     def mindmap_text(repository)
       clusters = repository.graph_analysis['domain_clusters']
-      return [nil, 'This generation publishes no domain clusters (woods#799).'] if clusters.blank?
+      return [nil, 'This generation publishes no domain clusters.'] if clusters.blank?
 
-      [WoodsMap::DomainMindmap.new(clusters, system_name: landscape_for(repository).system_name).mermaid]
+      [WoodsMap::DomainMindmap.new(clusters, system_name: landscape_for(repository).system_name,
+                                             weights: repository.graph_analysis['pagerank']).mermaid]
     end
 
     def hotspots_text(hotspots, name)
       case name
       when 'treemap'
         [hotspots.treemap_mermaid,
-         'This generation publishes no source sizes (woods#810); extract again with a Woods that does.']
+         'This generation publishes no source sizes; extract again with a Woods that does.']
       when 'quadrant' then [hotspots.quadrant_mermaid, 'This generation carries no commit counts to weigh churn.']
       else [hotspots.sankey_mermaid, 'No edge runs forward between the layers.']
       end
@@ -113,7 +120,7 @@ module WoodsMap
       if limit == :no_packages
         'This generation publishes no Packwerk packages; group by namespace or cluster.'
       else
-        'This generation publishes no domain clusters (woods#799).'
+        'This generation publishes no domain clusters.'
       end
     end
 
@@ -126,10 +133,24 @@ module WoodsMap
                                                           actors: woods_map_config.landscape_actors)
       @context = WoodsMap::LandscapeContext.new(@landscape, actors: woods_map_config.landscape_actors)
       @hotspots = WoodsMap::Hotspots.new(repository, size: params[:size])
+      load_structure(repository)
+    end
+
+    def load_structure(repository)
       @clusters = Array(repository.graph_analysis['domain_clusters'])
       @components = WoodsMap::Components.new(repository, group: params[:group])
+      @components_diagram = WoodsMap::ComponentsDiagram.new(@components, hide_ungrouped: params[:top_level] == '0')
       @status = WoodsMap::LandscapeStatus.new(repository, landscape: @landscape, hotspots: @hotspots,
                                                           components: @components)
+      @app_type_counts = application_type_counts(repository)
+      @total_units = repository.unit_listing.values.sum(&:size)
+    end
+
+    def application_type_counts(repository)
+      counts = repository.unit_listing.transform_values(&:size).reject do |type, n|
+        n.zero? || WoodsMap::Components::EXCLUDED.include?(type)
+      end
+      counts.sort_by { |type, n| [APP_TYPE_ORDER.index(type) || APP_TYPE_ORDER.size, -n, type] }
     end
 
     def landscape_for(repository)
@@ -137,7 +158,7 @@ module WoodsMap
     end
 
     def needs_attribution
-      'This generation has no container attribution (Woods W-9, metadata.container); ' \
+      'This generation has no container attribution (metadata.container); ' \
         'extract again with a Woods that publishes it.'
     end
 

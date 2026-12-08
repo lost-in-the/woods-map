@@ -7,9 +7,9 @@ RSpec.describe WoodsMap::Passage do
     end
   end
 
-  it 'takes the requested action, or the first one' do
+  it 'takes the requested action, or the primary routed RESTful action' do
     expect(passage('UsersController', action: 'show').action).to eq('show')
-    expect(passage('UsersController', action: 'nope').action).to eq('create')
+    expect(passage('UsersController', action: 'nope').action).to eq('index')
   end
 
   it 'reads the route, the declaration and the path params of the action' do
