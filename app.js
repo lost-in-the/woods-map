@@ -326,7 +326,9 @@ function relations(id) {
     if (!U[other]) return; const e = {id: other, via, dir};
     const f = D.families.find(x => x.id === (FAMV[via] || 'reference')).id;
     (fam[f] ||= new Map());
-    if (!fam[f].has(other)) fam[f].set(other, e);
+    // One line per part and direction; when two links join the same pair, keep the stronger (belongs to beats has many).
+    const k = other + '|' + dir, had = fam[f].get(k), R = {belongs_to: 0, has_one: 1, has_many: 2, has_and_belongs_to_many: 3, inheritance: 4};
+    if (!had || (R[via] ?? 9) < (R[had.via] ?? 9)) fam[f].set(k, e);
   };
   // Incoming links first: when B belongs to A and A has many B, B depends on A,
   // so B belongs under "Uses A", not under "A uses".
@@ -359,11 +361,14 @@ function ladderHtml(u) {
     const migs = list.filter(isMig); list = list.filter(e => !isMig(e));
     const strong = list.filter(e => e.f !== 'reference'), ment = list.filter(e => e.f === 'reference');
     const open = S.expanded[key], cap = open ? 999 : Math.max(6, list.filter(e => e.via === 'belongs_to').length), mcap = open ? 999 : 3;
-    let h = strong.length ? `<ul class="links">${strong.slice(0, cap).map(e => `<li><i class="dot" style="background:${FAM_COLOR(e.f)}" title="${esc(D.families.find(x => x.id === e.f).name)}"></i>${ulink(e.id)}${chgPill(e.id)} <span class="via">${esc(D.viaWords[e.via] || e.via)}</span></li>`).join('')}</ul>` : '';
-    if (ment.length) h += `<div class="ment"><span class="faint">${dir === 'in' ? 'Its name also appears in the code of' : 'Also mentions by name'}</span> ${ment.slice(0, mcap).map(e => ulink(e.id) + chgPill(e.id)).join('<span class="faint">, </span>')}</div>`;
-    if (migs.length) h += `<div class="ment"><span class="faint">${migs.length === 1 ? 'Migration' : migs.length + ' migrations'}</span> ${migs.slice(0, open ? 999 : 2).map(e => ulink(e.id)).join('<span class="faint">, </span>')}</div>`;
-    const more = Math.max(0, strong.length - cap) + Math.max(0, ment.length - mcap) + (open ? 0 : Math.max(0, migs.length - 2));
-    if (more) h += `<button class="small" data-expand="${esc(key)}">Show ${more} more</button>`;
+    // Each link reads as a sentence, so its direction never depends on the column: "Card belongs to Board", "Board belongs to Account".
+    const me = `<span class="via">${esc(u.label)}</span>`;
+    const line = e => { const w = `<span class="via">${esc(D.viaWords[e.via] || e.via)}</span>`, it = ulink(e.id) + chgPill(e.id);
+      return `<li><i class="dot" style="background:${FAM_COLOR(e.f)}" title="${esc(D.families.find(x => x.id === e.f).name)}"></i>${dir === 'in' ? `${it} ${w} ${me}` : `${me} ${w} ${it}`}</li>`; };
+    const btn = (n, what) => n > 0 ? `<button class="small" data-expand="${esc(key)}">Show ${n} more${what}</button>` : '';
+    let h = strong.length ? `<ul class="links">${strong.slice(0, cap).map(line).join('')}</ul>${btn(strong.length - cap, '')}` : '';
+    if (ment.length) h += `<div class="ment"><span class="faint">${dir === 'in' ? 'Its name also appears in the code of' : 'Also mentions by name'}</span> ${ment.slice(0, mcap).map(e => ulink(e.id) + chgPill(e.id)).join('<span class="faint">, </span>')}${btn(ment.length - mcap, ' names')}</div>`;
+    if (migs.length) h += `<div class="ment"><span class="faint">${migs.length === 1 ? 'Migration' : migs.length + ' migrations'}</span> ${migs.slice(0, open ? 999 : 2).map(e => ulink(e.id)).join('<span class="faint">, </span>')}${open ? '' : btn(migs.length - 2, ' migrations')}</div>`;
     return h;
   };
   const rows = D.layers.map(l => {
