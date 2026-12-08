@@ -130,7 +130,7 @@ function unitRows(list, sub) {
   return `<div class="rows">${list.map(u => `<div class="row"><div>${ulink(u.id)} ${chgPill(u.id)}</div><span class="pill">${esc(u.kindLabel)}</span><div class="sub">${esc(sub ? sub(u) : u.purpose || u.area)}</div></div>`).join('')}</div>`;
 }
 function askPanel(k) {
-  if (k === 'where') return `<div class="pick"><p class="muted">Canopy has ${D.areas.length} areas. Pick one to see its most connected parts, or <a href="#map" data-go="map">open the whole map</a>.</p>
+  if (k === 'where') return `<div class="pick"><p class="muted">Canopy has ${D.areas.filter(a => a.id !== 'Shared').length} feature areas, plus shared code they all use. Each card shows an area's most connected parts. To see everything, <a href="#map" data-go="map">open the whole map</a>.</p>
     <div class="questions">${D.areas.filter(a => a.id !== 'Shared').map(a => `<div class="card"><h3>${esc(a.name)}</h3><p class="small muted" style="margin:2px 0 10px">${esc(a.note)}</p>
     ${topUnits(u => u.area === a.id && ['model', 'controller', 'service', 'job'].includes(u.kind), 4).map(u => `<div style="margin:3px 0">${ulink(u.id)} <span class="faint small">${esc(u.kindLabel)}</span></div>`).join('')}
     <button class="small" style="margin-top:8px" data-mapsel-area="${esc(a.id)}">Show ${esc(a.name)} on the map</button></div>`).join('')}</div></div>`;
