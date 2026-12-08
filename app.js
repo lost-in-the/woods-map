@@ -541,6 +541,7 @@ function chapterImpact(ch) {
     `<tr><th scope="row">Changes</th><td>${parts.map(p => ulink(p)).join(', ') || '<span class="faint">no mapped part</span>'}</td></tr>`,
     `<tr><th scope="row">Used by</th><td>${top.length ? `${top.length} other part${top.length > 1 ? 's' : ''}: ${top.slice(0, 5).map(x => ulink(x.id)).join(', ')}${top.length > 5 ? ` and ${top.length - 5} more` : ''}` : '<span class="faint">nothing else links to it</span>'}</td></tr>`,
     `<tr><th scope="row">Runs in</th><td>${flows.length ? `${flows.length} request${flows.length > 1 ? 's' : ''} or job${flows.length > 1 ? 's' : ''}: ${flows.slice(0, 5).map(flowLink).join(', ')}${flows.length > 5 ? ` and ${flows.length - 5} more` : ''}` : '<span class="faint">no traced request or job</span>'}</td></tr>`,
+    (ld => ld.length ? `<tr><th scope="row">Also loaded by</th><td>${ld.length} request${ld.length > 1 ? 's' : ''} whose controller sets it up first: ${ld.slice(0, 5).map(flowLink).join(', ')}${ld.length > 5 ? ` and ${ld.length - 5} more` : ''}</td></tr>` : '')([...new Set(parts.flatMap(flowsLoading))].filter(e => !flows.includes(e))),
     tests ? `<tr><th scope="row">Tests</th><td>${tests} test file${tests > 1 ? 's' : ''} changed too. Tests have no step of their own; each part's page lists its tests.</td></tr>` : ''];
   return `<div class="tablebox" style="margin-top:8px"><table class="facts small"><caption class="sr">What this commit reaches</caption><tbody>${rows.join('')}</tbody></table></div>`;
 }
