@@ -201,13 +201,13 @@ ul.links .via{font-size:12px;color:var(--muted)}
 </head>
 <body>
 <header>
-  <div class="brand"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 5 12h4l-3 5h12l-3-5h4z" fill="var(--accent)"/><rect x="11" y="17" width="2" height="5" fill="var(--accent)"/></svg>Woods Map <span class="muted" style="font-weight:400">· Canopy</span></div>
+  <div class="brand"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 5 12h4l-3 5h12l-3-5h4z" fill="var(--accent)"/><rect x="11" y="17" width="2" height="5" fill="var(--accent)"/></svg>Woods Map <span class="muted" style="font-weight:400" id="appname"></span></div>
   <nav aria-label="Views">
     <button data-go="home">Ask</button><button data-go="map">Map</button><button data-go="flow">Flows</button><button data-go="changes">Changes</button>
   </nav>
   <div class="search"><input id="q" type="search" placeholder="Find anything: Article, publish, invoices…" aria-label="Find a unit" autocomplete="off"><div class="sugg" id="sugg" role="listbox"></div></div>
 </header>
-<main id="view"><div class="loading" id="loading">Loading Canopy's map…</div></main>
+<main id="view"><div class="loading" id="loading">Loading the map…</div></main>
 <div class="trail" id="trail" aria-label="Your trail"></div>
 <div class="peek" id="peek" role="tooltip"></div>
 <script src="app.js"></script>

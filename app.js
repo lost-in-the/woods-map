@@ -1,5 +1,6 @@
 {
-/* Woods Map prototype. Data comes from data/data.json, exported from a Woods index. */
+/* Woods Map prototype. Data comes from data/data.json (or data/<app>/data.json with ?app=<app>), exported from a Woods index. */
+const APP_DIR = (n => n ? `data/${n}/` : 'data/')((new URLSearchParams(location.search).get('app') || '').replace(/[^a-z0-9-]/g, ''));
 const $ = (s, r = document) => r.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const store = {
@@ -136,7 +137,7 @@ function unitRows(list, sub) {
   return `<div class="rows">${list.map(u => `<div class="row"><div>${ulink(u.id)} ${chgPill(u.id)}</div><span class="pill">${esc(u.kindLabel)}</span><div class="sub">${esc(sub ? sub(u) : u.purpose || u.area)}</div></div>`).join('')}</div>`;
 }
 function askPanel(k) {
-  if (k === 'where') return `<div class="pick"><p class="muted">Canopy has ${D.areas.filter(a => a.id !== 'Shared').length} feature areas, plus shared code they all use. Each card shows an area's most connected parts. To see everything, <a href="#map" data-go="map">open the whole map</a>.</p>
+  if (k === 'where') return `<div class="pick"><p class="muted">${D.app.name} has ${D.areas.filter(a => a.id !== 'Shared').length} feature areas, plus shared code they all use. Each card shows an area's most connected parts. To see everything, <a href="#map" data-go="map">open the whole map</a>.</p>
     <div class="questions">${D.areas.filter(a => a.id !== 'Shared').map(a => `<div class="card"><h3>${esc(a.name)}</h3><p class="small muted" style="margin:2px 0 10px">${esc(a.note)}</p>
     ${topUnits(u => u.area === a.id && ['model', 'controller', 'service', 'job'].includes(u.kind), 4).map(u => `<div style="margin:3px 0">${ulink(u.id)} <span class="faint small">${esc(u.kindLabel)}</span></div>`).join('')}
     <button class="small" style="margin-top:8px" data-area="${esc(a.id)}">Open ${esc(a.name)}</button></div>`).join('')}</div></div>`;
@@ -152,14 +153,14 @@ function askPanel(k) {
     for (const e of Object.keys(D.flows)) (groups[flowArea(e)] ||= []).push(e);
     return `<div class="pick">${D.areas.filter(a => groups[a.id]).map(a => `<div class="grouphead">${esc(a.name)}</div><div class="rows">${groups[a.id].sort((x, y) => D.flows[y].stops.length - D.flows[x].stops.length).slice(0, 8).map(e => `<div class="row"><div><a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a></div><span class="small muted">${D.flows[e].stops.length} stops</span><div class="sub mono">${esc(e)}</div></div>`).join('')}</div>`).join('')}</div>`;
   }
-  if (k === 'changed') { const c = D.changes; return `<div class="pick card"><p style="margin:0 0 10px">${c.commits.length} commits changed ${changedParts().length} parts of the app. The latest is <b>${esc([...c.commits].sort((a, b) => b.date.localeCompare(a.date))[0].message)}</b>, ${esc(when([...c.commits].sort((a, b) => b.date.localeCompare(a.date))[0].date))}. The review reads them riskiest first, not by date.</p>
+  if (k === 'changed') { const c = D.changes; return `<div class="pick card"><p style="margin:0 0 10px">${c.commits.length} commits changed ${changedParts().length} parts of the app. ${(l => `The latest to change app code is <b>${esc(l.message)}</b>, ${esc(when(l.date))}.`)(chs.map(x => x.commit).sort((a, b) => b.date.localeCompare(a.date))[0])} The review reads them riskiest first, not by date.</p>
     <div class="rows">${c.chapters.map((ch, i) => `<div class="row"><div><b>${i + 1}. ${esc(ch.commit.message)}</b></div><span class="pill ${i === 0 ? 'risk' : ''}">${i === 0 ? 'read first' : 'then'}</span><span class="small muted">${esc(when(ch.commit.date || (c.commits.find(x => x.sha === ch.commit.sha) || {}).date || ''))}</span><div class="sub">${esc(ch.why.join('; '))}</div></div>`).join('')}</div>
     <div style="margin-top:12px"><button class="primary" data-go="changes">Start the review</button></div></div>`; }
   return '';
 }
 function viewHome() {
   const last = S.trail.slice().reverse().find(t => t.view === 'unit' || t.view === 'flow');
-  return `<section><h1>What do you want to know about Canopy?</h1>
+  return `<section><h1>What do you want to know about ${esc(D.app.name)}?</h1>
     <p class="lead">${esc(D.app.about)} Pick a question; you can always get back here from the bar at the bottom.</p>
     ${last ? `<div class="resume"><span class="muted">Pick up where you left off:</span><button ${last.view === 'unit' ? `data-open="${esc(last.id)}"` : `data-flow="${esc(last.id)}"`}>${esc(last.label)}</button></div>` : ''}
     <div class="questions">${QUESTIONS.map(([k, t, s]) => `<button class="q" data-ask="${k}" aria-pressed="${S.ask === k}">${svgIcon(k)}<div><b>${esc(t)}</b><span>${esc(s)}</span></div></button>`).join('')}</div>
@@ -180,8 +181,13 @@ const changedCount = us => us.filter(u => u.changed || u.new).length;
 const changedParts = () => Object.values(U).filter(u => u.changed && u.kind !== 'caching' && !/^app\//.test(u.id));
 const when = iso => new Date(iso).toLocaleString(undefined, {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
 function commitList() {
+  const chi = new Map(D.changes.chapters.map((ch, i) => [ch.commit.sha, i]));
   const cs = [...D.changes.commits].sort((a, b) => b.date.localeCompare(a.date));
-  return `<div class="tablebox"><table class="commits"><thead><tr><th>When</th><th>Commit, newest first</th><th class="num">Files</th></tr></thead><tbody>${cs.map((c, i) => `<tr><td class="small" style="white-space:nowrap">${esc(when(c.date))}${i === 0 ? ' <span class="pill">latest</span>' : ''}</td><td>${esc(c.message)} <span class="mono small faint">${esc(c.sha)}</span></td><td class="num">${c.files.length}</td></tr>`).join('')}</tbody></table></div>`;
+  const code = cs.filter(c => chi.has(c.sha)), other = cs.filter(c => !chi.has(c.sha));
+  const row = (c, i) => `<tr><td class="small" style="white-space:nowrap">${esc(when(c.date))}${i === 0 && c === cs[0] ? ' <span class="pill">latest</span>' : ''}</td><td>${chi.has(c.sha) ? `<a href="#changes" data-chapter="${chi.get(c.sha)}" data-step="0">${esc(c.message)}</a>` : esc(c.message)} <span class="mono small faint">${esc(c.sha)}</span></td><td class="num">${c.files.length}</td></tr>`;
+  const table = list => `<div class="tablebox"><table class="commits"><thead><tr><th>When</th><th>Commit, newest first</th><th class="num">Files</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>`;
+  return (code.length > 8 ? `<details><summary>${code.length} commits that change app code, newest first</summary>${table(code)}</details>` : table(code))
+    + (other.length ? `<details><summary>${other.length} more commit${other.length > 1 ? 's' : ''} changed no app code: dependencies, tests, assets or settings</summary>${table(other)}</details>` : '');
 }
 function mapTools() {
   return `<div class="atlas-tools"><button class="small" data-toggle="marks" aria-pressed="${S.marks}">Mark recent changes</button>
@@ -348,7 +354,7 @@ function viewUnit() {
 async function loadRules() {
   const box = $('#rules'); if (!box) return;
   try {
-    if (!SRC) { const r = await fetch('data/source.json'); SRC = await r.json(); }
+    if (!SRC) { const r = await fetch(APP_DIR + 'source.json'); SRC = await r.json(); }
     const e = SRC[S.unit], code = typeof e === 'string' ? e : e?.code || '';
     const rules = [...code.matchAll(/^\s*def (\w+\?)\s*(?:=\s*(.+))?$/gm)].map(m => [m[1], (m[2] || '').trim()]);
     box.outerHTML = rules.length ? `<div class="tablebox"><table><thead><tr><th>Rule</th><th>Allows it when</th></tr></thead><tbody>${rules.map(([n, b]) => `<tr><td class="mono">${esc(n)}</td><td class="mono small">${b ? esc(b) : '<span class="faint">several lines, see the code</span>'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="small muted">No rules found in its code.</p>';
@@ -357,7 +363,7 @@ async function loadRules() {
 async function loadSource() {
   const box = $('#src'); if (!box) return;
   try {
-    if (!SRC) { const r = await fetch('data/source.json'); SRC = await r.json(); }
+    if (!SRC) { const r = await fetch(APP_DIR + 'source.json'); SRC = await r.json(); }
     const entry = SRC[S.unit], code = typeof entry === 'string' ? entry : entry?.code, start = entry?.start || 1;
     box.innerHTML = code ? `<pre class="src" style="counter-reset:l ${start - 1}">${code.split('\n').filter(l => !BANNER.test(l)).map(l => `<span>${esc(l) || ' '}</span>`).join('')}</pre>` : 'No code stored for this one.';
   } catch (e) { box.textContent = 'The code could not be loaded.'; }
@@ -426,7 +432,7 @@ function viewChanges() {
   const allSteps = chs.flatMap((ch, ci) => ch.steps.map((s, si) => ({ci, si, s})));
   const done = allSteps.filter(x => S.reviewed[x.ci + ':' + x.s.label]).length;
   const head = `<section><h1>What changed</h1>
-    <p class="lead">${c.commits.length} commits changed ${changedParts().length} parts of Canopy. The review below reads each commit as a chapter, riskiest first; each step is one part, in the order a request reaches it.</p>
+    <p class="lead">${chs.length === c.commits.length ? `${c.commits.length} commits` : `${chs.length} of ${c.commits.length} commits`} changed ${changedParts().length} parts of ${esc(D.app.name)}. ${(l => `The latest to change app code is <b>${esc(l.message)}</b>, ${esc(when(l.date))}.`)(chs.map(x => x.commit).sort((a, b) => b.date.localeCompare(a.date))[0])} The review below reads each commit as a chapter, riskiest first; each step is one part, in the order a request reaches it.</p>
     ${commitList()}
     <div class="tri"><div class="card caused"><b>${c.caused.length}</b>risks caused by these changes<div class="small muted">${c.caused.map(r => esc(r.kind.replace(/_/g, ' ') + ' in ' + r.unit)).join('; ')}</div></div>
       <div class="card affected"><b>${affFlows.size}</b>requests and jobs that now behave differently<div class="small muted">${[...affFlows].slice(0, 4).map(e => esc(flowTitle(e))).join('; ')}${affFlows.size > 4 ? '…' : ''}</div></div>
@@ -437,7 +443,7 @@ function viewChanges() {
   }
   const ch = chs[S.chapter], s = ch.steps[S.step];
   const key = S.chapter + ':' + s.label;
-  const toc = chs.map((x, ci) => `<div class="grouphead">Chapter ${ci + 1}</div><div class="rows">${x.steps.map((st, si) => {
+  const toc = chs.map((x, ci) => `<div class="grouphead" title="${esc(x.commit.message)}">${ci + 1}. ${esc(x.commit.message.length > 60 ? x.commit.message.slice(0, 58) + '…' : x.commit.message)}</div><div class="rows">${x.steps.map((st, si) => {
     const on = S.reviewed[ci + ':' + st.label];
     return `<button data-chapter="${ci}" data-step="${si}"><div class="row ${ci === S.chapter && si === S.step ? 'cur' : ''}"><span class="check ${on ? 'on' : ''}">${on ? '✓' : ''}</span><div><div>${esc(st.label)}</div><div class="small muted">${esc(st.items[0]?.text || '')}</div></div></div></button>`;
   }).join('')}</div>`).join('');
@@ -453,7 +459,7 @@ function viewChanges() {
         <div class="title" style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-top:4px"><h2>${s.unit ? ulink(s.unit, s.label) : esc(s.label)}</h2>${s.unit ? kindPill(s.unit) : ''}${chgPill(s.unit)}</div>
         ${s.items.map(i => `<p class="sentence">${esc(i.text)}</p>`).join('')}
         ${also.length ? `<div class="note warn"><b>This runs on every save that meets its condition, not only in the change's own request.</b> Today that includes ${also.map(e => `<a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a>`).join(', ')}.</div>` : ''}
-        ${s.items.some(i => i.risk === 'access') ? `<div class="note warn"><b>Who can do what changes here.</b> People who are not editors will now be stopped on: ${s.flows.map(e => `<a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a>`).join(', ')}.</div>` : ''}
+        ${s.items.some(i => i.risk === 'access') ? `<div class="note warn"><b>Who can do what changes here.</b> ${s.items.filter(i => i.risk === 'access').map(i => esc(i.text)).join('; ')}. It applies on: ${s.flows.map(e => `<a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a>`).join(', ')}.</div>` : ''}
         ${s.flows.length && !also.length && !s.items.some(i => i.risk === 'access') ? `<p class="small muted">On ${s.flows.length} request${s.flows.length > 1 ? 's' : ''} or job${s.flows.length > 1 ? 's' : ''}: ${s.flows.slice(0, 5).map(e => `<a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a>`).join(', ')}</p>` : ''}
         ${s.diff.length ? (() => { const body = diffHtml(s.diff); return `<details open style="margin-top:10px"><summary>The code change (${diffHtml.add} added, ${diffHtml.del} removed)</summary>${body}</details>`; })() : ''}</div>
       <div class="navbtns"><button data-step-go="-1" ${isFirst ? 'disabled' : ''}>Previous</button>
@@ -539,7 +545,7 @@ window.addEventListener('scroll', hidePeek, {passive: true});
 /* ---------- boot ---------- */
 (async () => {
   try {
-    const r = await fetch('data/data.json');
+    const r = await fetch(APP_DIR + 'data.json');
     D = await r.json();
   } catch (e) { $('#loading').textContent = 'The map data could not be loaded.'; return; }
   U = D.units;
@@ -553,7 +559,10 @@ window.addEventListener('scroll', hidePeek, {passive: true});
     if (st.unit && o.unit && st.unit !== o.unit && U[st.unit] && U[o.unit] && !known.has(st.unit + '>' + o.unit)) { known.add(st.unit + '>' + o.unit); D.edges.push([st.unit, o.unit, 'flow_call', 'request']); }
   for (const [a, b, via, fam] of D.edges) { (OUT[a] ||= []).push({to: b, via, fam}); (IN[b] ||= []).push({from: a, via, fam}); FAMV[via] = fam; }
   IDX = searchIndex();
-  if (!U[S.unit]) S.unit = 'Article';
+  if (!U[S.unit]) S.unit = Object.values(U).filter(u => u.kind === 'model' && !u.plumbing).sort((a, b) => (b.importance || 0) - (a.importance || 0))[0]?.id || Object.keys(U)[0];
+  if (!D.areas.some(a => a.id === S.area)) S.area = D.areas[0].id;
+  $('#appname').textContent = '· ' + D.app.name;
+  document.title = 'Woods Map · ' + D.app.name;
   if (!D.flows[S.flow]) S.flow = Object.keys(D.flows)[0];
   // Preview links: ?view=unit&unit=Article (used to check each view; plain hash routes still work)
   const qp = new URLSearchParams(location.search);
