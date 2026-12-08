@@ -305,6 +305,14 @@ function factsHtml(u) {
     out.push(f.callbacks.length ? tbl(['When', 'Runs', 'Effect'], f.callbacks.map(c => `<tr><td class="mono">${esc(c.event)}</td><td>${codeName(c.name)}${c.if ? `<div class="small muted">${esc(c.if)}</div>` : ''}</td><td class="small">${c.effects.length ? c.effects.map(fx => (m => m && U[m[2]] ? `${esc(m[1])} ${ulink(m[2], m[2])}` : esc(fx))(fx.match(/^(enqueues|delivers|calls) ([\w:]+)$/))).join('; ') : '—'}</td></tr>`)) : '<p class="small muted">None.</p>');
     if (f.framework_callbacks) out.push(`<p class="small faint">${f.framework_callbacks} more callbacks come from Rails itself and are hidden.</p>`);
     out.push(`<div class="grouphead">Associations</div>` + tbl(['Kind', 'Name', 'Model'], f.associations.map(a => `<tr><td class="mono small">${esc(a[0])}</td><td class="mono">${esc(a[1])}</td><td>${ulink(a[2], a[2])}${a[3] ? ` <span class="faint small">through ${esc(a[3])}</span>` : ''}</td></tr>`)));
+    if (f.methods?.length) {
+      const groups = new Map(); for (const m of f.methods) { const o = m[3] || u.id; if (!groups.has(o)) groups.set(o, []); groups.get(o).push(m); }
+      const order = [...groups.keys()].sort((a, b) => (a === u.id ? -1 : b === u.id ? 1 : 0) || groups.get(b).length - groups.get(a).length);
+      const pub = f.methods.filter(m => m[2] === 'public').length;
+      const nm = m => `<code title="${esc(`${m[2]} ${m[1]} method, line ${m[4] ?? '?'} of ${m[3] || u.id}`)}">${m[1] === 'class' ? 'self.' : ''}${esc(m[0])}</code>`;
+      out.push(`<details id="methbox"><summary>${f.methods.length} methods <span class="small faint" style="margin-left:6px">${pub} public, written in ${groups.size} file${groups.size > 1 ? 's' : ''}</span></summary>${tbl(['Written in', 'Public, others can call these', 'Private'], order.map(o => { const ms = groups.get(o), p = ms.filter(m => m[2] === 'public'), q = ms.filter(m => m[2] !== 'public');
+        return `<tr><td>${o === u.id ? `<b>${esc(u.label)}</b> itself` : ulink(o, o)}</td><td class="small methods">${p.map(nm).join(' ') || '—'}</td><td class="small faint methods">${q.map(nm).join(' ') || '—'}</td></tr>`; }))}</details>`);
+    }
     if (f.scopes.length) out.push(`<div class="grouphead">Scopes</div><div class="badges">${f.scopes.map(s => `<span class="beacon">${esc(s)}</span>`).join('')}</div>`);
     const cu = S.colUse && S.colUse.startsWith(u.id + '|') ? S.colUse.slice(u.id.length + 1) : null;
     out.push(`<details id="colbox"${cu ? ' open' : ''}><summary>${f.columns.length} table columns <span class="small faint" style="margin-left:6px">and where each is used</span></summary>${tbl(['Column', 'Type', ''], f.columns.map(c => `<tr><td class="mono">${esc(c[0])}</td><td class="small muted">${esc(c[1])}</td><td>${c[0] === 'id' ? '' : `<button class="small" data-coluse="${esc(u.id + '|' + c[0])}" aria-expanded="${cu === c[0]}">${cu === c[0] ? 'Hide' : 'Where it is used'}</button>`}</td></tr>${cu === c[0] ? `<tr><td colspan="3" id="coluse" class="small">Looking through the code…</td></tr>` : ''}`))}</details>`);
@@ -431,13 +439,26 @@ function reachOf(id) {
   for (const e of IN[id] || []) if (e.fam !== 'tests' && !skip(e.from)) { d1.add(e.from); if (e.fam !== 'reference') strong.add(e.from); }
   // Jobs and mail its own callbacks queue: they receive the record, so they change with it.
   for (const cb of U[id]?.facts?.callbacks || []) for (const fx of cb.effects || []) { const m = fx.match(/^(?:enqueues|delivers) ([\w:]+)$/); if (m && U[m[1]] && m[1] !== id) { d1.add(m[1]); strong.add(m[1]); } }
-  for (const a of d1) for (const e of IN[a] || []) if (e.fam !== 'tests' && e.fam !== 'reference' && !skip(e.from) && !d1.has(e.from)) d2.add(e.from);
+  const via = new Map();
+  for (const a of [...d1].sort((x, y) => byImp(U[x], U[y]))) for (const e of IN[a] || []) if (e.fam !== 'tests' && e.fam !== 'reference' && !skip(e.from) && !d1.has(e.from)) { d2.add(e.from); if (!via.has(e.from)) via.set(e.from, a); }
   const group = set => { const g = REACH_GROUPS.map(() => []); for (const x of set) g[REACH_GROUPS.findIndex(([, t]) => t(U[x].kind))].push(x); return g; };
   const weak = [...d1].filter(x => !strong.has(x));
   const g1 = group([...d1].filter(x => strong.has(x)));
   g1.push(weak);
   const g2 = group(d2); g2.push([]);
-  return {g1, g2, n1: d1.size, n2: d2.size};
+  const areas = new Map(); for (const [set, k] of [[d1, 0], [d2, 1]]) for (const x of set) { const a = U[x].area || 'Shared'; if (!areas.has(a)) areas.set(a, [[], []]); areas.get(a)[k].push(x); }
+  return {g1, g2, n1: d1.size, n2: d2.size, via, areas};
+}
+// Which parts of the app a change reaches: one bar per area, solid for direct links, pale for one step further.
+function spreadHtml(u, r, open) {
+  const rows = [...r.areas.entries()].map(([a, [l1, l2]]) => [a, l1.length, l2.length]).sort((x, y) => (y[1] + y[2]) - (x[1] + x[2]));
+  if (rows.length < 2) return '';
+  const max = Math.max(...rows.map(x => x[1] + x[2])), home = u.area || 'Shared';
+  const shown = rows.slice(0, S.expanded[u.id + '|spread'] ? 99 : 8);
+  return `<div class="spread"><p style="margin:0 0 6px"><b>${rows.length}</b> areas of the app${rows.length > 1 ? `, ${rows.filter(x => x[0] !== home).length} besides ${esc(areaName(home))}` : ''}</p>
+    ${shown.map(([a, n1, n2]) => `<button class="sp-row" data-reach="${esc(u.id + '|a|' + a)}" aria-expanded="${open === 'a|' + a}"><span class="sp-name">${esc(areaName(a))}</span><span class="sp-bar"><span class="sp-d1" style="width:${(n1 / max * 100).toFixed(1)}%"></span><span class="sp-d2" style="width:${(n2 / max * 100).toFixed(1)}%"></span></span><span class="sp-n">${n1}${n2 ? ` + ${n2}` : ''}</span></button>`).join('')}
+    ${rows.length > 8 && !S.expanded[u.id + '|spread'] ? `<button class="small" data-expand="${esc(u.id)}|spread">Show ${rows.length - 8} more areas</button>` : ''}
+    <div class="sp-key faint"><span class="k1"></span>direct <span class="k2"></span>one step further</div></div>`;
 }
 function reachHtml(u) {
   const r = reachOf(u.id); if (r.n1 + r.n2 < 3) return '';
@@ -450,11 +471,15 @@ function reachHtml(u) {
   const names = [...REACH_GROUPS.map(g => g[0]), MENTION_ROW];
   const rows = names.map((name, i) => (r.g1[i].length || r.g2[i].length) ? `<tr${i === REACH_GROUPS.length ? ' class="weakrow"' : ''}><th scope="row">${esc(name)}${i === REACH_GROUPS.length ? '<div class="small faint">check by hand</div>' : ''}</th><td>${cell(r.g1[i], '1|' + i)}</td><td>${cell(r.g2[i], '2|' + i)}</td></tr>` : '').join('');
   let list = '';
-  if (open) { const [d, i] = open.split('|'), items = (d === '1' ? r.g1 : r.g2)[+i].map(x => U[x]).sort(byImp);
-    list = `<div class="reachlist"><p class="small muted" style="margin:0 0 6px">${+i === REACH_GROUPS.length ? `Code that mentions ${esc(u.label)} by name, with no link the index could confirm` : `${esc(REACH_GROUPS[+i][0])}, ${d === '1' ? `linked to ${esc(u.label)} directly` : 'one step further out'}`}:</p><div class="chips">${items.slice(0, S.expanded['reach|' + open] ? 999 : 40).map(x => ulink(x.id) + chgPill(x.id)).join('')}</div>${items.length > 40 && !S.expanded['reach|' + open] ? `<button class="small" data-expand="reach|${esc(open)}">Show all ${items.length}</button>` : ''}</div>`; }
+  const thru = x => r.via.has(x) ? ` <span class="small faint">through ${esc(U[r.via.get(x)].label)}</span>` : '';
+  if (open && open.startsWith('a|')) { const a = open.slice(2), [l1, l2] = r.areas.get(a) || [[], []];
+    const chips = (ids, far) => ids.map(x => U[x]).sort(byImp).map(x => ulink(x.id) + chgPill(x.id) + (far ? thru(x.id) : '')).join('');
+    list = `<div class="reachlist"><p class="small muted" style="margin:0 0 6px">In ${esc(areaName(a))}, linked to ${esc(u.label)} directly (${l1.length}):</p><div class="chips">${chips(l1) || '<span class="faint">none</span>'}</div>${l2.length ? `<p class="small muted" style="margin:10px 0 6px">One step further out (${l2.length}):</p><div class="chips">${chips(l2, true)}</div>` : ''}</div>`; }
+  else if (open) { const [d, i] = open.split('|'), items = (d === '1' ? r.g1 : r.g2)[+i].map(x => U[x]).sort(byImp);
+    list = `<div class="reachlist"><p class="small muted" style="margin:0 0 6px">${+i === REACH_GROUPS.length ? `Code that mentions ${esc(u.label)} by name, with no link the index could confirm` : `${esc(REACH_GROUPS[+i][0])}, ${d === '1' ? `linked to ${esc(u.label)} directly` : 'one step further out'}`}:</p><div class="chips">${items.slice(0, S.expanded['reach|' + open] ? 999 : 40).map(x => ulink(x.id) + chgPill(x.id) + (d === '2' ? thru(x.id) : '')).join('')}</div>${items.length > 40 && !S.expanded['reach|' + open] ? `<button class="small" data-expand="reach|${esc(open)}">Show all ${items.length}</button>` : ''}</div>`; }
   return `<h2>If it changes</h2><p class="small muted" style="margin-top:-4px">What depends on ${esc(u.label)}, and what depends on those. Press a number to list them.</p>
     <div class="reach"><div class="tablebox"><table class="facts reachtbl"><thead><tr><th></th><th>Directly</th><th>One step further</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <div class="reachside small">${reqs ? `<p><b>${reqs}</b> traced request${reqs > 1 ? 's' : ''} run or load it <a href="#reqs" data-scroll="reqs">see below</a></p>` : ''}<p><b>${tests}</b> test file${tests === 1 ? ' covers' : 's cover'} it directly${inclTests ? `, plus ${inclTests} for the concerns it includes` : ''}${tests || inclTests ? '' : ', so a change here is not caught by its own tests'}</p></div></div>${list}`;
+    <div class="reachside small">${spreadHtml(u, r, open)}${reqs ? `<p><b>${reqs}</b> traced request${reqs > 1 ? 's' : ''} run or load it <a href="#reqs" data-scroll="reqs">see below</a></p>` : ''}<p><b>${tests}</b> test file${tests === 1 ? ' covers' : 's cover'} it directly${inclTests ? `, plus ${inclTests} for the concerns it includes` : ''}${tests || inclTests ? '' : ', so a change here is not caught by its own tests'}</p></div></div>${list}`;
 }
 function viewUnit() {
   const u = U[S.unit]; if (!u) return '<div class="empty">Pick something first.</div>';
