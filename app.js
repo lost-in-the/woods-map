@@ -313,7 +313,8 @@ function factsHtml(u) {
       out.push(`<details id="methbox"><summary>${f.methods.length} methods <span class="small faint" style="margin-left:6px">${pub} public, written in ${groups.size} file${groups.size > 1 ? 's' : ''}</span></summary>${tbl(['Written in', 'Methods'], order.map(o => { const ms = groups.get(o), p = ms.filter(m => m[2] === 'public'), q = ms.filter(m => m[2] !== 'public');
         return `<tr><td>${o === u.id ? `<b>${esc(u.label)}</b> itself` : ulink(o, o)}</td><td class="small methods">${p.length ? `<div><span class="mlab">Public</span>${p.map(nm).join(' ')}</div>` : ''}${q.length ? `<div class="faint"><span class="mlab">Private</span>${q.map(nm).join(' ')}</div>` : ''}</td></tr>`; }))}<p class="small faint">Public methods are the ones other code can call. Hover a name for its line.</p></details>`);
     }
-    if (f.scopes.length) out.push(`<div class="grouphead">Scopes</div><div class="badges">${f.scopes.map(s => `<span class="beacon">${esc(s)}</span>`).join('')}</div>`);
+    out.push(rulesHtml(u, tbl));
+    if (f.scopes.length && !(f.scope_bodies || []).length) out.push(`<div class="grouphead">Scopes</div><div class="badges">${f.scopes.map(s => `<span class="beacon">${esc(s)}</span>`).join('')}</div>`);
     const cu = S.colUse && S.colUse.startsWith(u.id + '|') ? S.colUse.slice(u.id.length + 1) : null;
     out.push(`<details id="colbox"${cu ? ' open' : ''}><summary>${f.columns.length} table columns <span class="small faint" style="margin-left:6px">and where each is used</span></summary>${tbl(['Column', 'Type', ''], f.columns.map(c => `<tr><td class="mono">${esc(c[0])}</td><td class="small muted">${esc(c[1])}</td><td>${c[0] === 'id' ? '' : `<button class="small" data-coluse="${esc(u.id + '|' + c[0])}" aria-expanded="${cu === c[0]}">${cu === c[0] ? 'Hide' : 'Where it is used'}</button>`}</td></tr>${cu === c[0] ? `<tr><td colspan="3" id="coluse" class="small">Looking through the code…</td></tr>` : ''}`))}</details>`);
   } else if (u.kind === 'controller') {
@@ -338,11 +339,23 @@ function factsHtml(u) {
     out.push(`<p class="small">Used by ${(f.models || []).map(m => ulink(m, m)).join(', ') || 'no model'}.</p>` + tbl(['Column', 'Type'], f.columns.map(c => `<tr><td class="mono">${esc(c[0])}</td><td class="small muted">${esc(c[1])}</td></tr>`)));
   } else if (u.kind === 'concern') {
     out.push(`<p class="small">A ${esc(f.scope || '')} concern. Adds methods ${(f.methods || []).map(m => `<code>${esc(m)}</code>`).join(', ') || '—'}${f.callbacks?.length ? `, callbacks ${f.callbacks.map(c => codeName(c)).join(', ')}` : ''}${f.scopes?.length ? `, scopes ${f.scopes.map(c => `<code>${esc(c)}</code>`).join(', ')}` : ''}.</p>`);
+    out.push(rulesHtml(u, tbl));
   }
   const recent = (f.git?.recent || []).filter(c => !/^Merge (remote-tracking branch|branch|pull request)\b/.test(c[1])).slice(0, 4);
   const chapOf = sha => D.changes?.chapters.findIndex(ch => sha && ch.commit.sha && (sha.startsWith(ch.commit.sha) || ch.commit.sha.startsWith(sha)));
   if (recent.length) out.push(`<div class="grouphead">Recent history</div><div class="rows">${recent.map(c => { const ci = chapOf(c[0]); return `<div class="row"><div>${ci >= 0 ? `<a href="#changes" data-chapter="${ci}" data-step="0">${esc(c[1])}</a>` : esc(c[1])}</div><span class="small faint">${ci >= 0 ? 'in the review' : `<span class="mono">${esc(c[0])}</span>`}</span></div>`; }).join('')}</div>${recent.some(c => chapOf(c[0]) >= 0) ? '' : '<p class="small faint">None of these is part of the changes under review.</p>'}`);
   return out.join('');
+}
+// One-line predicates (admin?, can_change?) and scope bodies, so a reader sees what a rule checks.
+function rulesHtml(u, tbl) {
+  const f = u.facts || {}, src = [u.id, ...(u.kind === 'model' ? (f.concerns || []).filter(c => U[c]?.facts?.rules?.length) : [])];
+  const rows = src.flatMap(o => (U[o]?.facts?.rules || []).map(r => [o, ...r]));
+  const scopes = f.scope_bodies || [];
+  if (!rows.length && !scopes.length) return '';
+  const many = rows.length > 8;
+  const table = rows.length ? tbl(src.length > 1 ? ['Rule', 'What it checks', 'Written in'] : ['Rule', 'What it checks'], rows.map(r => `<tr><td class="mono" title="${esc(`line ${r[3]} of ${r[0]}`)}">${esc(r[1])}</td><td class="mono small">${esc(r[2])}</td>${src.length > 1 ? `<td class="small">${r[0] === u.id ? 'itself' : ulink(r[0], r[0])}</td>` : ''}</tr>`)) : '';
+  const sc = scopes.length ? `<div class="grouphead">What each scope selects</div>` + tbl(['Scope', 'Selects'], scopes.map(x => `<tr><td class="mono">${esc(x[0])}</td><td class="mono small">${esc(x[1])}</td></tr>`)) : '';
+  return rows.length ? (many ? `<details id="rulebox"><summary>${rows.length} yes-or-no rules <span class="small faint" style="margin-left:6px">and what each checks</span></summary>${table}</details>${sc}` : `<div class="grouphead">Yes-or-no rules and what each checks</div>${table}${sc}`) : sc;
 }
 function relations(id) {
   const fam = {};
@@ -522,7 +535,9 @@ async function loadColUse() {
     for (const id of scope) {
       const e = SRC[id], code = typeof e === 'string' ? e : e?.code; if (!code || !U[id]) continue;
       const own = id === mid || (OUT[mid] || []).some(x => x.to === id && x.fam === 'structure');
-      const lines = code.split('\n').filter(l => !BANNER.test(l) && !/^\s*#/.test(l) && re.test(l) && (own || !new RegExp(`\\b${c}\\b`).test(l) || /\.|:/.test(l)));
+      // In a view, title: "Edit" or title="..." is an HTML attribute, not the column.
+      const attr = new RegExp(`\\b${c}:\\s*(?:["'\`]|t\\(|I18n\\.)|\\b${c}=["']`, 'g'), view = U[id].kind === 'view_template';
+      const lines = code.split('\n').filter(l => !BANNER.test(l) && !/^\s*#/.test(l) && re.test(view ? l.replace(attr, '') : l) && (own || !new RegExp(`\\b${c}\\b`).test(l) || /\.|:/.test(l)));
       if (!lines.length) continue;
       // A line like tag.title, where tag is another model that has its own title column, is about that model.
       const theirs = l => { const m = l.match(new RegExp(`@?(\\w+)\\.${c}\\b`)); if (!m) return false; const v = m[1].replace(/ies$/, 'y').replace(/s$/, ''), name = v.split('_').filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join('');
