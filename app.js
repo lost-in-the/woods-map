@@ -44,7 +44,7 @@ function flowsThrough(id) { return Object.keys(D.flows).filter(e => D.flows[e].s
 
 /* ---------- navigation and trail ---------- */
 function go(view, opts = {}) {
-  if (opts.unit) { S.unit = opts.unit; store.set('unit', S.unit); }
+  if (opts.unit) { if (opts.unit !== S.unit) S.colUse = null; S.unit = opts.unit; store.set('unit', S.unit); }
   if (opts.flow) { S.flow = opts.flow; store.set('flow', S.flow); }
   if (opts.area) S.area = opts.area;
   if (opts.chapter !== undefined) { S.chapter = opts.chapter; S.step = opts.step || 0; }
@@ -316,7 +316,7 @@ function factsHtml(u) {
     out.push(checksHtml(u, tbl), rulesHtml(u, tbl));
     if (f.scopes.length && !(f.scope_bodies || []).length) out.push(`<div class="grouphead">Scopes</div><div class="badges">${f.scopes.map(s => `<span class="beacon">${esc(s)}</span>`).join('')}</div>`);
     const cu = S.colUse && S.colUse.startsWith(u.id + '|') ? S.colUse.slice(u.id.length + 1) : null;
-    out.push(`<details id="colbox"${cu ? ' open' : ''}><summary>${f.columns.length} table columns <span class="small faint" style="margin-left:6px">and where each is used</span></summary>${tbl(['Column', 'Type', ''], f.columns.map(c => `<tr><td class="mono">${esc(c[0])}</td><td class="small muted">${esc(c[1])}</td><td>${c[0] === 'id' ? '' : `<button class="small" data-coluse="${esc(u.id + '|' + c[0])}" aria-expanded="${cu === c[0]}">${cu === c[0] ? 'Hide' : 'Where it is used'}</button>`}</td></tr>${cu === c[0] ? `<tr><td colspan="3" id="coluse" class="small">Looking through the code…</td></tr>` : ''}`))}</details>`);
+    out.push(`<details id="colbox"${cu || S.colOpen === u.id ? ' open' : ''}><summary>${f.columns.length} table columns <span class="small faint" style="margin-left:6px">and where each is used</span></summary>${tbl(['Column', 'Type', ''], f.columns.map(c => `<tr><td class="mono">${esc(c[0])}</td><td class="small muted">${esc(c[1])}</td><td>${c[0] === 'id' ? '' : `<button class="small" data-coluse="${esc(u.id + '|' + c[0])}">Where it is used</button>`}</td></tr>`))}</details>`);
   } else if (u.kind === 'controller') {
     out.push(`<div class="grouphead">Actions and the checks that run first</div>` + tbl(['Action', 'Route', 'App checks'], f.actions.map(a => `<tr><td class="mono">${esc(a.name)}</td><td>${a.path ? `<a href="#flow" data-flow="${esc(u.id + '#' + a.name)}">${esc(a.verb + ' ' + a.path)}</a>` : '—'}</td><td class="small">${a.filters.length ? a.filters.map(x => codeName(x, false)).join(', ') : '—'}</td></tr>`)));
     if (f.framework_filters) out.push(`<p class="small faint">${f.framework_filters} more checks come from Rails itself and are hidden.</p>`);
@@ -513,18 +513,26 @@ function reachHtml(u) {
 }
 function viewUnit() {
   const u = U[S.unit]; if (!u) return '<div class="empty">Pick something first.</div>';
+  if (S.colUse && S.colUse.startsWith(u.id + '|')) {
+    const col = S.colUse.slice(u.id.length + 1), cols = (u.facts?.columns || []).filter(c => c[0] !== 'id');
+    return `<section><div class="crumbs"><a href="#area" data-area="${esc(u.area)}">${esc(areaName(u.area))}</a> › <a href="#unit" data-coluse="${esc(S.colUse)}">${esc(u.label)}</a> › where a column is used</div>
+      <div class="uhead"><div><h1>Where ${esc(u.label)}.${esc(col)} is used</h1><div class="small muted" style="margin-top:4px">Every place a rename or type change of this column has to touch.</div></div>
+      <div><button data-coluse="${esc(S.colUse)}">Back to ${esc(u.label)}</button></div></div>
+      <div id="coluse" class="small">Looking through the code…</div>
+      <h2>Other columns of ${esc(u.label)}</h2><div class="chips">${cols.filter(c => c[0] !== col).map(c => `<button class="small" data-coluse="${esc(u.id + '|' + c[0])}">${esc(c[0])}</button>`).join(' ')}</div></section>`;
+  }
   const pinned = S.pins.includes(u.id);
   const fl = flowsThrough(u.id);
   return `<section><div class="crumbs"><a href="#map" data-go="map">Map</a> › <a href="#area" data-area="${esc(u.area)}">${esc(areaName(u.area))}</a> › ${esc(layerOf(u.id).name)}</div>
     <div class="uhead"><div><h1>${esc(u.label)}</h1>${u.file ? `<div class="mono small muted" style="margin-top:4px">${esc(u.file)}</div>` : ''}</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button data-pin="${esc(u.id)}" aria-pressed="${pinned}">${pinned ? 'Pinned' : 'Pin it'}</button>${fl.length ? `<button data-flowsof="${esc(u.id)}">Follow a request through it (${fl.length})</button>` : ''}</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button data-pin="${esc(u.id)}" aria-pressed="${pinned}">${pinned ? 'Pinned' : 'Pin it'}</button>${fl.length === 1 ? `<button data-flow="${esc(fl[0])}">Follow the request through it</button>` : fl.length ? `<button data-scroll="reqs">Pick a request through it (${fl.length})</button>` : ''}</div></div>
     <div class="badges"><span class="pill">${esc(u.kindLabel)}</span>${chgPill(u.id)}${u.beacons.map(b => `<span class="beacon">${esc(b)}</span>`).join('')}</div>
     ${u.purpose ? `<p class="lead">${esc(u.purpose)}</p>` : ''}
     ${u.areaGuessed && u.area !== 'Shared' ? `<p class="small faint">Area guessed from the name; it has no namespace.</p>` : ''}
     ${reachHtml(u)}
     <h2>Where it sits</h2>${ladderHtml(u)}
     <div class="cols" style="margin-top:28px"><div><h2>Details</h2>${factsHtml(u) || '<p class="muted">No extra facts for this kind yet.</p>'}</div>
-      <div id="reqs">${fl.length ? `<h2>Requests and jobs through it (${fl.length})</h2><div class="rows">${fl.slice(0, 8).map(e => `<div class="row"><div><a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a></div><span class="small muted">${D.flows[e].stops.length} stops</span></div>`).join('')}</div>${fl.length > 8 ? `<p class="small faint">and ${fl.length - 8} more</p>` : ''}` : ''}
+      <div id="reqs">${fl.length ? `<h2>Requests and jobs through it (${fl.length})</h2><div class="rows">${fl.slice(0, S.expanded[u.id + '|reqs'] ? 999 : 8).map(e => `<div class="row"><div><a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a></div><span class="small muted">${D.flows[e].stops.length} stops</span></div>`).join('')}</div>${fl.length > 8 && !S.expanded[u.id + '|reqs'] ? `<button class="small" data-expand="${esc(u.id)}|reqs">Show ${fl.length - 8} more</button>` : ''}` : ''}
       ${(ld => ld.length ? `<h2>Requests that load it (${ld.length})</h2><p class="small muted">Their controller sets it up before the action, so a change to it can change these too.</p><div class="rows">${ld.slice(0, S.expanded[u.id + '|loads'] ? 999 : 8).map(e => `<div class="row"><div><a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a></div><span class="small muted">${esc(D.flows[e].stops.find(st => st.kind === 'controller')?.unit || '')}</span></div>`).join('')}</div>${ld.length > 8 && !S.expanded[u.id + '|loads'] ? `<button class="small" data-expand="${esc(u.id)}|loads">Show ${ld.length - 8} more</button>` : ''}` : '')(flowsLoading(u.id).filter(e => !fl.includes(e)))}
       <details style="margin-top:16px" id="srcbox"><summary>Show the code <span class="small faint">as it is now${u.changed || u.new ? ", after the changes under review" : ""}</span></summary><div id="src" class="small muted">Loading…</div></details></div></div></section>`;
 }
@@ -568,7 +576,7 @@ async function loadColUse() {
     const own = hits.filter(h => h.own), rest = hits.filter(h => !h.own);
     box.innerHTML = hits.length ? `<p class="muted" style="margin:4px 0">${hits.length} part${hits.length > 1 ? 's' : ''} mention <span class="mono">${esc(col)}</span>. Matched by name, so another model's field called ${esc(col)} can show up too.</p>
       ${own.length ? `<div class="grouphead">In ${esc(U[mid].label)} and the code it includes</div><div class="rows">${own.map(row).join('')}</div>` : ''}
-      ${rest.length ? `<div class="grouphead">In code that depends on ${esc(U[mid].label)}</div><div class="rows">${rest.slice(0, S.expanded['col|' + S.colUse] ? 999 : 12).map(row).join('')}</div>${rest.length > 12 && !S.expanded['col|' + S.colUse] ? `<button class="small" data-expand="col|${esc(S.colUse)}">Show ${rest.length - 12} more</button>` : ''}` : ''}
+      ${rest.length ? `<div class="grouphead">In code that depends on ${esc(U[mid].label)}</div><div class="rows">${rest.slice(0, S.expanded['col|' + S.colUse] ? 999 : 20).map(row).join('')}</div>${rest.length > 20 && !S.expanded['col|' + S.colUse] ? `<button class="small" data-expand="col|${esc(S.colUse)}">Show ${rest.length - 20} more</button>` : ''}` : ''}
       ${other.length ? `<p class="small faint" style="margin-top:8px">Left out because they read another model's own ${esc(col)}: ${other.map(x => ulink(x)).join(', ')}</p>` : ''}`
       : (() => { const any = Object.entries(SRC).filter(([id, e]) => U[id] && !['migration', 'database_table'].includes(U[id].kind) && new RegExp(`\\b${c}\\b`).test(typeof e === 'string' ? e : e?.code || '')).map(([id]) => id);
           return any.length ? `<p class="muted">No code linked to ${esc(U[mid].label)} mentions ${esc(col)}. These other parts use the name, so check whether they mean this column: ${any.slice(0, 8).map(x => ulink(x)).join(', ')}</p>`
@@ -587,13 +595,26 @@ async function loadSource() {
 /* One line of a stop. A line that calls a method of the same class can be opened to show that method's lines. */
 // Every line text in a stop, inner lines included, to compare a trace with its before-version.
 function opTexts(ops, set = new Set()) { for (const o of ops || []) { if (!o.more) set.add(o.text); opTexts(o.sub, set); } return set; }
-const hasNew = (o, prev) => prev && (o.sub || []).some(x => (!x.more && !prev.has(x.text)) || hasNew(x, prev));
+// A changed line is "new" when the commit being compared added it; a line another commit in the review
+// changed gets a quiet "other commit" mark instead, so a reviewer can trust what this commit did.
+const CMP = {add: null, rem: null};
+const normLine = t => (t || '').trim().replace(/^Otherwise, if (.*):$/, 'elsif $1').replace(/^Otherwise:$/, 'else').replace(/\s+/g, ' ');
+function inCommit(t, set) {
+  if (!set) return true;
+  const n = normLine(t); if (set.has(n)) return true;
+  if (/^If it fails with /.test(t)) { const names = t.replace(/^If it fails with |,? or others:?$|:$/g, '').split(/, | or /); return [...set].some(l => l.startsWith('rescue') && names.every(x => l.includes(x))); }
+  if (n.endsWith('…')) { const pre = n.slice(0, -1).trim(); return pre.length > 6 && [...set].some(l => l.startsWith(pre)); }
+  return false;
+}
+const lineMark = (o, prev) => !prev || o.more || prev.has(o.text) ? '' : inCommit(o.text, CMP.add) ? 'new' : 'other';
+const MARK = {new: ' <span class="pill new">new</span>', other: ' <span class="pill faint" title="Changed by another commit in this review">other commit</span>', '': ''};
+const hasNew = (o, prev) => prev && (o.sub || []).some(x => lineMark(x, prev) === 'new' || hasNew(x, prev));
 function opHtml(o, owner, prev, depth = 0) {
-  const newOp = prev && !o.more && !prev.has(o.text);
-  if (o.label) return `<li class="faint small">${esc(o.text)}${newOp ? ' <span class="pill new">new</span>' : ''}</li>`;
+  const mark = MARK[lineMark(o, prev)];
+  if (o.label) return `<li class="faint small">${esc(o.text)}${mark}</li>`;
   if (o.more) return `<li class="faint small">${esc(o.text)}</li>`;
   const text = o.tx ? `<span class="faint">${esc(o.text)}</span>` : `<code>${esc(o.text)}</code>`;
-  const tail = `${o.unit && o.unit !== owner ? ` ${ulink(o.unit, (o.go === 'async' ? '⇢ later: ' : o.go === 'mail' ? '✉ ' : '→ ') + unitName(o.unit))}` : ''}${o.cond && depth === 0 ? ` <span class="when">${condText(o.cond)}</span>` : ''}${o.effects?.length && !o.sub ? ` <span class="small">${esc(o.effects.join('; '))}</span>` : ''}${newOp ? ' <span class="pill new">new</span>' : ''}`;
+  const tail = `${o.unit && o.unit !== owner ? ` ${ulink(o.unit, (o.go === 'async' ? '⇢ later: ' : o.go === 'mail' ? '✉ ' : '→ ') + unitName(o.unit))}` : ''}${o.cond && depth === 0 ? ` <span class="when">${condText(o.cond)}</span>` : ''}${o.effects?.length && !o.sub ? ` <span class="small">${esc(o.effects.join('; '))}</span>` : ''}${mark}`;
   if (!o.sub?.length) return `<li>${text}${tail}</li>`;
   const v = o.via || {}, from = v.owner && v.owner !== owner ? ` from ${unitName(v.owner)}` : '';
   const n = o.sub.filter(x => !x.label && !x.more).length;
@@ -645,20 +666,41 @@ function flowMap(f) {
   }
   const w = (maxD + 1) * CW - (CW - W) + 2, h = row * RH;
   const said = [`It runs ${now} step${now > 1 ? 's' : ''} while the person waits${checks ? `, after ${checks} checks` : ''}`];
-  const bgs = [jobs && `starts ${jobs} background job${jobs > 1 ? 's' : ''}`, mails && `sends ${mails} email${mails > 1 ? 's' : ''}`].filter(Boolean);
+  // A job queued under a condition (a callback's if:, or an if around the hand-off) may not run on every request.
+  const iffy = st => !!(st.cond || jobTrigger(f, st)?.cond);
+  const sure = stops.filter(st => st.how === 'async' && !iffy(st)).length, maybe = jobs - sure;
+  const jobWords = sure && maybe ? `starts ${sure} background job${sure > 1 ? 's' : ''}, and up to ${maybe} more when their conditions hold` : maybe ? `may start up to ${maybe} background job${maybe > 1 ? 's' : ''}, each only when its condition holds` : `starts ${jobs} background job${jobs > 1 ? 's' : ''}`;
+  const bgs = [jobs && jobWords, mails && `sends ${mails} email${mails > 1 ? 's' : ''}`].filter(Boolean);
   return `<div class="fmap"><p class="fm-say">${said[0]}${bgs.length ? `, then ${bgs.join(' and ')}` : ''}.</p>
     <div class="fm-legend small faint"><span class="k now"></span>While the person waits <span class="k later"></span>Later, in the background <span class="k cb"></span>Runs automatically on save</div>
     <div class="fm-scroll"><svg width="${w}" height="${h}" viewBox="-1 -1 ${w} ${h + 2}" role="group" aria-label="Map of this request">${edges.join('')}${boxes.join('')}</svg></div>
     <p class="small faint" style="margin:4px 0 0">Press a box to jump to that step below.</p></div>`;
 }
 
+/* What queues a background job or email: the line that hands it off, the step it sits in, and
+   the condition, if any. A job that only runs when, say, the card moves boards must not read as
+   something every save does. */
+function jobTrigger(f, s) {
+  const parent = f.stops.find(x => x.label === s.from); if (!parent) return null;
+  const find = (ops, top) => { for (const o of ops || []) { const t = top || o; if (o.unit === s.unit && (o.go === 'async' || o.go === 'mail')) return {top: t, op: o}; const r = find(o.sub, t); if (r) return r; } return null; };
+  const hit = find(parent.ops); if (!hit) return {parent};
+  const m = (hit.top.text || '').match(/^(\w+) (\S+)(?: \((.*)\))?$/);
+  const ifs = m && m[3] ? (m[3].match(/(?:if|unless): ([^ ]+(?: [^:]+)?)(?= on:|$)/) || [])[0] : null;
+  const cond = ifs ? condText(ifs.replace(/^(if|unless): :?/, '$1 ')) : hit.op.cond ? condText(hit.op.cond) : '';
+  return {parent, callback: m && parent.kind === 'callbacks' ? m[2] : null, event: m ? m[1] : null, line: hit.op.text, cond};
+}
+
 /* ---------- Flow: one request as a transit line ---------- */
 function stopKey(s) { return s.kind + '|' + s.label; }
 function viewFlow() {
   const f = D.flows[S.flow]; if (!f) return '<div class="empty">Pick a request or job.</div>';
-  const chap = D.changes.chapters.find(c => c.flows.includes(S.flow));
+  const chs = D.changes.chapters, mine = chs.map((c, i) => i).filter(i => chs[i].flows.includes(S.flow));
+  const ci = mine.includes(S.flowChap) ? S.flowChap : mine.includes(S.chapter) && S.fromChapter ? S.chapter : mine[0];
+  const chap = chs[ci];
   const before = D.changes.flowsBefore[S.flow];
   const cmp = S.compare && before;
+  CMP.add = cmp && chap?.lines ? new Set(chap.lines.add.map(normLine)) : null; CMP.rem = cmp && chap?.lines ? new Set(chap.lines.rem.map(normLine)) : null;
+  let otherGone = 0;
   const beforeStops = cmp ? new Map(before.stops.map(s => [stopKey(s), s])) : null;
   const groups = {};
   for (const e of Object.keys(D.flows)) (groups[flowArea(e)] ||= []).push(e);
@@ -681,17 +723,18 @@ function viewFlow() {
     if (s.kind === 'appchecks') return `<div class="stop filter appchecks"><div class="rail"><i></i></div><div class="body"><div class="title"><b>${s.items.length} app-wide check${s.items.length > 1 ? 's' : ''}</b><span class="pill">check</span><span class="small faint">Most requests run these first</span></div>
       <div class="small muted" style="margin-top:3px">${s.items.map(i => `${codeName(i.label, false)}${i.owner && U[i.owner] ? ` <span class="faint">from</span> ${ulink(i.owner, unitName(i.owner))}` : ''}`).join('<span class="faint"> · </span>')}</div></div></div>`;
     const id = s.unit;
-    const isNew = cmp && !beforeStops.has(stopKey(s));
+    const isNew = cmp && !beforeStops.has(stopKey(s)) && (chap.steps.some(st => st.unit === s.unit) || (s.ops || []).some(o => inCommit(o.text, CMP.add)));
     const prev = cmp && beforeStops.get(stopKey(s));
     const changed = id && U[id]?.changed && S.marks;
     const queue = s.kind === 'job' && U[id]?.facts.queue ? ` on the ${U[id].facts.queue} queue` : '';
     const prevSet = prev ? opTexts(prev.ops) : null, nowSet = prev ? opTexts(s.ops) : null;
     let ops = (s.ops || []).map(o => opHtml(o, id, prevSet));
-    if (prev) { const gone = [...prevSet].filter(t => !nowSet.has(t) && t.trim() && t.trim() !== '…');
+    if (prev) { const all = [...prevSet].filter(t => !nowSet.has(t) && t.trim() && t.trim() !== '…'), gone = all.filter(t => inCommit(t, CMP.rem));
+      otherGone += all.length - gone.length;
       if (gone.length) ops.push(`<li class="faint small">Lines the change took out:</li>` + gone.map(t => `<li><code style="text-decoration:line-through">${esc(t)}</code> <span class="pill chg">removed</span></li>`).join('')); }
     const cls = ['stop', s.kind === 'filter' ? 'filter' : '', s.how === 'async' ? 'async' : '', s.how === 'mail' ? 'mail' : '', s.kind === 'callbacks' ? 'callbacks' : '', changed || isNew ? 'chgd' : ''].join(' ');
     return `<div class="${cls}" id="st-${f.stops.indexOf(s)}"><div class="rail"><i></i></div><div class="body">
-      ${s.how === 'async' || s.how === 'mail' ? `<div class="transfer">${esc(HOW[s.how])}${esc(queue)}${s.cond ? ', ' + condText(s.cond) : ''}</div>` : ''}
+      ${s.how === 'async' || s.how === 'mail' ? (t => `<div class="transfer">${esc(HOW[s.how])}${esc(queue)}${s.cond ? ', ' + condText(s.cond) : ''}</div>${t ? `<div class="small muted" style="margin:2px 0 4px">Queued by ${t.callback ? `the <code>${esc(t.event)} ${esc(t.callback)}</code> callback` : `<b>${esc(t.parent.label)}</b>`}${t.line ? `, at <code>${esc(t.line)}</code>` : ''}${t.cond ? `, <span class="when">${t.cond}</span>` : ''}.</div>` : ''}`)(jobTrigger(f, s)) : ''}
       <div class="title"><b>${id && s.kind !== 'callbacks' ? ulink(id, s.label) : esc(s.label)}</b><span class="pill">${esc(s.kind === 'filter' ? 'check' : s.kind === 'callbacks' ? 'callbacks' : U[id]?.kindLabel || s.kind)}</span>${isNew ? '<span class="pill new">new stop</span>' : changed ? '<span class="pill chg">changed</span>' : ''}
         ${s.how !== 'async' && s.how !== 'mail' ? `<span class="small faint">${esc(HOW[s.how] || '')}</span>` : ''}</div>
       ${s.kind === 'model' && !s.ops?.length ? `<div class="note">Runs the <code>${esc(s.label.split('#')[1] || '')}</code> method of ${ulink(id, unitName(id))}${s.line ? `, defined at line ${s.line}` : ''}. Its code could not be read, so the trace stops here.</div>` : ''}
@@ -703,7 +746,7 @@ function viewFlow() {
   return `<section><h1>What happens when…</h1>
     <div class="flowwrap"><div class="flowmain">
     <h2 style="margin-top:0">${esc(flowTitle(S.flow))}</h2><div class="mono small muted">${esc(S.flow)} · ${f.stops.length} stops</div>
-    ${chap ? `<div class="note warn" style="margin-top:12px">Changed by “${esc(chap.commit.message)}”. <button class="small" data-toggle="compare" aria-pressed="${S.compare}">Compare with before</button> <button class="small" data-chapter="${D.changes.chapters.indexOf(chap)}">Read that change</button>${cmp ? `<div class="small" style="margin-top:4px">Lines marked new or removed cover every change in the review, so some may come from other changes than this one.</div>` : ''}</div>` : ''}
+    ${chap ? `<div class="note warn" style="margin-top:12px">${mine.length > 1 ? `${mine.length} commits in this review change this request. Showing:<div class="chaplist">${mine.map(i => `<button class="small" data-flowchap="${i}" aria-pressed="${i === ci}">${i + 1}. ${esc(chs[i].commit.message)}</button>`).join('')}</div>` : `Changed by “${esc(chap.commit.message)}”. `}<button class="small" data-toggle="compare" aria-pressed="${S.compare}">Compare with before</button> <button class="small" data-chapter="${ci}">Read that change</button>${cmp ? `<div class="small" style="margin-top:4px">Marked <span class="pill new">new</span> and <span class="pill chg">removed</span>: only what “${esc(chap.commit.message)}” did.${mine.length > 1 ? ` Lines other commits in the review changed are marked <span class="pill faint">other commit</span>.` : ''}${otherGone ? ` ${otherGone} more line${otherGone > 1 ? 's were' : ' was'} taken out by other commits.` : ''}</div>` : ''}</div>` : ''}
     ${flowMap(f)}
     <div class="line">${stops}${gone.map(s => `<div class="stop gone"><div class="rail"><i></i></div><div class="body"><div class="title"><b>${esc(s.label)}</b><span class="pill chg">no longer here</span></div></div></div>`).join('')}</div>
     <p class="small faint" style="margin-top:10px">Solid line: runs now, in order. Dashed purple: runs later in the background. Square stops are checks that run before the action.</p></div><nav class="flowlist" aria-label="Other requests and jobs"><h2 class="sr">Other requests and jobs</h2><input id="flowfilter" type="search" placeholder="Filter, e.g. cards or POST" aria-label="Filter requests and jobs" value="${esc(S.flowq || '')}"><p class="small faint fcount">${Object.keys(D.flows).length} requests and jobs, by area</p>${list}</nav></div></section>`;
@@ -791,10 +834,13 @@ function viewChanges() {
   }
   const ch = chs[S.chapter], s = ch.steps[S.step];
   const key = S.chapter + ':' + s.label;
-  const toc = chs.map((x, ci) => `<div class="grouphead" title="${esc(x.commit.message)}">${ci + 1}. ${esc(x.commit.message.length > 60 ? x.commit.message.slice(0, 58) + '…' : x.commit.message)}</div><div class="rows">${x.steps.map((st, si) => {
+  const tocShort = (x, ci) => { const n = x.steps.filter(st => S.reviewed[ci + ':' + st.label]).length;
+    return `<button data-chapter="${ci}" data-step="0"><div class="row"><span class="check ${n === x.steps.length ? 'on' : ''}">${n === x.steps.length ? '✓' : ''}</span><div><div>${ci + 1}. ${esc(x.commit.message.length > 60 ? x.commit.message.slice(0, 58) + '…' : x.commit.message)}</div><div class="small muted">${n ? `${n} of ` : ''}${x.steps.length} step${x.steps.length > 1 ? 's' : ''}${n ? ' reviewed' : ''}</div></div></div></button>`; };
+  const toc = chs.map((x, ci) => ci !== S.chapter ? tocShort(x, ci) : `<div class="grouphead" title="${esc(x.commit.message)}">${ci + 1}. ${esc(x.commit.message.length > 60 ? x.commit.message.slice(0, 58) + '…' : x.commit.message)}</div><div class="rows">${x.steps.map((st, si) => {
     const on = S.reviewed[ci + ':' + st.label];
     return `<button data-chapter="${ci}" data-step="${si}"><div class="row ${ci === S.chapter && si === S.step ? 'cur' : ''}"><span class="check ${on ? 'on' : ''}">${on ? '✓' : ''}</span><div><div>${esc(st.label)}</div><div class="small muted">${esc(st.items[0]?.text || '')}</div></div></div></button>`;
-  }).join('')}</div>`).join('');
+  }).join('')}</div>`);
+  const tocHtml = `${toc.slice(0, S.chapter).length ? `<div class="rows">${toc.slice(0, S.chapter).join('')}</div>` : ''}${toc[S.chapter]}${S.chapter < chs.length - 1 ? `<div class="grouphead">Later chapters</div><div class="rows">${toc.slice(S.chapter + 1).join('')}</div>` : ''}`;
   const also = s.alsoRunsFrom.filter(e => !s.flows.includes(e) || true);
   const isFirst = S.chapter === 0 && S.step === 0, isLast = S.chapter === chs.length - 1 && S.step === ch.steps.length - 1;
   return head + `<div class="story">
@@ -811,7 +857,7 @@ function viewChanges() {
         ${s.diff.length ? (() => { const body = diffHtml(s.diff); return `<details open style="margin-top:10px"><summary>The code change (${diffHtml.add} added, ${diffHtml.del} removed)</summary>${body}</details>`; })() : ''}</div>
       <div class="navbtns"><button data-step-go="-1" ${isFirst ? 'disabled' : ''}>Previous</button>
         <span style="display:flex;gap:8px"><button data-review="${esc(key)}" aria-pressed="${!!S.reviewed[key]}">${S.reviewed[key] ? 'Reviewed' : 'Mark reviewed'}</button><button class="primary" data-step-go="1" ${isLast ? 'disabled' : ''}>${isLast ? 'All steps read' : 'Next step'}</button></span></div>
-      ${(() => { const extra = ch.minor.filter(m => !ch.steps.some(st => U[st.unit]?.file === m.label)); return extra.length ? `<p class="small faint">Also touched in this commit, with no step of its own: ${extra.map(m => esc(m.label)).join(', ')}.</p>` : ''; })()}</div><nav class="toc" aria-label="Review steps"><div class="small muted">${done} of ${allSteps.length} steps reviewed</div><div class="progress"><i style="width:${allSteps.length ? done / allSteps.length * 100 : 0}%"></i></div>${toc}
+      ${(() => { const extra = ch.minor.filter(m => !ch.steps.some(st => U[st.unit]?.file === m.label)); return extra.length ? `<p class="small faint">Also touched in this commit, with no step of its own: ${extra.map(m => esc(m.label)).join(', ')}.</p>` : ''; })()}</div><nav class="toc" aria-label="Review steps"><div class="small muted">${done} of ${allSteps.length} steps reviewed</div><div class="progress"><i style="width:${allSteps.length ? done / allSteps.length * 100 : 0}%"></i></div>${tocHtml}
       <p><button class="small" data-toggle="az" aria-pressed="false">Show all changed parts A to Z</button></p></nav></div></section>`;
 }
 function stepGo(d) {
@@ -839,7 +885,7 @@ function render() {
   if (S.view === 'unit') { const d = $('#srcbox'); d && d.addEventListener('toggle', () => d.open && loadSource(), {once: true}); }
 }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-go],[data-open],[data-flow],[data-ask],[data-area],[data-expand],[data-toggle],[data-dial],[data-pin],[data-mapsel],[data-mapsel-area],[data-flowsof],[data-chapter],[data-step-go],[data-review],[data-trail],[data-stopjump],[data-reach],[data-coluse],[data-scroll],#sugg button');
+  const t = e.target.closest('[data-go],[data-open],[data-flow],[data-ask],[data-area],[data-expand],[data-toggle],[data-dial],[data-pin],[data-mapsel],[data-mapsel-area],[data-flowsof],[data-chapter],[data-step-go],[data-review],[data-trail],[data-stopjump],[data-reach],[data-coluse],[data-scroll],[data-flowchap],#sugg button');
   if (!t) return;
   if (t.tagName === 'A') e.preventDefault();
   const d = t.dataset;
@@ -847,7 +893,8 @@ document.addEventListener('click', e => {
   if (d.go === 'flow' && S.view !== 'flow') { const fl = contextFlow(); if (fl) return go('flow', {flow: fl}); }
   if (d.go) return go(d.go);
   if (d.open) return go('unit', {unit: d.open});
-  if (d.flow) return go('flow', {flow: d.flow});
+  if (d.flowchap !== undefined) { S.flowChap = +d.flowchap; return render(); }
+  if (d.flow) { S.flowChap = S.view === 'changes' ? S.chapter : null; S.fromChapter = S.view === 'changes'; return go('flow', {flow: d.flow}); }
   if (d.ask) {
     S.ask = S.ask === d.ask ? null : d.ask; render();
     // On a narrow screen the answer lands below the five cards: bring it into view
@@ -863,7 +910,7 @@ document.addEventListener('click', e => {
   if (d.flowsof) { const fl = flowsThrough(d.flowsof); return go('flow', {flow: fl.sort((a, b) => D.flows[b].stops.length - D.flows[a].stops.length)[0]}); }
   if (d.chapter !== undefined) { S.az = false; go('changes', {chapter: +d.chapter, step: +(d.step || 0)}); return showStep(); }
   if (d.stopjump !== undefined) return jumpToStop(d.stopjump);
-  if (d.coluse) { S.colUse = S.colUse === d.coluse ? null : d.coluse; return render(); }
+  if (d.coluse) { const back = S.colUse === d.coluse; S.colUse = back ? null : d.coluse; S.colOpen = S.unit; render(); if (back) document.getElementById('colbox')?.scrollIntoView({block: 'center'}); else scrollTo(0, 0); return; }
   if (d.reach) { S.reachOpen = S.reachOpen === d.reach ? null : d.reach; return render(); }
   if (d.scroll) { document.getElementById(d.scroll)?.scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
   if (d.stepGo) return stepGo(+d.stepGo);
