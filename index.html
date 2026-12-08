@@ -113,7 +113,7 @@ pre.src span{display:block;padding-left:3.2em;text-indent:-3.2em;white-space:pre
 pre.src span::before{counter-increment:l;content:counter(l);display:inline-block;width:2.6em;margin-right:.6em;text-align:right;color:var(--faint);text-indent:0}
 pre.src span.add{background:var(--accent-bg)}pre.src span.del{background:var(--risk-bg)}
 pre.src span[data-n]::before{content:attr(data-n)}pre.src .sg{font-weight:700;color:var(--muted);margin-right:.5em}
-pre.src span.hunk{color:var(--faint);margin-top:6px;font-family:var(--sans,inherit);font-size:12px}pre.src span.hunk:first-child{margin-top:0}
+pre.src span.hunk{color:var(--faint)}pre.src.diff span{padding-left:2em;text-indent:-2em}pre.src.diff span::before{width:0;margin:0}
 nav.toc{display:block}
 details>summary{cursor:pointer;color:var(--accent);font-weight:600;min-height:36px;display:flex;align-items:center}
 /* flow line */

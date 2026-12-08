@@ -332,8 +332,8 @@ async function loadSource() {
   const box = $('#src'); if (!box) return;
   try {
     if (!SRC) { const r = await fetch('data/source.json'); SRC = await r.json(); }
-    const code = SRC[S.unit];
-    box.innerHTML = code ? `<pre class="src">${code.split('\n').filter(l => !BANNER.test(l)).map(l => `<span>${esc(l) || ' '}</span>`).join('')}</pre>` : 'No code stored for this one.';
+    const entry = SRC[S.unit], code = typeof entry === 'string' ? entry : entry?.code, start = entry?.start || 1;
+    box.innerHTML = code ? `<pre class="src" style="counter-reset:l ${start - 1}">${code.split('\n').filter(l => !BANNER.test(l)).map(l => `<span>${esc(l) || ' '}</span>`).join('')}</pre>` : 'No code stored for this one.';
   } catch (e) { box.textContent = 'The code could not be loaded.'; }
 }
 
@@ -380,16 +380,17 @@ function viewFlow() {
 /* ---------- Changes: a story, riskiest first ---------- */
 const BANNER = /^[+\- ]?# [╔║╚]/;
 function diffHtml(lines) {
-  lines = lines.filter(l => !BANNER.test(l));
-  // Real file line numbers, read from each hunk header; + and − marks so the change doesn't rely on colour alone
-  let o = 0, n = 0;
-  return `<pre class="src diff">${lines.filter(l => !l.startsWith('+++') && !l.startsWith('---')).map(l => {
-    const h = /^@@ -(\d+)(?:,\d+)? \+(\d+)/.exec(l);
-    if (h) { o = +h[1]; n = +h[2]; return `<span class="hunk" data-n="">Line ${n}</span>`; }
+  lines = lines.filter(l => !BANNER.test(l) && !l.startsWith('+++') && !l.startsWith('---'));
+  // Split into hunks; drop hunks that only touch Woods' own comment header in the indexed copy.
+  // Line numbers are left out on purpose: the index numbers its annotated copy, not the real file.
+  const hunks = [];
+  for (const l of lines) { if (l.startsWith('@@') || !hunks.length) hunks.push([]); if (!l.startsWith('@@')) hunks[hunks.length - 1].push(l); }
+  const real = hunks.filter(h => h.some(l => /^[+-]/.test(l)) && !h.every(l => /^[+\- ]\s*#/.test(l) || !l.slice(1).trim()));
+  const hidden = hunks.length - real.length;
+  return `<pre class="src diff">${real.map(h => h.map(l => {
     const k = l[0] === '+' ? 'add' : l[0] === '-' ? 'del' : '';
-    const num = k === 'del' ? o++ : (k === 'add' ? n++ : (o++, n++));
-    return `<span class="${k}" data-n="${num}"><b class="sg">${k === 'add' ? '+' : k === 'del' ? '−' : ' '}</b>${esc(l.slice(1)) || ' '}</span>`;
-  }).join('')}</pre>`;
+    return `<span class="${k}" data-n=""><b class="sg">${k === 'add' ? '+' : k === 'del' ? '−' : ' '}</b>${esc(l.slice(1)) || ' '}</span>`;
+  }).join('')).join('<span class="hunk" data-n="">⋯</span>')}</pre>${hidden ? `<p class="small faint">${hidden} change${hidden > 1 ? 's' : ''} to Woods' own notes at the top of the file left out.</p>` : ''}`;
 }
 function viewChanges() {
   const c = D.changes, chs = c.chapters;
