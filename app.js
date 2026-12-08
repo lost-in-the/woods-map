@@ -525,7 +525,7 @@ async function loadColUse() {
       const lines = code.split('\n').filter(l => !BANNER.test(l) && !/^\s*#/.test(l) && re.test(l) && (own || !new RegExp(`\\b${c}\\b`).test(l) || /\.|:/.test(l)));
       if (!lines.length) continue;
       // A line like tag.title, where tag is another model that has its own title column, is about that model.
-      const theirs = l => { const m = l.match(new RegExp(`@?(\\w+)\\.${c}\\b`)); if (!m) return false; const v = m[1].replace(/ies$/, 'y').replace(/s$/, ''), name = v.split('_').map(w => w[0].toUpperCase() + w.slice(1)).join('');
+      const theirs = l => { const m = l.match(new RegExp(`@?(\\w+)\\.${c}\\b`)); if (!m) return false; const v = m[1].replace(/ies$/, 'y').replace(/s$/, ''), name = v.split('_').filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join('');
         const cand = Object.keys(U).find(k => U[k].kind === 'model' && (k === name || k.endsWith('::' + name))); return !!cand && cand !== mid && (U[cand].facts?.columns || []).some(x => x[0] === c); };
       const mine = own ? lines : lines.filter(l => !theirs(l));
       if (mine.length) hits.push({id, n: mine.length, first: mine[0].trim().slice(0, 90), own});
