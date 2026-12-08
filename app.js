@@ -629,6 +629,7 @@ function causedGroups(list) {
 }
 // Which chapter a risk comes from: the one whose steps change the part that owns it.
 function causedChapter(r) {
+  if (Number.isInteger(r.chapter)) return r.chapter;
   const chs = D.changes.chapters, owner = r.owner || r.unit;
   let i = chs.findIndex(ch => ch.steps.some(st => st.unit === owner));
   if (i < 0 && U[owner]?.file) i = chs.findIndex(ch => (ch.commit.files || []).includes(U[owner].file));
