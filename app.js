@@ -22,6 +22,8 @@ const unitName = id => U[id] ? U[id].label : id;
 const ulink = (id, text) => U[id]
   ? `<a href="#unit" data-unit="${esc(id)}" data-open="${esc(id)}">${esc(text ?? U[id].label)}</a>`
   : `<span>${esc(text ?? id)}</span>`;
+// A callback or check written as a bare block shows its code, then where it lives.
+const codeName = (s, mono = true) => { const m = /^(.*) \(block, ([^)]*)\)$/.exec(s ?? ''); const w = t => mono ? `<span class="mono">${esc(t)}</span>` : esc(t); return m ? `${w(m[1])} <span class="small faint">block in ${esc(m[2])}</span>` : w(s); };
 const kindPill = id => U[id] ? `<span class="pill">${esc(U[id].kindLabel)}</span>` : '';
 const chgPill = id => !U[id] || !S.marks ? '' : U[id].new ? '<span class="pill new">new</span>' : U[id].changed ? '<span class="pill chg">changed</span>' : '';
 const areaOf = id => D.areas.find(a => a.id === U[id]?.area);
@@ -154,7 +156,7 @@ function askPanel(k) {
     return `<div class="pick">${D.areas.filter(a => groups[a.id]).map(a => `<div class="grouphead">${esc(a.name)}</div><div class="rows">${groups[a.id].sort((x, y) => D.flows[y].stops.length - D.flows[x].stops.length).slice(0, 8).map(e => `<div class="row"><div><a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a></div><span class="small muted">${D.flows[e].stops.length} stops</span><div class="sub mono">${esc(e)}</div></div>`).join('')}</div>`).join('')}</div>`;
   }
   if (k === 'changed') { const c = D.changes, chs = c.chapters; return `<div class="pick card"><p style="margin:0 0 10px">${chs.length === c.commits.length ? `${c.commits.length} commits` : `${chs.length} of ${c.commits.length} commits`} changed ${changedParts().length} parts of the app. ${(l => `The latest to change app code is <b>${esc(l.message)}</b>, ${esc(when(l.date))}.`)(chs.map(x => x.commit).sort((a, b) => b.date.localeCompare(a.date))[0])} The review reads them riskiest first, not by date.</p>
-    <div class="rows">${c.chapters.map((ch, i) => `<div class="row"><div><b>${i + 1}. ${esc(ch.commit.message)}</b></div><span class="pill ${i === 0 ? 'risk' : ''}">${i === 0 ? 'read first' : 'then'}</span><span class="small muted">${esc(when(ch.commit.date || (c.commits.find(x => x.sha === ch.commit.sha) || {}).date || ''))}</span><div class="sub">${esc(ch.why.join('; '))}</div></div>`).join('')}</div>
+    <div class="rows">${c.chapters.map((ch, i) => `<div class="row"><div><a href="#changes" data-chapter="${i}" data-step="0"><b>${i + 1}. ${esc(ch.commit.message)}</b></a></div><span class="pill ${i === 0 ? 'risk' : ''}">${i === 0 ? 'read first' : 'then'}</span><span class="small muted">${esc(when(ch.commit.date || (c.commits.find(x => x.sha === ch.commit.sha) || {}).date || ''))}</span><div class="sub">${esc(ch.why.join('; '))}</div></div>`).join('')}</div>
     <div style="margin-top:12px"><button class="primary" data-go="changes">Start the review</button></div></div>`; }
   return '';
 }
@@ -286,15 +288,15 @@ function factsHtml(u) {
     const tableId = 'table:' + (f.table || '');
     out.push(`<p class="small">Stored in ${U[tableId] ? ulink(tableId) : esc(f.table)}. Inherits from ${ulink(f.parent, f.parent)}${f.concerns?.length ? `, and includes ${f.concerns.map(c => ulink(c, c)).join(', ')}` : ''}.</p>`);
     out.push(`<div class="grouphead">Callbacks written in this app, in run order</div>`);
-    out.push(f.callbacks.length ? tbl(['When', 'Runs', 'Effect'], f.callbacks.map(c => `<tr><td class="mono">${esc(c.event)}</td><td><span class="mono">${esc(c.name)}</span>${c.if ? `<div class="small muted">${esc(c.if)}</div>` : ''}</td><td class="small">${esc(c.effects.join('; ') || '—')}</td></tr>`)) : '<p class="small muted">None.</p>');
+    out.push(f.callbacks.length ? tbl(['When', 'Runs', 'Effect'], f.callbacks.map(c => `<tr><td class="mono">${esc(c.event)}</td><td>${codeName(c.name)}${c.if ? `<div class="small muted">${esc(c.if)}</div>` : ''}</td><td class="small">${esc(c.effects.join('; ') || '—')}</td></tr>`)) : '<p class="small muted">None.</p>');
     if (f.framework_callbacks) out.push(`<p class="small faint">${f.framework_callbacks} more callbacks come from Rails itself and are hidden.</p>`);
     out.push(`<div class="grouphead">Associations</div>` + tbl(['Kind', 'Name', 'Model'], f.associations.map(a => `<tr><td class="mono small">${esc(a[0])}</td><td class="mono">${esc(a[1])}</td><td>${ulink(a[2], a[2])}</td></tr>`)));
     if (f.scopes.length) out.push(`<div class="grouphead">Scopes</div><div class="badges">${f.scopes.map(s => `<span class="beacon">${esc(s)}</span>`).join('')}</div>`);
     out.push(`<details><summary>${f.columns.length} columns</summary>${tbl(['Column', 'Type'], f.columns.map(c => `<tr><td class="mono">${esc(c[0])}</td><td class="small muted">${esc(c[1])}</td></tr>`))}</details>`);
   } else if (u.kind === 'controller') {
-    out.push(`<div class="grouphead">Actions and the checks that run first</div>` + tbl(['Action', 'Route', 'App checks'], f.actions.map(a => `<tr><td class="mono">${esc(a.name)}</td><td>${a.path ? `<a href="#flow" data-flow="${esc(u.id + '#' + a.name)}">${esc(a.verb + ' ' + a.path)}</a>` : '—'}</td><td class="small">${esc(a.filters.join(', ') || '—')}</td></tr>`)));
+    out.push(`<div class="grouphead">Actions and the checks that run first</div>` + tbl(['Action', 'Route', 'App checks'], f.actions.map(a => `<tr><td class="mono">${esc(a.name)}</td><td>${a.path ? `<a href="#flow" data-flow="${esc(u.id + '#' + a.name)}">${esc(a.verb + ' ' + a.path)}</a>` : '—'}</td><td class="small">${a.filters.length ? a.filters.map(x => codeName(x, false)).join(', ') : '—'}</td></tr>`)));
     if (f.framework_filters) out.push(`<p class="small faint">${f.framework_filters} more checks come from Rails itself and are hidden.</p>`);
-    if (f.filters.length) out.push(`<div class="grouphead">Checks (before_action and friends)</div>` + tbl(['Kind', 'Check', 'Defined in'], f.filters.map(x => `<tr><td class="mono small">${esc(x.kind)}</td><td class="mono">${esc(x.name)}</td><td>${ulink(x.owner, x.owner)}</td></tr>`)));
+    if (f.filters.length) out.push(`<div class="grouphead">Checks (before_action and friends)</div>` + tbl(['Kind', 'Check', 'Defined in'], f.filters.map(x => `<tr><td class="mono small">${esc(x.kind)}</td><td>${codeName(x.name)}</td><td>${ulink(x.owner, x.owner)}</td></tr>`)));
   } else if (u.kind === 'job') {
     out.push(`<p>Runs on the <b>${esc(f.queue || 'default')}</b> queue${f.params?.length ? ` with ${f.params.map(p => `<code>${esc(p)}</code>`).join(', ')}` : ''}.</p>`);
     for (const [k, v] of Object.entries(f.effects || {})) out.push(`<p class="small">${esc(k.replace(/_/g, ' '))}: ${v.map(x => ulink(x, x)).join(', ')}</p>`);
@@ -311,10 +313,11 @@ function factsHtml(u) {
   } else if (u.kind === 'database_table' || u.kind === 'database_view') {
     out.push(`<p class="small">Used by ${(f.models || []).map(m => ulink(m, m)).join(', ') || 'no model'}.</p>` + tbl(['Column', 'Type'], f.columns.map(c => `<tr><td class="mono">${esc(c[0])}</td><td class="small muted">${esc(c[1])}</td></tr>`)));
   } else if (u.kind === 'concern') {
-    out.push(`<p class="small">A ${esc(f.scope || '')} concern. Adds methods ${(f.methods || []).map(m => `<code>${esc(m)}</code>`).join(', ') || '—'}${f.callbacks?.length ? `, callbacks ${f.callbacks.map(c => `<code>${esc(c)}</code>`).join(', ')}` : ''}${f.scopes?.length ? `, scopes ${f.scopes.map(c => `<code>${esc(c)}</code>`).join(', ')}` : ''}.</p>`);
+    out.push(`<p class="small">A ${esc(f.scope || '')} concern. Adds methods ${(f.methods || []).map(m => `<code>${esc(m)}</code>`).join(', ') || '—'}${f.callbacks?.length ? `, callbacks ${f.callbacks.map(c => codeName(c)).join(', ')}` : ''}${f.scopes?.length ? `, scopes ${f.scopes.map(c => `<code>${esc(c)}</code>`).join(', ')}` : ''}.</p>`);
   }
   const recent = (f.git?.recent || []).filter(c => !/^Merge (remote-tracking branch|branch|pull request)\b/.test(c[1]));
-  if (recent.length) out.push(`<div class="grouphead">Recent history</div><div class="rows">${recent.map(c => `<div class="row"><div>${esc(c[1])}</div><span class="mono small faint">${esc(c[0])}</span></div>`).join('')}</div>`);
+  const chapOf = sha => D.changes?.chapters.findIndex(ch => sha && ch.commit.sha && (sha.startsWith(ch.commit.sha) || ch.commit.sha.startsWith(sha)));
+  if (recent.length) out.push(`<div class="grouphead">Recent history</div><div class="rows">${recent.map(c => { const ci = chapOf(c[0]); return `<div class="row"><div>${ci >= 0 ? `<a href="#changes" data-chapter="${ci}" data-step="0">${esc(c[1])}</a>` : esc(c[1])}</div><span class="small faint">${ci >= 0 ? 'in the review' : `<span class="mono">${esc(c[0])}</span>`}</span></div>`; }).join('')}</div>${recent.some(c => chapOf(c[0]) >= 0) ? '' : '<p class="small faint">None of these is part of the changes under review.</p>'}`);
   return out.join('');
 }
 function relations(id) {
@@ -434,7 +437,7 @@ function viewFlow() {
   }
   const stops = shown.map(s => {
     if (s.kind === 'appchecks') return `<div class="stop filter appchecks"><div class="rail"><i></i></div><div class="body"><div class="title"><b>${s.items.length} app-wide check${s.items.length > 1 ? 's' : ''}</b><span class="pill">check</span><span class="small faint">Most requests run these first</span></div>
-      <div class="small muted" style="margin-top:3px">${s.items.map(i => `${esc(i.label)}${i.owner && U[i.owner] ? ` <span class="faint">from</span> ${ulink(i.owner, unitName(i.owner))}` : ''}`).join('<span class="faint"> · </span>')}</div></div></div>`;
+      <div class="small muted" style="margin-top:3px">${s.items.map(i => `${codeName(i.label, false)}${i.owner && U[i.owner] ? ` <span class="faint">from</span> ${ulink(i.owner, unitName(i.owner))}` : ''}`).join('<span class="faint"> · </span>')}</div></div></div>`;
     const id = s.unit;
     const isNew = cmp && !beforeStops.has(stopKey(s));
     const prev = cmp && beforeStops.get(stopKey(s));
