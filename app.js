@@ -199,7 +199,7 @@ function viewMap() {
     <div class="split ${S.mapSel ? '' : 'nosel'}"><div class="atlas-wrap">${html}</div>${S.mapSel ? `<aside class="side">${mapSide(lit)}</aside>` : ''}</div></section>`;
 }
 function chipName(u) {
-  const brk = t => esc(t).replace(/(\/|::|_|\.)/g, '$1<wbr>');
+  const brk = t => esc(t).replace(/(\/|::|_|\.)/g, '$1<wbr>').replace(/([a-z])([A-Z])/g, '$1<wbr>$2');
   let n = u.label.replace(/ \[format=json\]$/, '');
   const r = /^(GET|POST|PUT|PATCH|DELETE|ANY) (.+)$/.exec(n);
   if (r) return `<span class="verb">${r[1]}</span> ${brk(r[2])}`;
@@ -288,7 +288,12 @@ function viewUnit() {
   const fam = relations(u.id);
   const fl = flowsThrough(u.id);
   const famOrder = ['data', 'request', 'async', 'reference', 'structure', 'tests'];
-  const limit = S.dial === 'just' ? 4 : 999;
+  const limit = S.dial === 'just' ? 4 : S.dial === 'close' ? 8 : 999;
+  const relRow = e => {
+    const v = D.viaWords[e.via] || e.via, other = U[e.id].label;
+    let r = `<div class="row"><div>${ulink(e.id)} ${chgPill(e.id)}</div>${kindPill(e.id)}<div class="sub">${esc(e.dir === 'out' ? `${u.label} ${v} ${other}` : `${other} ${v} ${u.label}`)}${U[e.id].purpose ? ' · ' + esc(U[e.id].purpose) : ''}</div></div>`;
+    return r;
+  };
   let rel = '';
   for (const f of famOrder) {
     if (!fam[f]) continue;
@@ -299,14 +304,16 @@ function viewUnit() {
     const famInfo = D.families.find(x => x.id === f);
     rel += `<div class="grouphead"><i class="dot" style="background:${FAM_COLOR(f)}"></i>${esc(famInfo.name)} <span class="faint" style="font-weight:400">${esc(famInfo.note)}</span></div><div class="rows">`;
     for (const e of shown) {
-      rel += `<div class="row"><div>${ulink(e.id)} ${chgPill(e.id)}</div>${kindPill(e.id)}<div class="sub">${esc(e.dir === 'out' ? `${u.label} ${D.viaWords[e.via] || e.via} this` : `This ${D.viaWords[e.via] || e.via} ${u.label}`)}${U[e.id].purpose ? ' · ' + esc(U[e.id].purpose) : ''}</div></div>`;
+      rel += relRow(e);
       if (S.dial === 'wider' && f !== 'tests') {
         const two = [...neighbours(e.id).entries()].filter(([k, ff]) => k !== u.id && !fam[ff]?.has(k) && U[k] && !U[k].plumbing && U[k].importance >= .15).sort((a, b) => U[b[0]].importance - U[a[0]].importance).slice(0, 3);
         for (const [k] of two) rel += `<div class="row"><div class="indent">↳ ${ulink(k)}</div>${kindPill(k)}<div class="sub indent">two steps away, through ${esc(U[e.id].label)}</div></div>`;
       }
     }
     rel += `</div>`;
-    if (list.length > shown.length) rel += `<p class="small"><button class="small" data-dial="close">Show all ${list.length}</button></p>`;
+    if (list.length > shown.length) rel += S.dial === 'just'
+      ? `<p class="small"><button class="small" data-dial="close">Show all ${list.length}</button></p>`
+      : `<details class="more"><summary>Show ${list.length - shown.length} more</summary><div class="rows">${list.slice(shown.length).map(relRow).join('')}</div></details>`;
   }
   return `<section><div class="crumbs">${esc(u.area)} › ${esc(layerOf(u.id).name)} › ${esc(u.kindLabel)}</div>
     <div class="uhead"><div><h1>${esc(u.label)}</h1>${u.file ? `<div class="mono small muted" style="margin-top:4px">${esc(u.file)}</div>` : ''}</div>
@@ -490,6 +497,9 @@ window.addEventListener('scroll', hidePeek, {passive: true});
     D = await r.json();
   } catch (e) { $('#loading').textContent = 'The map data could not be loaded.'; return; }
   U = D.units;
+  // Tidy counts that come from the index: "1 scopes" → "1 scope", drop "0 columns"
+  const tidy = s => s.replace(/(^| · )0 columns( · |$)/, (m, a, b) => a && b ? ' · ' : '').replace(/\b1 ((?:app )?[a-z]+?)s\b/g, '1 $1');
+  for (const k in U) { if (U[k].purpose) U[k].purpose = tidy(U[k].purpose); if (U[k].beacons) U[k].beacons = U[k].beacons.map(tidy); }
   for (const u of Object.values(U)) if (u.kind === 'caching') { u.plumbing = true; u.label = 'Cache use in ' + u.label.replace(/^app\//, ''); }
   for (const [a, b, via, fam] of D.edges) { (OUT[a] ||= []).push({to: b, via, fam}); (IN[b] ||= []).push({from: a, via, fam}); FAMV[via] = fam; }
   IDX = searchIndex();
