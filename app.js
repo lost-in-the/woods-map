@@ -353,8 +353,8 @@ function rulesHtml(u, tbl) {
   const scopes = f.scope_bodies || [];
   if (!rows.length && !scopes.length) return '';
   const many = rows.length > 8;
-  const table = rows.length ? tbl(src.length > 1 ? ['Rule', 'What it checks', 'Written in'] : ['Rule', 'What it checks'], rows.map(r => `<tr><td class="mono" title="${esc(`line ${r[3]} of ${r[0]}`)}">${esc(r[1])}</td><td class="mono small">${esc(r[2])}</td>${src.length > 1 ? `<td class="small">${r[0] === u.id ? 'itself' : ulink(r[0], r[0])}</td>` : ''}</tr>`)) : '';
-  const sc = scopes.length ? `<div class="grouphead">What each scope selects</div>` + tbl(['Scope', 'Selects'], scopes.map(x => `<tr><td class="mono">${esc(x[0])}</td><td class="mono small">${esc(x[1])}</td></tr>`)) : '';
+  const table = rows.length ? `<div class="rules">${tbl(['Rule', 'What it checks'], rows.map(r => `<tr><td><span class="mono" title="${esc(`line ${r[3]} of ${r[0]}`)}">${esc(r[1])}</span>${src.length > 1 && r[0] !== u.id ? `<div class="small faint">in ${ulink(r[0], r[0])}</div>` : ''}</td><td class="mono small">${esc(r[2])}</td></tr>`))}</div>` : '';
+  const sc = scopes.length ? `<div class="grouphead">What each scope selects</div>` + `<div class="rules">${tbl(['Scope', 'Selects'], scopes.map(x => `<tr><td class="mono">${esc(x[0])}</td><td class="mono small">${esc(x[1])}</td></tr>`))}</div>` : '';
   return rows.length ? (many ? `<details id="rulebox"><summary>${rows.length} yes-or-no rules <span class="small faint" style="margin-left:6px">and what each checks</span></summary>${table}</details>${sc}` : `<div class="grouphead">Yes-or-no rules and what each checks</div>${table}${sc}`) : sc;
 }
 function relations(id) {
