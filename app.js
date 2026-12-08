@@ -146,7 +146,7 @@ function askPanel(k) {
     for (const e of Object.keys(D.flows)) (groups[flowArea(e)] ||= []).push(e);
     return `<div class="pick">${D.areas.filter(a => groups[a.id]).map(a => `<div class="grouphead">${esc(a.name)}</div><div class="rows">${groups[a.id].sort((x, y) => D.flows[y].stops.length - D.flows[x].stops.length).slice(0, 8).map(e => `<div class="row"><div><a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a></div><span class="small muted">${D.flows[e].stops.length} stops</span><div class="sub mono">${esc(e)}</div></div>`).join('')}</div>`).join('')}</div>`;
   }
-  if (k === 'changed') { const c = D.changes; return `<div class="pick card"><p style="margin:0 0 10px">${c.commits.length} commits changed ${c.changedCount} parts of the app. They read as ${c.chapters.length} chapters, riskiest first.</p>
+  if (k === 'changed') { const c = D.changes; return `<div class="pick card"><p style="margin:0 0 10px">${c.commits.length} commits changed ${changedParts().length} parts of the app. They read as ${c.chapters.length} chapters, riskiest first.</p>
     <div class="rows">${c.chapters.map((ch, i) => `<div class="row"><div><b>${i + 1}. ${esc(ch.commit.message)}</b></div><span class="pill ${i === 0 ? 'risk' : ''}">${i === 0 ? 'read first' : 'then'}</span><div class="sub">${esc(ch.why.join('; '))}</div></div>`).join('')}</div>
     <div style="margin-top:12px"><button class="primary" data-go="changes">Start the review</button></div></div>`; }
   return '';
@@ -171,6 +171,12 @@ const byImp = (x, y) => (y.importance - x.importance) || x.label.localeCompare(y
 const areaUnits = id => Object.values(U).filter(u => u.area === id && (S.plumb || !u.plumbing) && u.kind !== 'caching');
 const areaName = id => D.areas.find(a => a.id === id)?.name || id;
 const changedCount = us => us.filter(u => u.changed || u.new).length;
+const changedParts = () => Object.values(U).filter(u => u.changed && u.kind !== 'caching' && !/^app\//.test(u.id));
+const when = iso => new Date(iso).toLocaleString(undefined, {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
+function commitList() {
+  const cs = [...D.changes.commits].sort((a, b) => b.date.localeCompare(a.date));
+  return `<div class="tablebox"><table class="commits"><thead><tr><th>When</th><th>Commit, newest first</th><th class="num">Files</th></tr></thead><tbody>${cs.map((c, i) => `<tr><td class="small" style="white-space:nowrap">${esc(when(c.date))}${i === 0 ? ' <span class="pill">latest</span>' : ''}</td><td>${esc(c.message)} <span class="mono small faint">${esc(c.sha)}</span></td><td class="num">${c.files.length}</td></tr>`).join('')}</tbody></table></div>`;
+}
 function mapTools() {
   return `<div class="atlas-tools"><button class="small" data-toggle="marks" aria-pressed="${S.marks}">Mark recent changes</button>
     <button class="small" data-toggle="plumb" aria-pressed="${S.plumb}">Show base classes and plumbing</button></div>`;
@@ -230,7 +236,8 @@ function chipName(u) {
 }
 /* ---------- Unit profile ---------- */
 function factsHtml(u) {
-  const f = u.facts, out = [];
+  const f = u.facts || {}, out = [];
+  if (u.kind === 'policy') out.push(`<div class="grouphead">Rules in this policy</div><div id="rules" class="small muted">Reading the rules…</div>`);
   const tbl = (head, rows) => `<div class="tablebox"><table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
   if (u.kind === 'model') {
     const tableId = 'table:' + (f.table || '');
@@ -251,7 +258,7 @@ function factsHtml(u) {
   } else if (u.kind === 'mailer') {
     out.push(tbl(['Email', 'Template'], f.actions.map(a => `<tr><td class="mono">${esc(a)}</td><td class="small">${(f.templates[a] || []).map(t => esc(t.replace('app/views/', ''))).join('<br>')}</td></tr>`)));
   } else if (u.kind === 'service') {
-    out.push(`<p>Call it with ${(f.entry || []).map(m => `<code>${esc(m)}</code>`).join(', ') || 'its public methods'}.</p>`);
+    out.push(`<p>Call it with ${(f.entry || []).filter(m => m !== 'unknown').map(m => `<code>${esc(m)}</code>`).join(', ') || 'its public methods'}.</p>`);
     for (const [k, v] of Object.entries(f.effects || {})) out.push(`<p class="small">${esc(k.replace(/_/g, ' '))}: ${[...new Set(v)].map(x => ulink(x, x)).join(', ')}</p>`);
   } else if (u.kind === 'route') {
     const ctl = f.to?.split('#')[0]; const cid = Object.keys(U).find(k => U[k].kind === 'controller' && k.toLowerCase().replace(/::/g, '/') === (ctl + 'controller').replace(/_/g, '')) ;
@@ -274,8 +281,13 @@ function relations(id) {
     (fam[f] ||= new Map());
     if (!fam[f].has(other)) fam[f].set(other, e);
   };
-  for (const e of OUT[id] || []) add(e.to, e.via, 'out');
-  for (const e of IN[id] || []) add(e.from, e.via, 'in');
+  // Incoming links first: when B belongs to A and A has many B, B depends on A,
+  // so B belongs under "Uses A", not under "A uses".
+  const owns = v => v === 'has_many' || v === 'has_one';
+  const ownerOf = new Set((OUT[id] || []).filter(e => e.via === 'belongs_to').map(e => e.to));   // id belongs to these
+  const ownedBy = new Set((IN[id] || []).filter(e => e.via === 'belongs_to').map(e => e.from));  // these belong to id
+  for (const e of IN[id] || []) if (!(owns(e.via) && ownerOf.has(e.from))) add(e.from, e.via, 'in');
+  for (const e of OUT[id] || []) if (!(owns(e.via) && ownedBy.has(e.to))) add(e.to, e.via, 'out');
   return fam;
 }
 let FAMV = {};
@@ -289,7 +301,7 @@ function ladderHtml(u) {
   // Plain mentions (a name in the code) go on one quiet line under the real links.
   const fam = relations(u.id), all = [];
   for (const [f, m] of Object.entries(fam)) if (f !== 'tests') for (const e of m.values()) all.push({...e, f});
-  const shown = all.filter(e => (S.plumb || !U[e.id].plumbing) && U[e.id].kind !== 'caching');
+  const shown = all.filter(e => (S.plumb || !U[e.id].plumbing) && U[e.id].kind !== 'caching' && U[e.id].kind !== 'state_machine');
   const cell = (list, key, dir) => {
     if (!list.length) return '<span class="faint small">—</span>';
     list.sort((x, y) => byImp(U[x.id], U[y.id]));
@@ -325,6 +337,16 @@ function viewUnit() {
     <div class="cols" style="margin-top:28px"><div><h2>Details</h2>${factsHtml(u) || '<p class="muted">No extra facts for this kind yet.</p>'}</div>
       <div>${fl.length ? `<h2>Requests and jobs through it</h2><div class="rows">${fl.slice(0, 8).map(e => `<div class="row"><div><a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a></div><span class="small muted">${D.flows[e].stops.length} stops</span></div>`).join('')}</div>` : ''}
       <details style="margin-top:16px" id="srcbox"><summary>Show the code</summary><div id="src" class="small muted">Loading…</div></details></div></div></section>`;
+}
+// A policy's rules, read from its own code: each `def name?` and, for one-line rules, what it allows.
+async function loadRules() {
+  const box = $('#rules'); if (!box) return;
+  try {
+    if (!SRC) { const r = await fetch('data/source.json'); SRC = await r.json(); }
+    const e = SRC[S.unit], code = typeof e === 'string' ? e : e?.code || '';
+    const rules = [...code.matchAll(/^\s*def (\w+\?)\s*(?:=\s*(.+))?$/gm)].map(m => [m[1], (m[2] || '').trim()]);
+    box.outerHTML = rules.length ? `<div class="tablebox"><table><thead><tr><th>Rule</th><th>Allows it when</th></tr></thead><tbody>${rules.map(([n, b]) => `<tr><td class="mono">${esc(n)}</td><td class="mono small">${b ? esc(b) : '<span class="faint">several lines, see the code</span>'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="small muted">No rules found in its code.</p>';
+  } catch (err) { box.textContent = 'The rules could not be read.'; }
 }
 async function loadSource() {
   const box = $('#src'); if (!box) return;
@@ -397,13 +419,14 @@ function viewChanges() {
   const existing = Object.entries(c.existing).map(([k, n]) => `${n} ${k}${n > 1 ? 's' : ''}`).join(', ');
   const allSteps = chs.flatMap((ch, ci) => ch.steps.map((s, si) => ({ci, si, s})));
   const done = allSteps.filter(x => S.reviewed[x.ci + ':' + x.s.label]).length;
-  const head = `<section><h1>What changed, riskiest first</h1>
-    <p class="lead">${c.commits.length} commits changed ${c.changedCount} parts of Canopy between generation ${c.from.gen} and ${c.to.gen}. Each commit is a chapter; each step is one part, in the order a request reaches it.</p>
+  const head = `<section><h1>What changed</h1>
+    <p class="lead">${c.commits.length} commits changed ${changedParts().length} parts of Canopy. The review below reads each commit as a chapter, riskiest first; each step is one part, in the order a request reaches it.</p>
+    ${commitList()}
     <div class="tri"><div class="card caused"><b>${c.caused.length}</b>risks caused by these changes<div class="small muted">${c.caused.map(r => esc(r.kind.replace(/_/g, ' ') + ' in ' + r.unit)).join('; ')}</div></div>
       <div class="card affected"><b>${affFlows.size}</b>requests and jobs that now behave differently<div class="small muted">${[...affFlows].slice(0, 4).map(e => esc(flowTitle(e))).join('; ')}${affFlows.size > 4 ? '…' : ''}</div></div>
       <div class="card existing"><b>${Object.values(c.existing).reduce((a, b) => a + b, 0)}</b>issues that were already there<div class="small muted">${esc(existing)}. Not caused by these changes, so left out of the review.</div></div></div>`;
   if (S.az) {
-    const list = Object.values(U).filter(u => u.changed && u.kind !== 'caching').sort((a, b) => a.label.localeCompare(b.label));
+    const list = changedParts().sort((a, b) => a.label.localeCompare(b.label));
     return head + `<div class="navbtns"><span></span><button data-toggle="az" aria-pressed="true">Back to the story</button></div>${unitRows(list, u => u.new ? 'new' : 'changed')}</section>`;
   }
   const ch = chs[S.chapter], s = ch.steps[S.step];
@@ -449,6 +472,7 @@ function render() {
   document.querySelectorAll('nav [data-go]').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === S.view || (S.view === 'area' && b.dataset.go === 'map')));
   renderTrail();
   hidePeek();
+  if (S.view === 'unit' && U[S.unit]?.kind === 'policy') loadRules();
   if (S.view === 'unit') { const d = $('#srcbox'); d && d.addEventListener('toggle', () => d.open && loadSource(), {once: true}); }
 }
 document.addEventListener('click', e => {
@@ -517,6 +541,10 @@ window.addEventListener('scroll', hidePeek, {passive: true});
   const tidy = s => s.replace(/(^| · )0 columns( · |$)/, (m, a, b) => a && b ? ' · ' : '').replace(/\b1 ((?:app )?[a-z]+?)s\b/g, '1 $1');
   for (const k in U) { if (U[k].purpose) U[k].purpose = tidy(U[k].purpose); if (U[k].beacons) U[k].beacons = U[k].beacons.map(tidy); }
   for (const u of Object.values(U)) if (u.kind === 'caching') { u.plumbing = true; u.label = 'Cache use in ' + u.label.replace(/^app\//, ''); }
+  const known = new Set(D.edges.map(e => e[0] + '>' + e[1]));
+  D.viaWords.flow_call ||= 'calls';
+  for (const f of Object.values(D.flows)) for (const st of f.stops) for (const o of st.ops || [])
+    if (st.unit && o.unit && st.unit !== o.unit && U[st.unit] && U[o.unit] && !known.has(st.unit + '>' + o.unit)) { known.add(st.unit + '>' + o.unit); D.edges.push([st.unit, o.unit, 'flow_call', 'request']); }
   for (const [a, b, via, fam] of D.edges) { (OUT[a] ||= []).push({to: b, via, fam}); (IN[b] ||= []).push({from: a, via, fam}); FAMV[via] = fam; }
   IDX = searchIndex();
   if (!U[S.unit]) S.unit = 'Article';
