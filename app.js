@@ -458,7 +458,12 @@ document.addEventListener('click', e => {
   if (d.go) return go(d.go);
   if (d.open) return go('unit', {unit: d.open});
   if (d.flow) return go('flow', {flow: d.flow});
-  if (d.ask) { S.ask = S.ask === d.ask ? null : d.ask; return render(); }
+  if (d.ask) {
+    S.ask = S.ask === d.ask ? null : d.ask; render();
+    // On a narrow screen the answer lands below the five cards: bring it into view
+    const p = $('.pick'); if (p && p.getBoundingClientRect().top > innerHeight * .6) p.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
+    return;
+  }
   if (d.sel !== undefined) { S.mapSel = d.sel && d.sel !== S.mapSel ? d.sel : null; return render(); }
   if (d.expand) { S.expanded[d.expand] = true; return render(); }
   if (d.toggle) { S[d.toggle] = !S[d.toggle]; return render(); }
