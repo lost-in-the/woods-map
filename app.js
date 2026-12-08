@@ -387,6 +387,7 @@ function diffHtml(lines) {
   for (const l of lines) { if (l.startsWith('@@') || !hunks.length) hunks.push([]); if (!l.startsWith('@@')) hunks[hunks.length - 1].push(l); }
   const real = hunks.filter(h => h.some(l => /^[+-]/.test(l)) && !h.every(l => /^[+\- ]\s*#/.test(l) || !l.slice(1).trim()));
   const hidden = hunks.length - real.length;
+  diffHtml.add = real.flat().filter(l => l[0] === '+').length; diffHtml.del = real.flat().filter(l => l[0] === '-').length;
   return `<pre class="src diff">${real.map(h => h.map(l => {
     const k = l[0] === '+' ? 'add' : l[0] === '-' ? 'del' : '';
     return `<span class="${k}" data-n=""><b class="sg">${k === 'add' ? '+' : k === 'del' ? '−' : ' '}</b>${esc(l.slice(1)) || ' '}</span>`;
@@ -427,10 +428,10 @@ function viewChanges() {
         ${also.length ? `<div class="note warn"><b>This runs on every save that meets its condition, not only in the change's own request.</b> Today that includes ${also.map(e => `<a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a>`).join(', ')}.</div>` : ''}
         ${s.items.some(i => i.risk === 'access') ? `<div class="note warn"><b>Who can do what changes here.</b> People who are not editors will now be stopped on: ${s.flows.map(e => `<a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a>`).join(', ')}.</div>` : ''}
         ${s.flows.length && !also.length && !s.items.some(i => i.risk === 'access') ? `<p class="small muted">On ${s.flows.length} request${s.flows.length > 1 ? 's' : ''} or job${s.flows.length > 1 ? 's' : ''}: ${s.flows.slice(0, 5).map(e => `<a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a>`).join(', ')}</p>` : ''}
-        ${s.diff.length ? `<details open style="margin-top:10px"><summary>The code change (+${s.added} −${s.removed})</summary>${diffHtml(s.diff)}</details>` : ''}</div>
+        ${s.diff.length ? (() => { const body = diffHtml(s.diff); return `<details open style="margin-top:10px"><summary>The code change (${diffHtml.add} added, ${diffHtml.del} removed)</summary>${body}</details>`; })() : ''}</div>
       <div class="navbtns"><button data-step-go="-1" ${isFirst ? 'disabled' : ''}>Previous</button>
         <span style="display:flex;gap:8px"><button data-review="${esc(key)}" aria-pressed="${!!S.reviewed[key]}">${S.reviewed[key] ? 'Reviewed' : 'Mark reviewed'}</button><button class="primary" data-step-go="1" ${isLast ? 'disabled' : ''}>${isLast ? 'All steps read' : 'Next step'}</button></span></div>
-      ${ch.minor.length ? `<p class="small faint">Also changed in this commit, bookkeeping only: ${ch.minor.map(m => esc(m.label)).join(', ')}.</p>` : ''}</div></div></section>`;
+      ${(() => { const extra = ch.minor.filter(m => !ch.steps.some(st => U[st.unit]?.file === m.label)); return extra.length ? `<p class="small faint">Also touched in this commit, with no step of its own: ${extra.map(m => esc(m.label)).join(', ')}.</p>` : ''; })()}</div></div></section>`;
 }
 function stepGo(d) {
   const chs = D.changes.chapters; let c = S.chapter, s = S.step + d;
