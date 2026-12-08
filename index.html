@@ -111,7 +111,10 @@ tbody tr:nth-child(even) td{background:var(--stripe)}
 pre.src{margin:0;max-height:520px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;font:12.5px/1.55 var(--mono);counter-reset:l}
 pre.src span{display:block;padding-left:3.2em;text-indent:-3.2em;white-space:pre-wrap}
 pre.src span::before{counter-increment:l;content:counter(l);display:inline-block;width:2.6em;margin-right:.6em;text-align:right;color:var(--faint);text-indent:0}
-pre.src span.add{background:var(--accent-bg)}pre.src span.del{background:var(--risk-bg);text-decoration:line-through;text-decoration-color:var(--faint)}
+pre.src span.add{background:var(--accent-bg)}pre.src span.del{background:var(--risk-bg)}
+pre.src span[data-n]::before{content:attr(data-n)}pre.src .sg{font-weight:700;color:var(--muted);margin-right:.5em}
+pre.src span.hunk{color:var(--faint);margin-top:6px;font-family:var(--sans,inherit);font-size:12px}pre.src span.hunk:first-child{margin-top:0}
+nav.toc{display:block}
 details>summary{cursor:pointer;color:var(--accent);font-weight:600;min-height:36px;display:flex;align-items:center}
 /* flow line */
 .flowpick{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}

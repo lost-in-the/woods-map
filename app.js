@@ -381,7 +381,15 @@ function viewFlow() {
 const BANNER = /^[+\- ]?# [╔║╚]/;
 function diffHtml(lines) {
   lines = lines.filter(l => !BANNER.test(l));
-  return `<pre class="src">${lines.filter(l => !l.startsWith('+++') && !l.startsWith('---')).map(l => l.startsWith('@@') ? `<span class="faint">${esc(l)}</span>` : `<span class="${l[0] === '+' ? 'add' : l[0] === '-' ? 'del' : ''}">${esc(l.slice(1)) || ' '}</span>`).join('')}</pre>`;
+  // Real file line numbers, read from each hunk header; + and − marks so the change doesn't rely on colour alone
+  let o = 0, n = 0;
+  return `<pre class="src diff">${lines.filter(l => !l.startsWith('+++') && !l.startsWith('---')).map(l => {
+    const h = /^@@ -(\d+)(?:,\d+)? \+(\d+)/.exec(l);
+    if (h) { o = +h[1]; n = +h[2]; return `<span class="hunk" data-n="">Line ${n}</span>`; }
+    const k = l[0] === '+' ? 'add' : l[0] === '-' ? 'del' : '';
+    const num = k === 'del' ? o++ : (k === 'add' ? n++ : (o++, n++));
+    return `<span class="${k}" data-n="${num}"><b class="sg">${k === 'add' ? '+' : k === 'del' ? '−' : ' '}</b>${esc(l.slice(1)) || ' '}</span>`;
+  }).join('')}</pre>`;
 }
 function viewChanges() {
   const c = D.changes, chs = c.chapters;
