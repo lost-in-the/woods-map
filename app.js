@@ -46,11 +46,17 @@ function go(view, opts = {}) {
   const last = S.trail[S.trail.length - 1];
   const entry = {view, id: view === 'unit' ? S.unit : view === 'flow' ? S.flow : view === 'area' ? S.area : null, label};
   if (!last || last.view !== entry.view || last.id !== entry.id) { S.trail.push(entry); S.trail = S.trail.slice(-8); store.set('trail', S.trail); }
-  if (location.hash !== '#' + view) history.pushState(null, '', '#' + view);
+  // Every page gets its own history entry, so Back returns to the previous profile, not the previous view
+  const st = {view, unit: S.unit, flow: S.flow, area: S.area};
+  const cur = history.state;
+  if (!cur || cur.view !== view || cur[view] !== st[view]) history.pushState(st, '', '#' + view);
   render();
   window.scrollTo(0, 0);
 }
-function fromHash() { const h = location.hash.slice(1); S.view = VIEWS.includes(h) ? h : 'home'; if (S.view === 'unit' && !U[S.unit]) S.view = 'home'; render(); }
+function fromHash(e) {
+  const st = e && e.state;
+  if (st && VIEWS.includes(st.view)) { if (U[st.unit]) S.unit = st.unit; if (D.flows[st.flow]) S.flow = st.flow; if (st.area) S.area = st.area; S.view = st.view; return render(); }
+  const h = location.hash.slice(1); S.view = VIEWS.includes(h) ? h : 'home'; if (S.view === 'unit' && !U[S.unit]) S.view = 'home'; render(); }
 window.addEventListener('popstate', fromHash);
 
 function renderTrail() {
@@ -122,7 +128,7 @@ const QUESTIONS = [
   ['where', 'Where is something?', 'Browse the app by area, no names needed'],
   ['what', 'What does something do?', 'Open a profile: its data, rules and links'],
   ['when', 'What happens when…?', 'Follow a request or job from start to end'],
-  ['uses', 'What uses something?', 'See what depends on it, nearest first'],
+  ['uses', 'What depends on something?', 'Open a part; the left column lists what uses it, layer by layer'],
   ['changed', 'What changed recently?', 'Review the latest changes as a short story']
 ];
 function topUnits(filter, n) { return Object.values(U).filter(u => !u.plumbing && filter(u)).sort((a, b) => b.importance - a.importance).slice(0, n); }
@@ -146,8 +152,8 @@ function askPanel(k) {
     for (const e of Object.keys(D.flows)) (groups[flowArea(e)] ||= []).push(e);
     return `<div class="pick">${D.areas.filter(a => groups[a.id]).map(a => `<div class="grouphead">${esc(a.name)}</div><div class="rows">${groups[a.id].sort((x, y) => D.flows[y].stops.length - D.flows[x].stops.length).slice(0, 8).map(e => `<div class="row"><div><a href="#flow" data-flow="${esc(e)}">${esc(flowTitle(e))}</a></div><span class="small muted">${D.flows[e].stops.length} stops</span><div class="sub mono">${esc(e)}</div></div>`).join('')}</div>`).join('')}</div>`;
   }
-  if (k === 'changed') { const c = D.changes; return `<div class="pick card"><p style="margin:0 0 10px">${c.commits.length} commits changed ${changedParts().length} parts of the app. They read as ${c.chapters.length} chapters, riskiest first.</p>
-    <div class="rows">${c.chapters.map((ch, i) => `<div class="row"><div><b>${i + 1}. ${esc(ch.commit.message)}</b></div><span class="pill ${i === 0 ? 'risk' : ''}">${i === 0 ? 'read first' : 'then'}</span><div class="sub">${esc(ch.why.join('; '))}</div></div>`).join('')}</div>
+  if (k === 'changed') { const c = D.changes; return `<div class="pick card"><p style="margin:0 0 10px">${c.commits.length} commits changed ${changedParts().length} parts of the app. The latest is <b>${esc([...c.commits].sort((a, b) => b.date.localeCompare(a.date))[0].message)}</b>, ${esc(when([...c.commits].sort((a, b) => b.date.localeCompare(a.date))[0].date))}. The review reads them riskiest first, not by date.</p>
+    <div class="rows">${c.chapters.map((ch, i) => `<div class="row"><div><b>${i + 1}. ${esc(ch.commit.message)}</b></div><span class="pill ${i === 0 ? 'risk' : ''}">${i === 0 ? 'read first' : 'then'}</span><span class="small muted">${esc(when(ch.commit.date || (c.commits.find(x => x.sha === ch.commit.sha) || {}).date || ''))}</span><div class="sub">${esc(ch.why.join('; '))}</div></div>`).join('')}</div>
     <div style="margin-top:12px"><button class="primary" data-go="changes">Start the review</button></div></div>`; }
   return '';
 }
