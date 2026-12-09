@@ -9,10 +9,13 @@ module WoodsMap
   # propagation the impact report describes (E-3), over one generation and
   # no range.
   class BlastRadius
-    # One affected unit: how far, by which mechanism, from which unit, along which path.
-    Affected = Struct.new(:identifier, :type, :distance, :via, :from, :path, keyword_init: true)
+    # One affected unit: how far, by which mechanism, from which unit, along which shortest path,
+    # and how many distinct bounded paths reach it within the traversal depth.
+    Affected = Struct.new(:identifier, :type, :distance, :via, :from, :path, :path_count, keyword_init: true)
 
     MAX_DEPTH = 3
+    # Upper bound on per-unit path counting within MAX_DEPTH (avoids blow-up on dense hubs).
+    MAX_PATHS = 99
     # Affected rows one page of the impact list shows; the pager reaches the rest.
     LIST_PER_PAGE = 300
     # The "show" control: which unit types a view hides.
@@ -157,33 +160,40 @@ module WoodsMap
       Array(value).flat_map { |v| v.to_s.split(',') }.map(&:strip).reject(&:empty?).uniq
     end
 
-    # Breadth first over the reverse edges, one path per unit, the focus never re-entered.
+    # Breadth first over the reverse edges, keeping the shortest path per unit
+    # and counting distinct bounded routes up to {@depth}, never re-entering focus.
     def collect
-      seen = focus.to_set
-      queue = focus.map { |id| [id, 0, []] }
-      found = []
-      until queue.empty?
-        id, distance, path = queue.shift
-        next if distance >= @depth
-
-        expand(id, path, seen).each do |affected|
-          affected.distance = distance + 1
-          found << affected
-          queue << [affected.identifier, distance + 1, affected.path]
-        end
-      end
-      found
+      focus_set = focus.to_set
+      paths_to = focus.index_with(1)
+      by_id = {}
+      frontier = focus.map { |id| [id, 0, []] }
+      @depth.times { frontier = step_level(frontier, focus_set, paths_to, by_id) }
+      by_id.each_value { |affected| affected.path_count = [paths_to.fetch(affected.identifier, 1), MAX_PATHS].min }
+      by_id.values
     end
 
-    # The dependents of one unit not seen before, each with its path so far.
-    def expand(identifier, path, seen)
-      Array(@graph.dig('reverse_via', identifier)).filter_map do |edge|
-        source = edge['source'].to_s
-        next unless seen.add?(source)
+    def step_level(frontier, focus_set, paths_to, by_id)
+      next_frontier = []
+      frontier.each do |id, distance, path|
+        add = paths_to.fetch(id, 1)
+        Array(@graph.dig('reverse_via', id)).each do |edge|
+          source = edge['source'].to_s
+          next if source == id || focus_set.include?(source)
 
-        Affected.new(identifier: source, type: edge['source_type'].to_s, via: edge['via'].to_s, from: identifier,
-                     path: path + [[identifier, edge['via'].to_s, source]])
+          paths_to[source] = [paths_to.fetch(source, 0) + add, MAX_PATHS].min
+          next if by_id.key?(source)
+
+          record = build_affected(id, source, edge, distance + 1, path)
+          by_id[source] = record
+          next_frontier << [source, distance + 1, record.path]
+        end
       end
+      next_frontier
+    end
+
+    def build_affected(identifier, source, edge, distance, path)
+      Affected.new(identifier: source, type: edge['source_type'].to_s, via: edge['via'].to_s, from: identifier,
+                   distance: distance, path: path + [[identifier, edge['via'].to_s, source]], path_count: 1)
     end
 
     def keep?(affected)

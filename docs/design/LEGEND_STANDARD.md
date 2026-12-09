@@ -22,6 +22,7 @@ Every diagram panel (`.dia`) in Woods Map uses the shared `_legend.html.erb` foo
 | `:diamond` | Conditional branch (`if`/`unless`) | Lifecycle Flowchart |
 | `:initial` | Initial state entry dot | State machine |
 | `:transition` | Labeled state transition (`event [guard] / callbacks`) | State machine |
+| `:unknown` | Not indexed or not checked (distinct from zero) | Hotspots, Impact, Schema, Coverage |
 | `<i class="sw ...">` | Node type hue, focus unit, changed/blast state | Graph, History |
 
 ## 3. Keep legends compact; add a second band only for footnotes

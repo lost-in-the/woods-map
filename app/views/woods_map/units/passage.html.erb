@@ -207,6 +207,9 @@
       <% elsif locals.unchecked.any? %>
         <% notes << ["Woods did not check locals for #{locals.unchecked.size} #{'render'.pluralize(locals.unchecked.size)}.", safe_join(locals.unchecked.map { |u| "#{u.partial} from #{u.from}, #{u.why}" }, ', ')] %>
       <% end %>
+      <% if resolved && applying.count(&:conditional?) >= 2 %>
+        <% notes << ['Multiple conditional filters.', 'Woods checks each condition on its own and does not verify whether they run together.'] %>
+      <% end %>
       <% notes.each do |title, text| %>
         <p class="info-note"><span class="dim"><%= woods_map_status_icon(:unknown, size: 14) %></span> <b><%= title %></b> <%= text %></p>
       <% end %>

@@ -148,3 +148,11 @@ reading task with ordinary pinboard navigation versus walkthrough stops. Keep
 it if users can explain the selected evidence faster without mistaking reading
 order for execution. Mounted testbed axe, screenshots and human acceptance are
 separate from request specs and Chromium fixture checks.
+
+## Encoding contract
+
+- **Question:** What happens across synchronous calls and async job/mailer hops from one entry point, which warnings apply, and which pinned units belong to the investigation?
+- **Invariants:** Explicit process numbering across async hops, hop-budget truncation listed (`beyond`), typed pin identities retained even across renames, and generation pinning in the URL.
+- **Known blind spots:** Static flows omit receiverless calls, procs, and dynamic dispatch; graph-only hops have no call site; walkthrough reading order is user-chosen and not an execution trace; browser-local notes never travel in shared links.
+- **Exact fallback:** Numbered Steps table with operation line links, Warnings table with named evidence, Pinboard, and Pinned Graph/Schema/Co-change tables.
+- **Upgrade condition:** Structured span-tree Flow JSON + `<canopy-map>` interactive flow lanes with explicit transaction/process barrier cuts.

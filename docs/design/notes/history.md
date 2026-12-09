@@ -111,3 +111,11 @@ never takes a path.
 - **Facets moved are per generation, not per commit.** Commits a generation first carried share its value.
 - **No *git graph* export.** Branch topology is not published; only `parents` is.
 - **Unmerged branches absent.** The table is HEAD-reachable.
+
+## Encoding contract
+
+- **Question:** When did this unit (and its co-changing neighbourhood) change, who touched it, and which commits touched multiple units together?
+- **Invariants:** Exact git commit SHAs, UTC commit dates, file-to-unit ownership in the pinned generation, commit arity (total indexed units touched), and explicit left-censored `≤ gen N` attribution.
+- **Known blind spots:** Heat is file-level (not line-level) and hard-window buckets (`28d`/`90d`) require `PathHeat#cadence` to separate recent bursts from cooling trickles; pairwise co-change counts can conflate sweeping bulk commits with focused pair edits (mitigated by `focused_shas` vs `broad_shas` and `excluded_single_count`); older hunks cannot map onto shifted line coordinates.
+- **Exact fallback:** Expandable commits table with per-file `+a −d` stats, full commit arity (`all units (N)`), and multi-lane SVG commit hyperedges.
+- **Upgrade condition:** Expose intermediate churn counts beside snapshot-to-snapshot diffs to prevent net-zero diff aliasing.
