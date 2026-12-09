@@ -1,0 +1,33 @@
+<%# Direct evidence from the report for one explicitly selected, typed unit. %>
+<% delta = relationship_delta(change) %>
+<section class="sec" aria-labelledby="relationship-changes">
+  <header><h2 class="t2" id="relationship-changes">Relationships changed</h2></header>
+  <p>What <%= impact_identity(change, rr, generation: rr.to_generation) %> uses.</p>
+  <% if !delta %>
+    <p class="mut">This report does not include relationship changes.</p>
+  <% elsif delta['removed_count'].zero? && delta['added_count'].zero? %>
+    <p>No change to the targets, types, or relationship kinds Woods compared.</p>
+  <% else %>
+    <% { 'removed' => rr.from_generation, 'added' => rr.to_generation }.each do |side, generation| %>
+      <% rows = delta.fetch(side) %>
+      <% next if rows.empty? %>
+      <h3><%= side.capitalize %> <%= layer_chip("gen #{generation}") %></h3>
+      <ul>
+        <% rows.each do |edge| %>
+          <li>
+            <% target = { 'identifier' => edge['target'], 'type' => edge['type'] } %>
+            <% if rr.current?(target, generation: generation) %>
+              <%= impact_identity(target, rr, generation: generation) %>
+            <% else %>
+              <%= breakable(WoodsMap::PlainWords.unit_name(edge['target'], edge['type'])) %>
+            <% end %>
+            <span class="mut">· <%= edge['type'].present? ? type_label(edge['type']) : 'Type not indexed' %>
+            · <%= edge['via'].present? ? humanize_key(edge['via']) : 'Relationship kind not indexed' %></span>
+          </li>
+        <% end %>
+      </ul>
+      <% total = delta.fetch("#{side}_count") %>
+      <% if rows.size < total %><p class="mut">Showing <%= rows.size %> of <%= total %> <%= side %>.</p><% end %>
+    <% end %>
+  <% end %>
+</section>

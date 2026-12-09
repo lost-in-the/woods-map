@@ -10,6 +10,9 @@
 
      tag.span(line_delta_html(sc['added_lines'], sc['removed_lines']), title: "#{sc['added_lines']} added, #{sc['removed_lines']} removed#{', ranges truncated' if sc['coverage'] == 'truncated'}")
    end %>
+<% if (change = focused_dependency_change(rr)) %>
+  <%= render 'woods_map/impact/range/relationship_changes', change: change, rr: rr %>
+<% end %>
 <section class="sec" aria-labelledby="chg" data-controller="rows">
   <header><h2 class="t2" id="chg">Changed units <%= count_tag(rr.changed.size) %><%= info_tip('Woods compares each unit across the two saved snapshots: source, metadata and dependency hashes (facets), and the metadata keys that moved. Lines counts the added and removed lines in each modified source. Open a row to see the units that its dependency paths reach. A focused row also shows the unified diff.') %></h2><button class="tool goto" type="button" data-action="rows#expandAll" data-needs-js>expand all</button></header>
   <% if rr.changed.empty? %>
@@ -34,6 +37,8 @@
          end %>
       <% detail = tag.dl(safe_join([
            (safe_join([tag.dt("changed methods #{methods.size}"), tag.dd(safe_join(method_links, ', '), class: 'p')]) if methods.any?),
+           (safe_join([tag.dt('dependencies'), tag.dd(link_to('Compare relationships',
+             range_url.call(focus: c['identifier'], focus_type: c['type']) + '#relationship-changes'))]) if dependency_change?(c)),
            tag.dt('metadata keys'), tag.dd(Array(c['metadata_keys']).join(', ').presence || 'none moved'),
            tag.dt('source sizes'), tag.dd(safe_join([size.call(c.dig('diff_stats', 'source_before')), ' → ', size.call(c.dig('diff_stats', 'source_after'))])),
            tag.dt('diff'), tag.dd(changed_diff(c, rr, range_url)),

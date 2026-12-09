@@ -4,7 +4,7 @@ What the engine renders, taken with Chromium-based browsers against the
 `woods-testbed` `rails-8.0` variant after `woods:extract`, so each page can be
 read beside the board that designs it. Every screenshot in this folder was
 taken on a page where axe-core (WCAG 2.0 A/AA, 2.1 AA, best practice) reported
-no violations. Regenerate with the runner described in each pull request; the
+no violations unless the row explicitly records a draft baseline exception. Regenerate with the runner described in each pull request; the
 widths are the tiers of D-19. Save native PNGs at device scale factor 1,
 verify pixel dimensions match the viewport, and inspect text at 100% before
 attaching. Wait for fonts to load; reject blurry captures and recapture
@@ -12,6 +12,7 @@ instead of resizing or sharpening existing images.
 
 | Page | Board | Screenshots |
 |---|---|---|
+| Impact relationship comparison (draft spike, baseline axe findings unchanged) | [B8-Impact-Changed](../boards/B8-Impact-Changed.html) | [1440](B8-Impact-Relationships-1440.png), [960](B8-Impact-Relationships-960.png), [640](B8-Impact-Relationships-640.png), [390](B8-Impact-Relationships-390.png); [fixture and browser evidence](impact-relationships-evidence.json) |
 | Long table value overflow cue (WDS-149), mounted extracted ERD | [B6-ERD](../boards/B6-ERD.html), [C2-Table](../boards/C2-Table.html), D-17/D-22 | Cue [1440](wds149-cue-1440.png), [960](wds149-cue-960.png), [640](wds149-cue-640.png), [390](wds149-cue-390.png); suffix [1440](wds149-suffix-1440.png), [960](wds149-suffix-960.png), [640](wds149-suffix-640.png), [390](wds149-suffix-390.png); [axe/input/provenance and acceptance limits](wds149-evidence.json) |
 | WDS-149 no-JavaScript conditional scroll cue, extracted ERD; native horizontal wheel after bringing the value fully into view | [B6-ERD](../boards/B6-ERD.html), D-17 | [1440](wds149-no-js-1440.png), [960](wds149-no-js-960.png), [640](wds149-no-js-640.png), [390](wds149-no-js-390.png); [provenance and input evidence](wds149-evidence.json) |
 | WDS-149 independent keyboard-first ERD reading, first 390px attempt and learned repeats at 640/960/1440 | [B6-ERD](../boards/B6-ERD.html), D-17 | [Task report, native capture index, observed friction and evidence limits](wds149-keyboard/report.md) |
