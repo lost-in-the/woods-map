@@ -7,12 +7,12 @@ RSpec.describe WoodsMap::ImpactReview do
     end
   end
 
-  it 'runs the rules one generation allows' do
+  it 'runs the rules one generation allows and treats hubs as notes rather than blocking (#201)' do
     v = review('User')
     expect(v.findings.map { |f| [f.rule, f.severity, f.where] })
-      .to contain_exactly(['key unit touched', 'blocking', 'User'], ['cycle entered', 'note', 'User'])
-    expect(v.rules.size).to eq(9)
-    expect(v.rules.count { |x| x.result.is_a?(Integer) }).to eq(4)
+      .to contain_exactly(['key unit touched', 'note', 'User'], ['cycle entered', 'note', 'User'])
+    expect(v.rules.size).to eq(10)
+    expect(v.rules.count { |x| x.result.is_a?(Integer) }).to eq(5)
   end
 
   it 'names what the other rules need' do
@@ -31,12 +31,37 @@ RSpec.describe WoodsMap::ImpactReview do
     expect(rule.result).to include('incomplete')
   end
 
-  it 'orders blocking findings ahead of note findings' do
-    v = review(%w[MailingListMailer User], depth: 1)
-    severities = v.findings.map(&:severity)
-    expect(severities).to include('blocking', 'note')
-    expect(severities.index('blocking')).to be < severities.index('note')
-    expect(severities).to eq(severities.sort_by { |s| s == 'blocking' ? 0 : 1 })
+  describe 'shared risk policy (#201)' do
+    let(:policy_repo) do
+      graph = { 'nodes' => { 'Order' => { 'type' => 'model' }, 'SmallHub' => { 'type' => 'model' },
+                             'LegacyJob' => { 'type' => 'job' }, 'NoRetryJob' => { 'type' => 'job' } },
+                'reverse_via' => { 'Order' => [
+                  { 'source' => 'LegacyJob', 'source_type' => 'job', 'via' => 'code_reference' },
+                  { 'source' => 'NoRetryJob', 'source_type' => 'job', 'via' => 'code_reference' }
+                ] }, 'pagerank' => {} }
+      analysis = { 'hubs' => [{ 'identifier' => 'SmallHub', 'dependent_count' => 2 }], 'cycles' => [], 'bridges' => [] }
+      instance_double(WoodsMap::Repository, graph: graph, graph_analysis: analysis, generation_number: 1,
+                                            generation_key: ['impact policy spec'], units_with: nil)
+    end
+
+    before do
+      order = { 'identifier' => 'Order', 'type' => 'model', 'metadata' => { 'callbacks' => [
+        { 'type' => 'after_save', 'filter' => 'sync', 'side_effects' => { 'jobs_enqueued' => ['SyncJob'] } }
+      ] } }
+      allow(policy_repo).to receive(:unit).with('Order', type: 'model').and_return(order)
+      allow(policy_repo).to receive(:unit).with('SmallHub', type: 'model').and_return(nil)
+      allow(policy_repo).to receive(:unit).with('LegacyJob', type: 'job').and_return({ 'metadata' => {} })
+      allow(policy_repo).to receive(:unit).with('NoRetryJob', type: 'job')
+                                          .and_return({ 'metadata' => { 'resilience_source' => 'runtime' } })
+    end
+
+    it 'flags pre-commit job enqueues as blocking, ignores sub-floor hubs, and guards resilience_source' do
+      v = described_class.new(policy_repo, WoodsMap::BlastRadius.new(policy_repo, focus: %w[Order SmallHub], depth: 1))
+      expect(v.findings.map { |f| [f.rule, f.severity, f.where] })
+        .to eq([['callback enqueues inside transaction', 'blocking', 'Order'],
+                ['job without retry touched', 'note', 'NoRetryJob']])
+      expect(v.gaps.find { |g| g.identifier == 'Order' }.severity).to eq('blocking')
+    end
   end
 
   it 'lists the gaps where no test reaches the focus or a direct dependent' do
@@ -45,7 +70,7 @@ RSpec.describe WoodsMap::ImpactReview do
     expect(v.gaps.map(&:text)).to contain_exactly('User has no mapped test', 'Micropost has no mapped test',
                                                   'Relationship has no mapped test',
                                                   'UsersController has no mapped test')
-    expect(v.gaps.find { |g| g.text.start_with?('User ') }.severity).to eq('blocking')
+    expect(v.gaps.find { |g| g.text.start_with?('User ') }.severity).to eq('note')
   end
 
   it 'reports no unknowns when the index resolved everything, and the seven layers' do

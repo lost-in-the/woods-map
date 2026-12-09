@@ -13,9 +13,8 @@ module WoodsMap
     Flag = Struct.new(:identity, :severity, :rule, :text, :evidence, :detail, :file, :line, :candidates,
                       keyword_init: true)
 
-    # Minimum direct dependents before raising a "Widely used" reach notice (avoids flagging
-    # 2-caller units in small or sparse apps as hubs).
-    MIN_HUB_DEPENDENTS = 5
+    # Minimum direct dependents before raising a "Widely used" reach notice (shared via RiskPolicy).
+    MIN_HUB_DEPENDENTS = RiskPolicy::MIN_HUB_DEPENDENTS
 
     RULES = {
       retry: 'no retry_on or discard_on',

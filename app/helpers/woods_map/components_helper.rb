@@ -130,15 +130,18 @@ module WoodsMap
     end
 
     # A finding's severity as a StatusChip (shape, word and hue): blocking reads
-    # Blocking with the failed shape, a note stays neutral.
+    # Blocking with the failed shape, warn reads Warning, and a note stays neutral.
     #
-    # @param severity [Symbol, String] :blocking or :note
+    # @param severity [Symbol, String] :blocking, :warn or :note
     # @param label [String, nil] the word, when it is not the severity's own
     # @return [ActiveSupport::SafeBuffer]
     def finding_chip(severity, label = nil)
-      blocking = severity.to_s == 'blocking'
-      render('woods_map/components/status_chip', kind: blocking ? :failed : :idle,
-                                                 label: label || (blocking ? 'Blocking' : 'Note'))
+      kind, default = case severity.to_s
+                      when 'blocking' then [:failed, 'Blocking']
+                      when 'warn' then [:warning, 'Warning']
+                      else [:idle, 'Note']
+                      end
+      render('woods_map/components/status_chip', kind: kind, label: label || default)
     end
 
     # @return [String] what the chip reads

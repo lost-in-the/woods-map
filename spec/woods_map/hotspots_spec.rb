@@ -71,6 +71,22 @@ RSpec.describe WoodsMap::Hotspots do
     end
   end
 
+  it 'excludes framework plumbing from untested hubs and orphans (#201)' do
+    nodes = { 'ApplicationRecord' => { 'type' => 'model' }, 'config/routes.rb' => { 'type' => 'route_file' },
+              'Order' => { 'type' => 'model' }, '/cable' => { 'type' => 'route' },
+              'LegacyHelper' => { 'type' => 'poro' } }
+    hubs = [{ 'identifier' => 'ApplicationRecord', 'type' => 'model', 'dependent_count' => 20 },
+            { 'identifier' => 'config/routes.rb', 'type' => 'route_file', 'dependent_count' => 15 },
+            { 'identifier' => 'Order', 'type' => 'model', 'dependent_count' => 8 }]
+    analysis = { 'hubs' => hubs, 'orphans' => ['/cable', 'LegacyHelper'], 'dead_ends' => [], 'bridges' => [],
+                 'cycles' => [], 'undeclared_package_edges' => [] }
+    h = described_class.new(instance_double(WoodsMap::Repository, graph: { 'nodes' => nodes, 'reverse_via' => {} },
+                                                                  graph_analysis: analysis))
+
+    expect([h.uncovered_hubs.pluck('identifier'), h.orphans]).to eq([['Order'], ['LegacyHelper']])
+    expect(h.risks.find { |r| r.kind == 'orphans' }.action).not_to include('delete')
+  end
+
   it 'draws only the forward layering as a sankey, so the flow has no cycle' do
     hotspots do |h|
       flow = h.forward_flow

@@ -1,24 +1,39 @@
 <%# Risks (B8-Impact-Risks) in range mode: grouped by kind with high-signal
     risks ahead of cycles, and repeated cycle records folded per unit
     (woods-map#182). Locals: rr, range_url. %>
-<% risks_view = WoodsMap::ImpactRisks.new(rr.risks) %>
+<% risks_view = WoodsMap::ImpactRisks.new(rr.risks, changed: rr.changed) %>
 <% counts = risks_view.counts_by_kind %>
-<% rows = risks_view.rows %>
+<% actionable = risks_view.actionable_rows %>
+<% ambient = risks_view.ambient_cycle_rows %>
 <% summary_parts = counts.map { |kind, n| "#{n} #{risk_label(kind).downcase}" }.join(', ') %>
+<% render_risk_row = lambda do |row|
+     unit = row.unit
+     kind_label = row.count > 1 ? "#{risk_label(row.kind)} ×#{row.count}" : risk_label(row.kind)
+     evidences = row.evidences.map { |e| e.is_a?(Hash) ? e.except('artifact', 'family') : e }
+     detail = row.count > 1 ? impact_evidence(evidences) : impact_evidence(evidences.first)
+     { current: unit && rr.focused?(unit), classes: (unit && rr.focused?(unit) ? 'focus' : nil), detail: detail,
+       cells: [tag.span(render('woods_map/components/status_chip', kind: risk_chip(row.kind), label: kind_label), title: row.kind), unit ? impact_identity(unit, rr) : empty_value, tag.span(risk_reason(row), title: row.summary.presence), impact_context('endpoint' => row.endpoint, 'generation' => row.generation)] }
+   end %>
 <section class="sec" aria-labelledby="rsk" data-controller="rows">
-  <header><h2 class="t2" id="rsk">Warnings <%= count_tag("#{risks_view.total} in #{counts.size} #{'kind'.pluralize(counts.size)}#{": #{summary_parts}" if counts.size > 1}") %><%= info_tip("The warnings that Woods recorded for the changed and affected units, grouped by kind. Repeated cycle rows fold into one row per unit. Coverage: #{coverage_words(rr.coverage['risks'])}.") %></h2><button class="tool goto" type="button" data-action="rows#expandAll" data-needs-js>expand all</button></header>
-  <% if rows.empty? %>
+  <header><h2 class="t2" id="rsk">Warnings <%= count_tag("#{risks_view.actionable_count} direct#{", #{risks_view.ambient_cycle_count} ambient #{'cycle'.pluralize(risks_view.ambient_cycle_count)}" if risks_view.ambient_cycle_count.positive?}#{": #{summary_parts}" if counts.size > 1}") %><%= info_tip("The warnings that Woods recorded for the changed and affected units, grouped by kind. Repeated cycle rows fold into one row per unit, and cycles in unchanged units collapse separately. Coverage: #{coverage_words(rr.coverage['risks'])}.") %></h2><button class="tool goto" type="button" data-action="rows#expandAll" data-needs-js>expand all</button></header>
+  <% if actionable.empty? && ambient.empty? %>
     <%= render 'woods_map/components/empty_state', title: 'No risk records', text: tag.p("Woods recorded no warning. Coverage: #{coverage_words(rr.coverage['risks'])}. Read Missing data before you trust a zero.", class: 'lead') %>
   <% else %>
-    <%= render 'woods_map/components/table', label: 'Risks', min_width: '760px', grouped: true,
-          columns: [{ label: 'kind', width: '200px', cell_class: 'nw id' }, { label: 'unit' }, { label: 'evidence', width: '260px' }, { label: 'endpoint', width: '120px', cell_class: 'nw' }],
-          rows: rows.first(300).map { |row|
-            unit = row.unit
-            kind_label = row.count > 1 ? "#{risk_label(row.kind)} ×#{row.count}" : risk_label(row.kind)
-            evidences = row.evidences.map { |e| e.is_a?(Hash) ? e.except('artifact', 'family') : e }
-            detail = row.count > 1 ? impact_evidence(evidences) : impact_evidence(evidences.first)
-            { current: unit && rr.focused?(unit), classes: (unit && rr.focused?(unit) ? 'focus' : nil), detail: detail,
-              cells: [tag.span(render('woods_map/components/status_chip', kind: risk_chip(row.kind), label: kind_label), title: row.kind), unit ? impact_identity(unit, rr) : empty_value, tag.span(risk_reason(row), title: row.summary.presence), impact_context('endpoint' => row.endpoint, 'generation' => row.generation)] }
-          }, caption: (rows.size > 300 ? "first 300 of #{rows.size} rows (#{risks_view.total} risk records)" : (rows.size < risks_view.total ? "#{rows.size} rows from #{risks_view.total} risk records (cycles folded per unit)" : nil)) %>
+    <% if actionable.any? %>
+      <%= render 'woods_map/components/table', label: 'Risks', min_width: '760px', grouped: true,
+            columns: [{ label: 'kind', width: '200px', cell_class: 'nw id' }, { label: 'unit' }, { label: 'evidence', width: '260px' }, { label: 'endpoint', width: '120px', cell_class: 'nw' }],
+            rows: actionable.first(300).map(&render_risk_row),
+            caption: (actionable.size > 300 ? "first 300 of #{actionable.size} rows" : nil) %>
+    <% else %>
+      <p class="cap">No direct warnings on changed units; only ambient cycles in unchanged units below.</p>
+    <% end %>
+    <% if ambient.any? %>
+      <details class="impact-fold">
+        <summary>Ambient cycles in unchanged units (<%= ambient.size %> <%= 'unit'.pluralize(ambient.size) %>, <%= risks_view.ambient_cycle_count %> <%= 'record'.pluralize(risks_view.ambient_cycle_count) %>)</summary>
+        <%= render 'woods_map/components/table', label: 'Ambient cycles', min_width: '760px', grouped: true,
+              columns: [{ label: 'kind', width: '200px', cell_class: 'nw id' }, { label: 'unit' }, { label: 'evidence', width: '260px' }, { label: 'endpoint', width: '120px', cell_class: 'nw' }],
+              rows: ambient.first(300).map(&render_risk_row) %>
+      </details>
+    <% end %>
   <% end %>
 </section>
