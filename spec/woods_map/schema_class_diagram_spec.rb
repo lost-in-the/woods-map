@@ -33,4 +33,12 @@ RSpec.describe WoodsMap::SchemaClassDiagram do
     stub_const('WoodsMap::SchemaClassDiagram::CLASS_BUDGET', 2)
     expect(described_class.new(unit).refusal).to include('over the class diagram budget of 2')
   end
+
+  it 'does not fabricate a nonexistent class for a polymorphic belongs_to (#200)' do
+    unit['metadata']['associations'] << { 'type' => 'belongs_to', 'name' => 'subject', 'target' => 'Subject',
+                                          'polymorphic' => true }
+    diagram = described_class.new(unit)
+    expect(diagram.mermaid).not_to include('Subject')
+    expect(diagram.class_count).to eq(5)
+  end
 end

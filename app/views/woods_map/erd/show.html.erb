@@ -85,7 +85,7 @@
       <section class="sec" aria-labelledby="erd-crossing">
         <header><h2 class="t2" id="erd-crossing">Links to other groups <%= count_tag(crossing.size) %><%= info_tip('Listed, not drawn: drawing the other end would put tables from another group in this one and break the budget.') %></h2></header>
         <%= render 'woods_map/components/table', label: 'Links to other groups', min_width: '700px', columns: [{ label: 'from', width: '260px', cell_class: 'nw id' }, { label: 'to', width: '200px' }, { label: 'foreign key', width: '120px' }, { label: 'other group' }],
-              rows: crossing.map { |r, other| { cells: [safe_join([@erd.table_named(r.from) ? link_to(r.from, here.call(chunk: nil, focus: r.from)) : r.from, ".#{r.column}"]), other ? link_to(r.to, here.call(chunk: other.number, focus: r.to)) : r.to, r.enforced ? 'enforced' : tag.span('none', class: 'dim'), other ? link_to("#{other.number} · #{other.label}", here.call(chunk: other.number, focus: r.to)) : tag.span('not in the index', class: 'dim')] } } %>
+              rows: crossing.map { |r, other| other_table = @chunk.tables.include?(r.from) ? r.to : r.from; { cells: [safe_join([@erd.table_named(r.from) ? link_to(r.from, here.call(chunk: nil, focus: r.from)) : r.from, ".#{r.column}"]), @erd.table_named(r.to) ? link_to(r.to, here.call(chunk: nil, focus: r.to)) : r.to, r.enforced ? 'enforced' : tag.span('none', class: 'dim'), other ? link_to("#{other.number} · #{other.label}", here.call(chunk: other.number, focus: other_table)) : tag.span('not in the index', class: 'dim')] } } %>
       </section>
     <% end %>
     <section class="sec" aria-labelledby="erd-findings">

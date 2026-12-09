@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative '../support/large_schema_index'
+
 RSpec.describe 'Edge tile overflow disclosures and ERD focus (woods-map#180, #182)', type: :request do
   let(:helper) do
     Class.new do
@@ -48,5 +50,32 @@ RSpec.describe 'Edge tile overflow disclosures and ERD focus (woods-map#180, #18
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body.css('table[aria-label="Schema findings"] tbody tr').size).to eq(1)
     expect(response.parsed_body.at_css('nav.pager')).not_to be_nil
+  end
+
+  context 'with a multi-chunk schema (#200)' do
+    before do
+      WoodsMap::Erd.reset!
+      WoodsMap.configuration.index_dir = WoodsMap::LargeSchemaIndex.path
+    end
+
+    after { WoodsMap::Erd.reset! }
+
+    it 'focuses the table that actually lives in the other chunk on /woods/erd cross-group links' do
+      get '/woods/erd', params: { chunk: 1 }
+      rows = response.parsed_body.css('table[aria-label="Links to other groups"] tbody tr')
+      incoming = rows.find { |tr| tr.css('td')[1].text.strip == 'accounts_model1s' }
+      from_table = incoming.css('td')[0].at_css('a').text.strip
+      expect(incoming.css('td')[1].at_css('a')['href']).not_to include('chunk=')
+      expect(incoming.css('td')[3].at_css('a')['href']).to include("focus=#{from_table}")
+    end
+  end
+
+  it 'omits the Class diagram and false orphan FKs on database_table schema pages (#200)' do
+    get '/woods/units/database_table/table:microposts/schema'
+    doc = response.parsed_body
+    expect(doc.at_css('section[aria-label="Class diagram"]')).to be_nil
+    facts_row = doc.css('table[aria-label="Database facts"] tbody tr')
+                   .find { |tr| tr.text.include?('FK without association') }
+    expect(facts_row.text).not_to include('user_id')
   end
 end

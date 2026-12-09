@@ -158,4 +158,38 @@ RSpec.describe WoodsMap::SchemaView do
         .to eq('delete radius: Rails dependent destroy; database on_delete restrict')
     end
   end
+
+  describe 'database_table units, polymorphic belongs_to, and through deduplication (#200)' do
+    it 'checks a database_table unit FKs against its owning model instead of flagging every FK as orphaned' do
+      WoodsMap::Repository.open(FIXTURE_INDEX) do |repository|
+        table_unit = repository.unit('table:microposts', type: 'database_table')
+        view = described_class.for(repository, table_unit)
+        facts = view.facts.to_h { |name, value, _| [name, value] }
+        expect(facts['FK without association']).to eq('none')
+        expect(view).to be_table_unit
+      end
+    end
+
+    it 'does not flag FKs as missing associations on an unmodelled database_table unit' do
+      raw_table = { 'identifier' => 'table:audit_entries', 'type' => 'database_table',
+                    'metadata' => { 'table_name' => 'audit_entries', 'model_less' => true,
+                                    'foreign_keys' => [{ 'column' => 'user_id', 'to_table' => 'users' }] } }
+      facts = described_class.new(raw_table).facts.to_h { |name, value, _| [name, value] }
+      expect(facts['FK without association']).to include('unmodelled')
+    end
+
+    it 'preserves *_type on polymorphic belongs_to and deduplicates through: in options_text' do
+      model = { 'identifier' => 'Comment', 'type' => 'model',
+                'metadata' => { 'table_name' => 'comments', 'associations' => [
+                  { 'type' => 'belongs_to', 'name' => 'subject', 'target' => 'Subject', 'polymorphic' => true,
+                    'foreign_key' => 'subject_id', 'options' => { 'polymorphic' => true } },
+                  { 'type' => 'has_many', 'name' => 'tags', 'target' => 'Tag', 'through' => 'taggings',
+                    'options' => { 'through' => 'taggings' } }
+                ] } }
+      assocs = described_class.new(model).associations.index_by(&:name)
+      expect(assocs['subject'].foreign_key).to eq('comments.subject_id + subject_type')
+      expect(assocs['subject'].polymorphic).to be(true)
+      expect(assocs['tags'].options.scan('through:').size).to eq(1)
+    end
+  end
 end
