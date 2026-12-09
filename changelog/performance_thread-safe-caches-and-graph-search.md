@@ -1,0 +1,4 @@
+- Harden multi-threaded cache safety, memory footprint, and Graph/Search performance (#202, #203).
+  - Freeze cached `Erd`, `FileTree`, and `Callers` instances, strip `source_code` from `Erd` projections, add single-flight locking to `Callers.for` and `FreshnessCache.fetch`, cache Trail chooser entries per generation, and lazy-load Landscape tab objects.
+  - Add `config.guide_max_concurrent_streams` to cap concurrent SSE streams and replace the global `Guide::Store` mutex with per-session locks.
+  - Deduplicate Graph explorer Mermaid payloads, memoize `GraphElements` / `Neighbourhood` hot lookups, and serve Palette name search in a single in-memory `GenerationSnapshot` pass.

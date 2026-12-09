@@ -148,6 +148,7 @@ module WoodsMap
                                                             actors: woods_map_config.landscape_actors)
       when 'context'
         @context = WoodsMap::LandscapeContext.new(@landscape, actors: woods_map_config.landscape_actors)
+        @app_type_counts = application_type_counts(repository)
       end
     end
 

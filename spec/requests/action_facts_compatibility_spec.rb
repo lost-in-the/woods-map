@@ -8,7 +8,8 @@ RSpec.describe 'Action facts coverage pages', type: :request do
   def serve_actions(owner, templates = [])
     units = [owner] + templates
     repository = action_repository(units)
-    allow(repository).to receive_messages(generation_number: 91, manifest: { 'total_units' => units.size },
+    allow(repository).to receive_messages(generation_number: 91, generations: [91],
+                                          manifest: { 'total_units' => units.size },
                                           generation_key: ['synthetic-actions', 91], file_owner: nil,
                                           generation_facts: { 'generation' => 91 }, file_map: {},
                                           build_comparison: Woods::BuildIdentity.compare({}),
