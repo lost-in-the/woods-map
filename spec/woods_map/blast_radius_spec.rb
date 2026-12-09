@@ -71,4 +71,47 @@ RSpec.describe WoodsMap::BlastRadius do
 
     expect([default_radius.transitive, with_docs.transitive.map(&:identifier)]).to eq([[], ['docs/widgets.md']])
   end
+
+  describe 'level-synchronous path counting and typed homonyms' do
+    def stub_radius(nodes:, reverse_via:, depth: 2)
+      repo = instance_double(WoodsMap::Repository, graph: { 'nodes' => nodes, 'reverse_via' => reverse_via },
+                                                   graph_analysis: {})
+      described_class.new(repo, focus: 'Focus', depth: depth)
+    end
+
+    def cyclic_edges
+      { 'Focus' => [{ 'source' => 'A', 'source_type' => 'model', 'via' => 'belongs_to' },
+                    { 'source' => 'B', 'source_type' => 'model', 'via' => 'belongs_to' }],
+        'A' => [{ 'source' => 'B', 'source_type' => 'model', 'via' => 'has_many' },
+                { 'source' => 'C', 'source_type' => 'model', 'via' => 'belongs_to' }],
+        'B' => [{ 'source' => 'A', 'source_type' => 'model', 'via' => 'belongs_to' }],
+        'C' => [{ 'source' => 'A', 'source_type' => 'model', 'via' => 'has_many' }] }
+    end
+
+    it 'counts paths level-synchronously without mid-frontier mutation or cyclic return inflation' do
+      nodes = %w[Focus A B C].index_with { { 'type' => 'model' } }
+      counts = lambda do |depth|
+        rows = stub_radius(nodes: nodes, reverse_via: cyclic_edges, depth: depth).affected
+        rows.to_h { |a| [a.identifier, a.path_count] }
+      end
+      expect(counts.call(1)).to eq('A' => 1, 'B' => 1)
+      expect(counts.call(2)).to eq('A' => 2, 'B' => 2, 'C' => 1)
+      expect(counts.call(3)['A']).to eq(2)
+    end
+
+    it 'keeps typed homonyms distinct in affected and avoids Mermaid node_id collisions (X35)' do
+      nodes = { 'Focus' => { 'type' => 'model' }, 'Admin::User' => { 'type' => 'model' },
+                'Admin__User' => { 'type' => 'service' }, 'reports' => { 'type' => 'database_view' } }
+      edges = { 'Focus' => [{ 'source' => 'reports', 'source_type' => 'database_view', 'via' => 'code_reference' },
+                            { 'source' => 'reports', 'source_type' => 'factory', 'via' => 'code_reference' },
+                            { 'source' => 'Admin::User', 'source_type' => 'model', 'via' => 'belongs_to' },
+                            { 'source' => 'Admin__User', 'source_type' => 'service', 'via' => 'code_reference' }] }
+      radius = stub_radius(nodes: nodes, reverse_via: edges, depth: 1)
+
+      expect(radius.affected.select { |a| a.identifier == 'reports' }.map(&:type))
+        .to contain_exactly('database_view', 'factory')
+      admin_ids = radius.mermaid.lines.select { |l| l.include?('["Admin') }.map { |l| l.strip.split('[').first }
+      expect(admin_ids.uniq.size).to eq(2)
+    end
+  end
 end

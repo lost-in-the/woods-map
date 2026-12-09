@@ -1472,8 +1472,8 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .kpi-strip .kpi-d.bad-count{color:var(--risk);font-weight:600}
 /* A lifecycle's async hop spans the step columns in regular weight; only the job's link stays bold. */
 .wm .tbl tr.bnd td.id{font-family:var(--ff-ui);font-weight:400}
-.wm .tbl tr.commit-gate td{border-top:2px solid var(--rule2);border-bottom:1px solid var(--rule2);background:var(--ground2);color:var(--text)}
-.wm .tbl tr.commit-gate td:nth-child(2){font-family:var(--ff-mono);font-weight:600;letter-spacing:.04em}
+.wm .tbl tr.commit-gate td,.wm .tbl tr.rollback-gate td{border-top:2px solid var(--rule2);border-bottom:1px solid var(--rule2);background:var(--ground2);color:var(--text)}
+.wm .tbl tr.commit-gate td:nth-child(2),.wm .tbl tr.rollback-gate td:nth-child(2){font-family:var(--ff-mono);font-weight:600;letter-spacing:.04em}
 .wm .tbl tr.tx-warn td{background:color-mix(in srgb,var(--risk) 8%,var(--panel))}
 .wm .gap-pill{display:inline-flex;align-items:center;gap:var(--s1);padding:1px var(--s2);border:1px dashed var(--rule2);border-radius:var(--r-chip);font-family:var(--ff-mono);font-size:var(--fs-11);color:var(--mut)}
 

@@ -30,12 +30,13 @@
         <% if h.churn? %>
           <% churn = h.churn %>
           <% churn_hidden = [h.churn_total - churn.size, 0].max %>
+          <% single_commit = h.single_commit_history?(churn) %>
           <div class="hotspots-split">
-            <%= render 'woods_map/components/diagram', title: 'Churn × dependents', facts: (["#{churn.size} of #{h.churn_total} units", 'top right = review first'] + (churn_hidden.positive? ? ["+#{churn_hidden} lower-ranked"] : [])),
+            <%= render 'woods_map/components/diagram', title: 'Churn × dependents', facts: (["#{churn.size} of #{h.churn_total} units", single_commit ? 'single-commit history (≤1 commit)' : 'top right = review first'] + (churn_hidden.positive? ? ["+#{churn_hidden} lower-ranked"] : [])),
                   name: 'landscape hotspots quadrant', mermaid_url: woods_map.landscape_diagram_mmd_path(diagram: 'quadrant'), mermaid: h.quadrant_mermaid,
                   label: "Quadrant of #{churn.size} units by commits and dependents; the ranked table beside it names each numbered point",
                   legend: [[tag.span('·', class: 'ar'), 'rank number in the table (7/8 share a position)']],
-                  legend_note: 'x = commits against the most changed · y = dependents on a log scale · screen distance is relative',
+                  legend_note: (single_commit ? 'single-commit history: every unit is placed on the low-churn side · y = dependents on a log scale' : 'x = commits against the most changed · y = dependents on a log scale · screen distance is relative'),
                   provenance: ['commit_count on graph nodes', 'graph', "gen #{@repository.generation_number}"] %>
             <%= render 'woods_map/components/table', label: 'Hotspots', min_width: '480px', columns: [{ label: '#', width: '56px' }, { label: 'unit', width: '44%' }, { label: 'commits', width: '16%' }, { label: 'dependents', width: '18%' }, { label: 'frequency' }],
                   caption: (churn_hidden.positive? ? tag.span("+#{churn_hidden} lower-ranked #{'unit'.pluralize(churn_hidden)} not drawn", class: 'gap-pill') : nil),

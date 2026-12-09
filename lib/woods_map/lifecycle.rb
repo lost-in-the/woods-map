@@ -64,9 +64,13 @@ module WoodsMap
       end
 
       # @return [Boolean] whether the step leaves the transaction (a commit callback)
-      def commit?
-        type.to_s.include?('commit')
-      end
+      def commit? = type.to_s.include?('commit')
+
+      # @return [Boolean] whether the step runs only when the transaction rolls back
+      def rollback? = type.to_s.include?('rollback')
+
+      # @return [Boolean] whether the step runs inside the database transaction before commit/rollback
+      def transaction? = !commit? && !rollback?
 
       # @return [Boolean] whether it enqueues work that runs in another process
       def async?
@@ -80,11 +84,13 @@ module WoodsMap
         Array(side_effects['jobs_enqueued']).first || Array(side_effects['mailers_triggered']).first || 'Mailer'
       end
 
-      # @return [String] the lane the step runs in: validation, transaction or commit
+      # @return [String] the lane the step runs in: validation, transaction, commit or rollback
       def phase
         return 'validation' if type.to_s.include?('validation')
+        return 'commit' if commit?
+        return 'rollback' if rollback?
 
-        commit? ? 'commit' : 'transaction'
+        'transaction'
       end
 
       # @return [Array<String>] every job and mailer the step hands work to, jobs first

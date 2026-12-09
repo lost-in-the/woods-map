@@ -115,8 +115,12 @@ RSpec.describe 'Representation collision guardrails', type: :request do
         class Order < ApplicationRecord
           after_save :enqueue_early
           after_commit :enqueue_safe, on: :create
+          after_commit :send_receipt, on: :create
+          after_rollback :release_hold, on: :create
           def enqueue_early; end
           def enqueue_safe; end
+          def send_receipt; end
+          def release_hold; end
         end
       RUBY
       { 'identifier' => 'Order', 'type' => 'model', 'file_path' => 'app/models/order.rb', 'source_code' => source,
@@ -124,7 +128,11 @@ RSpec.describe 'Representation collision guardrails', type: :request do
           { 'type' => 'after_save', 'filter' => 'enqueue_early', 'origin' => 'app',
             'side_effects' => { 'jobs_enqueued' => ['EarlyJob'] } },
           { 'type' => 'after_commit', 'filter' => 'enqueue_safe', 'origin' => 'app', 'on' => ['create'],
-            'side_effects' => { 'jobs_enqueued' => ['SafeJob'] } }
+            'side_effects' => { 'jobs_enqueued' => ['SafeJob'] } },
+          { 'type' => 'after_commit', 'filter' => 'send_receipt', 'origin' => 'app', 'on' => ['create'],
+            'side_effects' => { 'mailers_triggered' => ['OrderMailer'] } },
+          { 'type' => 'after_rollback', 'filter' => 'release_hold', 'origin' => 'app', 'on' => ['create'],
+            'side_effects' => { 'jobs_enqueued' => ['ReleaseHoldJob'] } }
         ] } }
     end
 
@@ -138,16 +146,28 @@ RSpec.describe 'Representation collision guardrails', type: :request do
       end
     end
 
-    it 'never labels a pre-commit job enqueue as after commit and draws a COMMIT gate' do
+    it 'draws COMMIT and ROLLBACK gates and distinguishes transaction vs commit async hops' do
       doc = fetch_order_lifecycle
-      hop_rows = doc.css('table[aria-label="Steps for create"] tbody tr.bnd').map(&:text)
-      early_row = hop_rows.find { |t| t.include?('EarlyJob') }
-      safe_row = hop_rows.find { |t| t.include?('SafeJob') }
+      hops = doc.css('table[aria-label="Steps for create"] tbody tr.bnd')
+      early = hops.find { |tr| tr.text.include?('EarlyJob') }
+      safe = hops.find { |tr| tr.text.include?('SafeJob') }
 
-      expect(doc.at_css('tr.commit-gate')&.text).to include('COMMIT')
-      expect(early_row).to include('inside the transaction')
-      expect(early_row).not_to include('after the transaction ends')
-      expect(safe_row).to include('after commit')
+      expect([doc.at_css('tr.commit-gate')&.text, doc.at_css('tr.rollback-gate')&.text])
+        .to all(include('transaction'))
+      expect([early.text, early[:class]])
+        .to match([a_string_including('inside the transaction'), a_string_including('tx-warn')])
+      expect(safe.text).to include('after commit')
+    end
+
+    it 'renders mailers_triggered and keeps after_rollback out of transaction warnings' do
+      hops = fetch_order_lifecycle.css('table[aria-label="Steps for create"] tbody tr.bnd')
+      mailer = hops.find { |tr| tr.text.include?('OrderMailer') }
+      rollback = hops.find { |tr| tr.text.include?('ReleaseHoldJob') }
+
+      expect(mailer&.text).to include('OrderMailer', 'after commit')
+      expect(rollback.text).to include('rolls back')
+      expect(rollback.text).not_to include('inside the transaction')
+      expect(rollback[:class].to_s).not_to include('tx-warn')
     end
   end
 

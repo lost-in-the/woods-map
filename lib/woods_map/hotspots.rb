@@ -72,6 +72,11 @@ module WoodsMap
     # @return [Integer] total units carrying a published commit count
     def churn_total = @churn_total ||= Hash(@graph['nodes']).values.count { |node| node['commit_count'] }
 
+    # @return [Boolean] whether every churned unit has at most one recorded commit
+    def single_commit_history?(rows = churn)
+      rows.any? && rows.pluck(:commits).max.to_i <= 1
+    end
+
     # Units by commits and dependents, the quadrant's points as a ranked list:
     # most changed and most depended upon first.
     #
@@ -213,8 +218,10 @@ module WoodsMap
 
     # One point's position: commits against the most changed, dependents on
     # a log scale against the most depended upon, kept off the chart's edges.
+    # Single-commit histories (most <= 1) stay on the low-churn side rather than
+    # clamping every unit into "Review carefully".
     def quadrant_place(row, most, widest)
-      x = (row[:commits].to_f / most).clamp(0.02, 0.98)
+      x = most <= 1 ? 0.02 : (row[:commits].to_f / most).clamp(0.02, 0.98)
       y = (Math.log(1 + row[:dependents]) / widest).clamp(0.02, 0.98)
       "#{format('%.2f', x)}, #{format('%.2f', y)}"
     end
