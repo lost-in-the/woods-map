@@ -21,7 +21,7 @@
   <% else %>
     <% if actionable.any? %>
       <%= render 'woods_map/components/table', label: 'Risks', min_width: '760px', grouped: true,
-            columns: [{ label: 'kind', width: '200px', cell_class: 'nw id' }, { label: 'unit' }, { label: 'evidence', width: '260px' }, { label: 'endpoint', width: '120px', cell_class: 'nw' }],
+            columns: [{ label: 'kind', width: '200px', cell_class: 'nw id' }, { label: 'unit' }, { label: 'evidence', width: '260px' }, { label: 'snapshot', width: '120px', cell_class: 'nw' }],
             rows: actionable.first(300).map(&render_risk_row),
             caption: (actionable.size > 300 ? "first 300 of #{actionable.size} rows" : nil) %>
     <% else %>
@@ -31,7 +31,7 @@
       <details class="impact-fold">
         <summary>Ambient cycles in unchanged units (<%= ambient.size %> <%= 'unit'.pluralize(ambient.size) %>, <%= risks_view.ambient_cycle_count %> <%= 'record'.pluralize(risks_view.ambient_cycle_count) %>)</summary>
         <%= render 'woods_map/components/table', label: 'Ambient cycles', min_width: '760px', grouped: true,
-              columns: [{ label: 'kind', width: '200px', cell_class: 'nw id' }, { label: 'unit' }, { label: 'evidence', width: '260px' }, { label: 'endpoint', width: '120px', cell_class: 'nw' }],
+              columns: [{ label: 'kind', width: '200px', cell_class: 'nw id' }, { label: 'unit' }, { label: 'evidence', width: '260px' }, { label: 'snapshot', width: '120px', cell_class: 'nw' }],
               rows: ambient.first(300).map(&render_risk_row) %>
       </details>
     <% end %>

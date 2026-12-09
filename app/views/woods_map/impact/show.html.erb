@@ -44,7 +44,7 @@
           end },
         { label: 'documentation', count: r.documentation.size, items: r.documentation.first(8).map { |a| { key: '·', text: unit_link(a.identifier, a.type), own: a.via } } },
         { label: 'limits', count: 3, items: [
-          { key: '·', text: 'no range: one generation', own: layer_chip('needs two generations') },
+          (@repository.generations.size >= 2 ? { key: '·', text: 'pre-change focus only (no range picked)', own: layer_chip('pick two snapshots for a range') } : { key: '·', text: 'no range: one generation', own: layer_chip('needs two generations') }),
           flow_limit(@flows&.state),
           { key: '·', text: 'nothing here proves a path ran', own: layer_chip('static') }
         ] }
@@ -54,7 +54,7 @@
       <%= render 'woods_map/components/banner', severity: :mod, lead: "Not in gen #{@repository.generation_number}: #{r.unknown.join(', ')}.", text: "The radius starts from #{r.focus.join(', ')}." %>
     <% end %>
     <%= render "woods_map/impact/#{@lens}", r: r, v: v, impact_url: impact_url %>
-    <%= render 'woods_map/shared/status', items: ['static: one generation, no range', "reverse edges to depth #{r.depth}, #{r.reached.size} reached including documentation, #{r.affected.size} shown", "gen #{@repository.generation_number}"], keys: [[%w[1 2 3], 'depth'], [%w[y], 'copy URL'], [%w[/], 'search']] %>
+    <%= render 'woods_map/shared/status', items: [@repository.generations.size >= 2 ? 'static: pre-change focus' : 'static: one generation, no range', "reverse edges to depth #{r.depth}, #{r.reached.size} reached including documentation, #{r.affected.size} shown", "gen #{@repository.generation_number}"], keys: [[%w[1 2 3], 'depth'], [%w[y], 'copy URL'], [%w[/], 'search']] %>
   </div>
 </div>
 <% end %>
