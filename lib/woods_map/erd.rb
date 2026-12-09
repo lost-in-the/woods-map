@@ -53,10 +53,8 @@ module WoodsMap
       # @param repository [WoodsMap::Repository]
       # @return [Erd]
       def build(repository)
-        unmodelled = Array(repository.graph_analysis['unmodelled_tables']).map do |t|
-          t.is_a?(Hash) ? (t['table'] || t['name']).to_s : t.to_s
-        end
-        new(tables: read(repository, 'database_table'), models: read(repository, 'model'), unmodelled: unmodelled)
+        new(tables: read(repository, 'database_table'), models: read(repository, 'model'),
+            unmodelled: repository.unmodelled_tables)
       end
 
       private
