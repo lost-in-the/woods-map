@@ -1,0 +1,332 @@
+{
+  "captured_at": "2026-12-09T23:48:26.058Z",
+  "variant": "woods-testbed/apps/rails-8.0-large",
+  "revisions": {
+    "woods_map": "2d37b6d",
+    "woods": "64838681",
+    "woods_testbed": "97a1b39"
+  },
+  "runtime": {
+    "ruby": "4.0.10",
+    "rails": "8.0.5.2"
+  },
+  "axe_version": "4.14.1",
+  "axe_tags": [
+    "wcag2a",
+    "wcag2aa",
+    "wcag21aa",
+    "best-practice"
+  ],
+  "total_captures": 28,
+  "total_violations": 0,
+  "captures": [
+    {
+      "file": "council-schema-article-1440.png",
+      "route": "/woods/units/model/Article/schema",
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-schema-table-articles-1440.png",
+      "route": "/woods/units/database_table/table%3Aarticles/schema",
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-schema-polymorphic-1440.png",
+      "route": "/woods/units/model/ActivityEvent/schema",
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-lifecycle-destroy-1440.png",
+      "route": "/woods/units/model/Article/lifecycle?event=destroy",
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-impact-article-1440.png",
+      "route": "/woods/impact?focus=Article&depth=2",
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-passage-create-1440.png",
+      "route": "/woods/units/controller/ArticlesController/passage?action_name=create",
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-erd-1440.png",
+      "route": "/woods/erd",
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-schema-article-960.png",
+      "route": "/woods/units/model/Article/schema",
+      "viewport": {
+        "width": 960,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-schema-table-articles-960.png",
+      "route": "/woods/units/database_table/table%3Aarticles/schema",
+      "viewport": {
+        "width": 960,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-schema-polymorphic-960.png",
+      "route": "/woods/units/model/ActivityEvent/schema",
+      "viewport": {
+        "width": 960,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-lifecycle-destroy-960.png",
+      "route": "/woods/units/model/Article/lifecycle?event=destroy",
+      "viewport": {
+        "width": 960,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-impact-article-960.png",
+      "route": "/woods/impact?focus=Article&depth=2",
+      "viewport": {
+        "width": 960,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-passage-create-960.png",
+      "route": "/woods/units/controller/ArticlesController/passage?action_name=create",
+      "viewport": {
+        "width": 960,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-erd-960.png",
+      "route": "/woods/erd",
+      "viewport": {
+        "width": 960,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-schema-article-640.png",
+      "route": "/woods/units/model/Article/schema",
+      "viewport": {
+        "width": 640,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-schema-table-articles-640.png",
+      "route": "/woods/units/database_table/table%3Aarticles/schema",
+      "viewport": {
+        "width": 640,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-schema-polymorphic-640.png",
+      "route": "/woods/units/model/ActivityEvent/schema",
+      "viewport": {
+        "width": 640,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-lifecycle-destroy-640.png",
+      "route": "/woods/units/model/Article/lifecycle?event=destroy",
+      "viewport": {
+        "width": 640,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-impact-article-640.png",
+      "route": "/woods/impact?focus=Article&depth=2",
+      "viewport": {
+        "width": 640,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-passage-create-640.png",
+      "route": "/woods/units/controller/ArticlesController/passage?action_name=create",
+      "viewport": {
+        "width": 640,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-erd-640.png",
+      "route": "/woods/erd",
+      "viewport": {
+        "width": 640,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-schema-article-390.png",
+      "route": "/woods/units/model/Article/schema",
+      "viewport": {
+        "width": 390,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-schema-table-articles-390.png",
+      "route": "/woods/units/database_table/table%3Aarticles/schema",
+      "viewport": {
+        "width": 390,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-schema-polymorphic-390.png",
+      "route": "/woods/units/model/ActivityEvent/schema",
+      "viewport": {
+        "width": 390,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-lifecycle-destroy-390.png",
+      "route": "/woods/units/model/Article/lifecycle?event=destroy",
+      "viewport": {
+        "width": 390,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-impact-article-390.png",
+      "route": "/woods/impact?focus=Article&depth=2",
+      "viewport": {
+        "width": 390,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-passage-create-390.png",
+      "route": "/woods/units/controller/ArticlesController/passage?action_name=create",
+      "viewport": {
+        "width": 390,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    },
+    {
+      "file": "council-erd-390.png",
+      "route": "/woods/erd",
+      "viewport": {
+        "width": 390,
+        "height": 900,
+        "deviceScaleFactor": 1
+      },
+      "overflow": false,
+      "axe_violations": 0
+    }
+  ]
+}
