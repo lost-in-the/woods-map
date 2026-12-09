@@ -28,23 +28,25 @@ module WoodsMap
     @cache = {}
     @mutex = Mutex.new
 
+    MODEL_META_KEYS = %w[abstract_class table_name associations database].freeze
+    TABLE_META_KEYS = %w[table_name database model models model_less columns primary_key indexes foreign_keys].freeze
+    private_constant :MODEL_META_KEYS, :TABLE_META_KEYS
+
     class << self
       # @param repository [WoodsMap::Repository]
-      # @return [Erd] the generation's ERD, read once and kept in a small process cache
+      # @return [Erd] the generation's ERD, read once and kept frozen in a small process cache
       def for(repository)
         key = repository.generation_key
         @mutex.synchronize do
           @cache.fetch(key) do
             @cache.shift while @cache.size >= CACHE_SIZE
-            @cache[key] = build(repository)
+            @cache[key] = build(repository).freeze_for_cache!
           end
         end
       end
 
       # @return [void]
-      def reset!
-        @mutex.synchronize { @cache.clear }
-      end
+      def reset! = @mutex.synchronize { @cache.clear }
 
       # Read the generation's tables and models, uncached.
       #
@@ -59,11 +61,17 @@ module WoodsMap
 
       private
 
-      # Full units of a type, each with the namespace its index entry records.
+      # Full units of a type, projected down to schema facts only (never retaining source_code).
       def read(repository, type)
+        keys = type == 'model' ? MODEL_META_KEYS : TABLE_META_KEYS
+        reader = repository.respond_to?(:read_unit_uncached) ? :read_unit_uncached : :unit
         repository.units(type: type).filter_map do |entry|
-          unit = repository.unit(entry['identifier'], type: type)
-          unit&.merge('namespace' => entry['namespace'] || unit['namespace'])
+          unit = repository.public_send(reader, entry['identifier'], type: type)
+          next unless unit
+
+          { 'identifier' => unit['identifier'], 'type' => unit['type'],
+            'namespace' => entry['namespace'] || unit['namespace'],
+            'metadata' => (unit['metadata'] || {}).slice(*keys) }
         end
       end
     end
@@ -88,49 +96,25 @@ module WoodsMap
     attr_reader :unresolved_unmodelled
 
     # @return [Array<Hash>] the model units
-    def models
-      @models.values
-    end
-
+    def models = @models.values
     # @return [Array<Table>] every table, by name
-    def tables
-      @tables.values
-    end
-
+    def tables = @tables.values
     # @param name [String]
     # @return [Table, nil]
-    def table_named(name)
-      @tables[name]
-    end
-
+    def table_named(name) = @tables[name]
     # @return [Array<String>] databases, primary first
-    def databases
-      tables.map(&:database).uniq.sort_by { |db| [db == 'primary' ? 0 : 1, db] }
-    end
-
-    # Chunks in reading order: by database, then group, then part. A group
-    # larger than the budget is cut along its relations, so related tables
-    # stay together where they can.
-    #
+    def databases = tables.map(&:database).uniq.sort_by { |db| [db == 'primary' ? 0 : 1, db] }
     # @param by [String] namespace or database
     # @return [Array<Chunk>]
-    def chunks(by)
-      @chunks[by] ||= ErdChunks.new(self).call(by)
-    end
-
+    def chunks(by) = @chunks[by] ||= ErdChunks.new(self).call(by)
     # @param by [String]
     # @param number [Integer] 1-based
     # @return [Chunk, nil]
-    def chunk(by, number)
-      chunks(by).find { |c| c.number == number }
-    end
-
+    def chunk(by, number) = chunks(by).find { |c| c.number == number }
     # @param by [String]
     # @param table_name [String]
     # @return [Chunk, nil] the chunk containing +table_name+, or nil
-    def chunk_for_table(by, table_name)
-      chunks(by).find { |c| c.tables.include?(table_name) }
-    end
+    def chunk_for_table(by, table_name) = chunks(by).find { |c| c.tables.include?(table_name) }
 
     # @return [Array<Relation>] foreign keys and belongs_to associations, one per table, column and target
     def relations
@@ -196,6 +180,18 @@ module WoodsMap
     # @return [ErdFindings] the whole database's findings and facts
     def findings
       @findings ||= ErdFindings.new(self)
+    end
+
+    # Precompute all lazy views and freeze the ERD for safe cross-thread sharing.
+    #
+    # @return [self]
+    def freeze_for_cache!
+      associations
+      relations
+      GROUPINGS.each { |by| chunks(by).freeze }
+      findings.freeze
+      @chunks.freeze
+      freeze
     end
 
     private

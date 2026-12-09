@@ -111,33 +111,53 @@ module WoodsMap
                                         page: woods_map.trail_path(@board.to_query))
     end
 
-    # Starting points the chooser offers: controller actions, jobs, mailer actions and model create events.
+    # Starting points the chooser offers: controller actions, jobs, mailer actions and model create events,
+    # cached per generation so opening `/woods/trail` never re-reads every controller and mailer JSON.
     helper_method def chooser_entries
-      { 'controller actions' => chooser_controller_actions,
-        'jobs' => chooser_jobs.map { |id| "#{id}#perform" },
-        'mailer actions' => chooser_mailer_actions,
-        'model events' => chooser_models.map { |id| "#{id}@create" } }
+      chooser_data[:entries]
     end
 
     # What each chooser row shows beside its entry (Rule 10: no label repeated on every row):
     # a controller action's routes as "VERB /path", from the controller's published
     # metadata.routes, or nil when the action has no route.
     helper_method def chooser_context(entry)
-      controller, action = entry.split('#', 2)
-      routes = @repository.unit(controller, type: 'controller')&.dig('metadata', 'routes')
-      return nil unless routes.is_a?(Hash) && action
-
-      Array(routes[action]).grep(Hash).map { |route| "#{route['verb']} #{route['path']}".strip }.uniq.first(2)
-                           .join(', ').presence
+      chooser_data[:contexts][entry]
     end
 
-    def chooser_controller_actions
-      @repository.units(type: 'controller').flat_map do |entry|
-        next [] if entry['identifier'].to_s.end_with?('ApplicationController')
+    def chooser_data
+      @chooser_data ||= @repository.cached(:trail_chooser) do
+        actions, contexts = chooser_controller_data
+        {
+          entries: { 'controller actions' => actions,
+                     'jobs' => chooser_jobs.map { |id| "#{id}#perform" },
+                     'mailer actions' => chooser_mailer_actions,
+                     'model events' => chooser_models.map { |id| "#{id}@create" } },
+          contexts: contexts
+        }
+      end
+    end
 
-        actions = Array(@repository.unit(entry['identifier'], type: 'controller')&.dig('metadata', 'actions'))
-        actions.map { |action| "#{entry['identifier']}##{action}" }
-      end.sort.first(CHOOSER_SHOWN)
+    def chooser_controller_data
+      actions = []
+      contexts = {}
+      @repository.units(type: 'controller').each do |entry|
+        id = entry['identifier'].to_s
+        next if id.end_with?('ApplicationController')
+
+        meta = @repository.read_unit_uncached(id, type: 'controller')&.dig('metadata') || {}
+        routes = meta['routes'].is_a?(Hash) ? meta['routes'] : {}
+        Array(meta['actions']).each do |action|
+          key = "#{id}##{action}"
+          actions << key
+          contexts[key] = format_chooser_routes(routes[action])
+        end
+      end
+      kept = actions.sort.first(CHOOSER_SHOWN)
+      [kept, contexts.slice(*kept)]
+    end
+
+    def format_chooser_routes(list)
+      Array(list).grep(Hash).map { |route| "#{route['verb']} #{route['path']}".strip }.uniq.first(2).join(', ').presence
     end
 
     def chooser_jobs
@@ -147,7 +167,7 @@ module WoodsMap
 
     def chooser_mailer_actions
       @repository.units(type: 'mailer').flat_map do |entry|
-        actions = Array(@repository.unit(entry['identifier'], type: 'mailer')&.dig('metadata', 'actions'))
+        actions = Array(@repository.read_unit_uncached(entry['identifier'], type: 'mailer')&.dig('metadata', 'actions'))
         actions.map { |action| "#{entry['identifier']}##{action}" }
       end.sort.first(CHOOSER_SHOWN)
     end

@@ -81,6 +81,15 @@ module WoodsMap
                            manifest['extracted_at'], manifest['total_units']]
     end
 
+    # Compute and deep-freeze a derived value once per pinned generation.
+    #
+    # @param name [Object] cache key
+    # @yieldreturn [Object] value to freeze and share across requests
+    # @return [Object]
+    def cached(name, &block)
+      snapshot.fetch(name, &block)
+    end
+
     # What the bar shows on every page: the generation and the HEAD it was
     # extracted at.
     #

@@ -16,8 +16,8 @@ module WoodsMap
 
     def show
       with_repository do |repository|
-        load_frame(repository)
         @tab = TABS.include?(params[:tab]) ? params[:tab] : 'components'
+        load_frame(repository)
         render @tab
       end
     end
@@ -129,21 +129,26 @@ module WoodsMap
       @files_sheet = true
       @nav = primary_nav(:landscape)
       @landscape = landscape_for(repository)
-      @export = WoodsMap::LandscapeExport.new(@landscape, generation: repository.generation_number,
-                                                          actors: woods_map_config.landscape_actors)
-      @context = WoodsMap::LandscapeContext.new(@landscape, actors: woods_map_config.landscape_actors)
       @hotspots = WoodsMap::Hotspots.new(repository, size: params[:size])
-      load_structure(repository)
-    end
-
-    def load_structure(repository)
       @clusters = Array(repository.graph_analysis['domain_clusters'])
       @components = WoodsMap::Components.new(repository, group: params[:group])
-      @components_diagram = WoodsMap::ComponentsDiagram.new(@components, hide_ungrouped: params[:top_level] == '0')
       @status = WoodsMap::LandscapeStatus.new(repository, landscape: @landscape, hotspots: @hotspots,
                                                           components: @components)
-      @app_type_counts = application_type_counts(repository)
       @total_units = repository.unit_listing.values.sum(&:size)
+      load_tab_data(repository)
+    end
+
+    def load_tab_data(repository)
+      case @tab
+      when 'components'
+        @components_diagram = WoodsMap::ComponentsDiagram.new(@components, hide_ungrouped: params[:top_level] == '0')
+        @app_type_counts = application_type_counts(repository)
+      when 'containers'
+        @export = WoodsMap::LandscapeExport.new(@landscape, generation: repository.generation_number,
+                                                            actors: woods_map_config.landscape_actors)
+      when 'context'
+        @context = WoodsMap::LandscapeContext.new(@landscape, actors: woods_map_config.landscape_actors)
+      end
     end
 
     def application_type_counts(repository)
@@ -153,9 +158,7 @@ module WoodsMap
       counts.sort_by { |type, n| [APP_TYPE_ORDER.index(type) || APP_TYPE_ORDER.size, -n, type] }
     end
 
-    def landscape_for(repository)
-      WoodsMap::Landscape.new(repository, system_name: woods_map_config.system_name)
-    end
+    def landscape_for(repository) = WoodsMap::Landscape.new(repository, system_name: woods_map_config.system_name)
 
     def needs_attribution
       'This generation has no container attribution (metadata.container); ' \
