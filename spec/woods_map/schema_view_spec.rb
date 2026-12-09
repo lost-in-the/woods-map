@@ -191,5 +191,15 @@ RSpec.describe WoodsMap::SchemaView do
       expect(assocs['subject'].polymorphic).to be(true)
       expect(assocs['tags'].options.scan('through:').size).to eq(1)
     end
+
+    it 'omits polymorphic belongs_to phantom tables from local_mermaid' do
+      model = { 'identifier' => 'Comment', 'type' => 'model',
+                'metadata' => { 'table_name' => 'comments', 'associations' => [
+                  { 'type' => 'belongs_to', 'name' => 'subject', 'target' => 'Subject', 'polymorphic' => true }
+                ] } }
+      view = described_class.new(model)
+      expect(view.local_mermaid).not_to include('subjects')
+      expect(view.table_count).to eq(1)
+    end
   end
 end

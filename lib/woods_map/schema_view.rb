@@ -148,7 +148,7 @@ module WoodsMap
       @tables[target].presence || target.tableize.tr('/', '_')
     end
 
-    def er_associations = Array(@metadata['associations']).reject { |a| a['through'] }
+    def er_associations = Array(@metadata['associations']).reject { |a| a['through'] || polymorphic_belongs_to?(a) }
 
     def er_edges
       return foreign_key_edges if er_associations.empty?
