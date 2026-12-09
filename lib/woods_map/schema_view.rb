@@ -21,19 +21,11 @@ module WoodsMap
     # @return [SchemaView]
     def self.for(repository, unit, table: nil)
       lookup = ->(name) { repository.unit("table:#{name}", type: 'database_table') }
-      model = owning_model_for(repository, unit)
-      new(unit, table: table, model: model, graph_analysis: repository.graph_analysis,
-                tables: repository.model_tables, repository: repository, table_lookup: lookup)
+      new(unit, table: table, model: SchemaFacts.owning_model_for(repository, unit),
+                graph_analysis: repository.graph_analysis, tables: repository.model_tables,
+                repository: repository, table_lookup: lookup,
+                all_incoming_fks: SchemaFacts.incoming_fks_for(repository))
     end
-
-    def self.owning_model_for(repository, unit)
-      return nil unless unit['type'] == 'database_table'
-
-      meta = unit['metadata'] || {}
-      name = meta['model'].presence || Array(meta['models']).first
-      name && repository.unit(name, type: 'model')
-    end
-    private_class_method :owning_model_for
 
     # @param unit [Hash] a model or database_table unit
     # @param table [Hash, nil] the database_table unit behind a model
@@ -45,7 +37,9 @@ module WoodsMap
     # @param repository [Repository, nil] when given, the ER text comes from Woods' builder (woods#826)
     # @param table_lookup [#call, nil] table name => its database_table unit,
     #   read now for the far side of has_many and has_one
-    def initialize(unit, table: nil, model: nil, graph_analysis: {}, tables: {}, repository: nil, table_lookup: nil) # rubocop:disable Metrics/ParameterLists
+    # @param all_incoming_fks [Array<Erd::Relation>] enforced DB FKs across the schema
+    def initialize(unit, table: nil, model: nil, graph_analysis: {}, tables: {}, repository: nil, # rubocop:disable Metrics/ParameterLists
+                   table_lookup: nil, all_incoming_fks: [])
       @unit = unit
       @repository = repository
       @tables = tables
@@ -55,6 +49,7 @@ module WoodsMap
       @table_metadata = metadata_of(table || (table_unit? ? unit : nil))
       @assoc_metadata = metadata_of(model || (table_unit? ? nil : unit))
       @analysis = graph_analysis
+      @all_incoming_fks = all_incoming_fks
       @incoming = IncomingForeignKeys.new(table_name, table_lookup, incoming_associations.map { |a| target_table(a) })
     end
 
@@ -97,7 +92,7 @@ module WoodsMap
 
       SchemaFacts.new(table_name: table_name, assoc_metadata: @assoc_metadata, foreign_keys: foreign_keys,
                       analysis: @analysis, unmodelled_table: table_unit? && @model.nil?,
-                      database: @metadata['database']).rows
+                      database: @metadata['database'], all_incoming_fks: @all_incoming_fks, tables: @tables).rows
     end
 
     # Mermaid erDiagram text for this table and one hop of associations. The
@@ -190,7 +185,12 @@ module WoodsMap
 
     def polymorphic_belongs_to?(assoc) = owning?(assoc) && assoc['polymorphic'].present?
 
+    def cross_db?(assoc) = assoc['from_db'].present? && assoc['to_db'].present? && assoc['from_db'] != assoc['to_db']
+
     def enforcement(assoc, key)
+      if cross_db?(assoc)
+        return "cross-database (#{assoc['from_db']} → #{assoc['to_db']})#{', disable_joins needed' if assoc['through']}"
+      end
       return 'via join' if assoc['through']
       return 'none' if assoc['polymorphic'] || (key.nil? && owning?(assoc))
       return @incoming.state(target_table(assoc), key) unless owning?(assoc)
@@ -218,7 +218,7 @@ module WoodsMap
       return 'PK' if column.to_s == (@metadata['primary_key'] || @table_metadata['primary_key'] || 'id').to_s
 
       indexes.select { |i| Array(i['columns']).include?(column) }
-             .map { |i| i['unique'] ? "#{i['name']}, unique" : i['name'] }.join('; ').presence
+             .map { |i| SchemaFacts.format_index(i, column) }.join('; ').presence
     end
 
     def writers

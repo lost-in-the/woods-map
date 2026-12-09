@@ -144,6 +144,19 @@ module WoodsMap
            .each_with_index.map { |cb, index| step(cb, index + 1) }
     end
 
+    # One association delete cascade declared with `dependent:` on the model.
+    Cascade = Struct.new(:macro, :name, :target, :dependent, keyword_init: true)
+
+    # @return [Array<Cascade>] associations that run a delete/nullify/restrict action on destroy
+    def destroy_cascades
+      Array(@unit.dig('metadata', 'associations')).filter_map do |assoc|
+        dep = assoc.dig('options', 'dependent').to_s.presence
+        next unless dep
+
+        Cascade.new(macro: assoc['type'].to_s, name: assoc['name'].to_s, target: assoc['target'].to_s, dependent: dep)
+      end
+    end
+
     # @return [Hash{String => Array<Step>}] event => steps, events with none left out
     def chains
       EVENTS.index_with { |event| steps(event) }.reject { |_, steps| steps.empty? }
@@ -177,34 +190,17 @@ module WoodsMap
       lines.join("\n")
     end
 
-    # The branching flowchart of one event (see {LifecycleChart#flowchart}).
-    #
-    # @param event [String] create, update or destroy
     # @return [String]
-    def flowchart(event)
-      chart(event).flowchart
-    end
+    def flowchart(event) = chart(event).flowchart
 
-    # The lanes of one event (see {LifecycleChart#lanes}).
-    #
-    # @param event [String] create, update or destroy
     # @return [String]
-    def lanes(event)
-      chart(event).lanes
-    end
+    def lanes(event) = chart(event).lanes
 
     # @return [Array<String>] the views this chain offers: {VIEWS}, the dynamic one only with containers
-    def views
-      @dynamic&.attributed? ? VIEWS : VIEWS - %w[dynamic]
-    end
+    def views = @dynamic&.attributed? ? VIEWS : VIEWS - %w[dynamic]
 
-    # The C4 dynamic view of one event (see {DynamicView#lifecycle}).
-    #
-    # @param event [String] create, update or destroy
     # @return [String]
-    def dynamic(event)
-      @dynamic.lifecycle(@unit, steps(event), event)
-    end
+    def dynamic(event) = @dynamic.lifecycle(@unit, steps(event), event)
 
     # The text for one view of one event.
     #
