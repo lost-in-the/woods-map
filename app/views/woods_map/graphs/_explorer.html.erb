@@ -107,7 +107,7 @@
       <p class="cap refusal" role="status" data-graph-target="message" hidden></p>
       <div id="graph-flowchart" data-graph-target="fallback">
       <%= render 'woods_map/components/diagram', title: 'Connections', facts: ["#{identifier}, depth #{n.depth}, #{WoodsMap::PlainWords.direction(n.direction).downcase}", "#{n.node_count} #{'unit'.pluralize(n.node_count)}", "#{n.edges.size} #{'edge'.pluralize(n.edges.size)}"],
-            name: "#{identifier} neighbourhood depth #{n.depth}", mermaid_url: local_assigns[:mermaid_url],
+            name: "#{identifier} neighbourhood depth #{n.depth}", mermaid_url: local_assigns[:mermaid_url], export: false,
             mermaid: n.mermaid, label: "Connections of #{identifier} at depth #{n.depth}: #{n.edges.size} edges, each labelled with its mechanism; the list below has the same edges",
             refusal: (n.refusal && "#{n.refusal}. The list below has every edge."),
             legend: [[tag.i(class: 'sw self'), 'this unit'], [legend_mark(:arrow), 'edge labelled with mechanism']], provenance: ['typed edges', "gen #{@repository.generation_number}"] %>

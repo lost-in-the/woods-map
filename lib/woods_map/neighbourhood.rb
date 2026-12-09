@@ -76,9 +76,9 @@ module WoodsMap
     # @return [Array<String>] notes from the analysis: hub, cycle, weight
     def notes(identifier)
       notes = []
-      hub = Array(@analysis['hubs']).find { |h| h['identifier'] == identifier }
+      hub = hubs_by_id[identifier]
       notes << "key unit: #{hub['dependent_count']} #{'unit'.pluralize(hub['dependent_count'].to_i)} use it" if hub
-      notes << 'in a cycle' if Array(@analysis['cycles']).any? { |cycle| cycle.include?(identifier) }
+      notes << 'in a cycle' if cycles_set.include?(identifier)
       rank = @graph.dig('pagerank', identifier)
       notes << "weight #{format('%.3f', rank)}" if rank
       notes
@@ -139,6 +139,9 @@ module WoodsMap
     end
 
     private
+
+    def hubs_by_id = @hubs_by_id ||= Array(@analysis['hubs']).index_by { |h| h['identifier'] }
+    def cycles_set = @cycles_set ||= Array(@analysis['cycles']).flatten.to_set
 
     def node_id(identifier, type)
       (@node_ids ||= {})[[identifier, type]] ||= "n_#{Digest::SHA256.hexdigest([type, identifier].to_json)[0, 16]}"
