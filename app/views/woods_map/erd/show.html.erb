@@ -71,8 +71,8 @@
       <% prev_chunk = chunks.find { |c| c.number == @chunk.number - 1 } %>
       <% next_chunk = chunks.find { |c| c.number == @chunk.number + 1 } %>
       <% tools = safe_join([
-           (link_to('‹ Previous group', here.call(chunk: prev_chunk.number, focus: nil), class: 'tool', data: { key: 'prev-chunk' }) if prev_chunk),
-           (link_to('Next group ›', here.call(chunk: next_chunk.number, focus: nil), class: 'tool', data: { key: 'next-chunk' }) if next_chunk)
+           (link_to('‹ Previous group', here.call(chunk: prev_chunk.number, focus: nil), class: 'tool erd-chunk-nav', data: { key: 'prev-chunk' }) if prev_chunk),
+           (link_to('Next group ›', here.call(chunk: next_chunk.number, focus: nil), class: 'tool erd-chunk-nav', data: { key: 'next-chunk' }) if next_chunk)
          ].compact, ' ') %>
       <%= render 'woods_map/components/diagram', title: @chunk.label, facts: ["#{tables.size} #{'table'.pluralize(tables.size)}", @columns == 'keys' ? 'keys only' : 'all columns', "#{inner.size} #{'relation'.pluralize(inner.size)}"], tools: tools.presence, name: "erd #{@chunk.number} #{@chunk.label}", mermaid_url: woods_map.erd_mmd_path(chunk: @chunk.number, by: (@by == WoodsMap::Erd::GROUPINGS.first ? nil : @by), columns: (@columns == 'keys' ? nil : @columns)), mermaid: mermaid, label: "Entity relationship diagram of group #{@chunk.number}, #{@chunk.label}: #{tables.size} tables on #{@chunk.database}", refusal: (tables.size > WoodsMap::SchemaView::TABLE_BUDGET ? "#{tables.size} tables is over the ER budget of #{WoodsMap::SchemaView::TABLE_BUDGET}; the tables below list every one." : nil), legend: [[legend_mark(:solid), 'FK-backed association'], [legend_mark(:dashed), 'association without FK'], [legend_mark(:er_one), 'one'], [legend_mark(:er_zero), 'zero or more'], [legend_mark(:er_many), 'many']], provenance: ['foreign keys and associations', "gen #{@repository.generation_number}"] %>
     </section>

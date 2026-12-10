@@ -5,12 +5,13 @@ require_relative 'support/browser_page'
 RSpec.describe 'Mobile navigation and header chrome at 390px in Chromium', type: :request do
   include WoodsMap::BrowserPage
 
-  it 'keeps every Impact control label paired on one row with its segmented group and sticky tabs' do
+  it 'keeps Impact control labels paired, tabs sticky, and drops redundant table bottom borders' do
     skip 'Set WOODS_MAP_BROWSER to run the Chromium DOM/CSS regression' unless ENV['WOODS_MAP_BROWSER']
 
     get '/woods/impact?focus=User&depth=2'
     report = run_page(response.body, runner: impact_mobile_runner, width: 390)
-    expect(report).to eq('overflow' => false, 'orphanedLabels' => 0, 'tabsSticky' => true, 'wrappedSegs' => 0)
+    expect(report).to eq('overflow' => false, 'orphanedLabels' => 0, 'tabsSticky' => true,
+                         'wrappedSegs' => 0, 'doubleTableBorder' => false)
   end
 
   it 'keeps the Passage action segmented picker on one horizontal row at 390px without overflow' do
@@ -38,11 +39,14 @@ RSpec.describe 'Mobile navigation and header chrome at 390px in Chromium', type:
         }
       }
       const tabs = document.querySelector(".page-main > .tabs.page-tabs")
+      const firstSecTbl = document.querySelector(".main > .sec:has(+ .sec) > .tblwrap:last-child > .tbl")
+      const doubleTableBorder = Boolean(firstSecTbl && parseFloat(getComputedStyle(firstSecTbl).borderBottomWidth) > 0)
       report({
         overflow,
         orphanedLabels,
         tabsSticky: Boolean(tabs && getComputedStyle(tabs).position === "sticky"),
-        wrappedSegs
+        wrappedSegs,
+        doubleTableBorder
       })
     JS
   end

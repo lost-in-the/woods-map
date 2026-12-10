@@ -1696,16 +1696,23 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm[data-code-notes=off] .cv .mg{display:none}
 @container wm (max-width:1099px){ .wm .notes-toggle{display:none} }
 
-/* Mobile (< 640px) full-bleed data surfaces: keep side padding on prose/headings, reclaim 32-48px for diagrams, timeline, and tables. */
+/* Mobile (< 640px) full-bleed data surfaces: align diagram headers/legends with the 16px page gutter, keep tools on one tidy row, and reclaim full width for diagrams, timeline, and tables. */
+@container wm (max-width:959px){
+  .wm .dia .dh .tools .tool.erd-chunk-nav{display:none}
+}
 @container wm (max-width:639px){
   .wm .main > .sec .dia,
   .wm .main > .sec .tblwrap,
   .wm .main > .sec.gtimeline .scrub,
   .wm .main > .dia{margin-inline:calc(var(--s4) * -1);border-inline:0;border-radius:0}
-  .wm .main > .sec .dia .dh{padding:var(--s2) var(--s3)}
-  .wm .main > .sec .dia .dw{padding:var(--s2)}
-  .wm .main > .sec .dia .legend{padding:var(--s2) var(--s3)}
-  .wm .main > .sec.gtimeline .scrub{padding:var(--s3)}
+  .wm .main > .sec .dia .dh{padding:var(--s2) var(--s4);gap:var(--s1) var(--s3);align-items:baseline}
+  .wm .main > .sec .dia .dh .tools{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:var(--s2);margin-top:var(--s1)}
+  .wm .main > .sec .dia .dh .tools::-webkit-scrollbar{display:none}
+  .wm .main > .sec .dia .dh .tools > *{flex:none;white-space:nowrap}
+  .wm .main > .sec .dia .dh .tools:has(.dia-export[open]){overflow:visible}
+  .wm .main > .sec .dia .dw{padding:var(--s3) var(--s4)}
+  .wm .main > .sec .dia .legend{padding:var(--s2) var(--s4)}
+  .wm .main > .sec.gtimeline .scrub{padding:var(--s3) var(--s4)}
   .wm .main > .sec .tblwrap{overflow-x:auto}
 }
 
@@ -1938,6 +1945,13 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* Thin dividers between content sections (replacing redundant bottom rules under section headings) for clearer grouping and tighter rhythm. */
 .wm .main .sec > header{padding-bottom:0;border-bottom:0;margin-bottom:var(--s3)}
 .wm .main .sec + .sec{margin-top:var(--s4);padding-top:var(--s4);border-top:1px solid var(--rule)}
+/* Avoid stacking a table's bottom border directly above the next section's top divider. */
+.wm .main > .sec:has(+ .sec) > .tblwrap:last-child > .tbl,
+.wm .main > .sec:has(+ .sec) > .tblwrap:last-child > .tbl tbody tr:last-child > td{border-bottom:0}
+@container wm (max-width:639px){
+  .wm .main > .sec + .sec{position:relative;margin-top:var(--s3);padding-top:var(--s4);border-top:1px solid transparent}
+  .wm .main > .sec + .sec::before{content:"";position:absolute;top:-1px;left:calc(var(--s4) * -1);right:calc(var(--s4) * -1);border-top:1px solid var(--rule);pointer-events:none}
+}
 
 /* Scope Export dropdown summary globally (fixes double-arrow ▶ Export ▾ on Request flow section header). */
 .wm .dia-export{position:relative;display:inline-flex}
@@ -2034,6 +2048,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .wm .ctl-grp > .lbl{flex:none;white-space:nowrap}
   .wm .ctl-grp > .seg{flex-wrap:nowrap;max-width:100%;min-width:0;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}
   .wm .ctl-grp > .seg::-webkit-scrollbar{display:none}
+  .wm .ctl-grp > .seg.more::after{content:"";position:sticky;right:0;flex:none;align-self:stretch;width:28px;margin-left:-28px;background:linear-gradient(to right,transparent,var(--ground2) 86%);pointer-events:none}
   .wm .ctl-grp > .seg > a,.wm .ctl-grp > .seg > button{flex:none;white-space:nowrap;scroll-snap-align:start}
   .wm .ctl-grp .seg a{min-height:34px}
   .wm .ident .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
