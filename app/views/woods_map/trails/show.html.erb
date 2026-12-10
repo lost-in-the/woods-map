@@ -12,7 +12,7 @@
 <%# Share first: below 960 the controls wrap and the menu opens to the right of its button. %>
 <% controls = safe_join([
      render('woods_map/shared/share', carries: 'the entry and pins'),
-     (safe_join([tag.span(safe_join(['hops ', info_tip('How many async job or mailer hops to follow from this entry point.')]), class: 'lbl'), tag.span(safe_join(WoodsMap::TrailBoard::HOPS.map { |h| link_to(h, here.call(hops: h), 'aria-current': (h == board.hops ? 'true' : nil)) }), class: 'seg', role: 'group', 'aria-label': 'Async hop budget')]) if lc)
+     (tag.span(safe_join([tag.span(safe_join(['hops ', info_tip('How many async job or mailer hops to follow from this entry point.')]), class: 'lbl'), tag.span(safe_join(WoodsMap::TrailBoard::HOPS.map { |h| link_to(h, here.call(hops: h), 'aria-current': (h == board.hops ? 'true' : nil)) }), class: 'seg', role: 'group', 'aria-label': 'Async hop budget')], ' '), class: 'ctl-grp') if lc)
    ].compact, ' ') %>
 <%= render 'woods_map/shared/ident', title: "Trail · #{title}",
       subtitle: [lc && "#{lc.steps.size} #{'step'.pluralize(lc.steps.size)} in #{processes} #{'process'.pluralize(processes)}", (board.pins.any? ? "#{board.pins.size} #{'pin'.pluralize(board.pins.size)}" : nil), "#{flags.size} #{'warning'.pluralize(flags.size)}", "gen #{gen}"].compact.join(', '),

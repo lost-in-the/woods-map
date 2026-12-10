@@ -1342,7 +1342,6 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 /* The Impact chooser's second mode: compare the last two snapshots. */
 /* The workspace tab row keeps tabs and actions only; a tab's pickers sit in this toolbar above its content. */
 .wm .view-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s5);margin:var(--s4) var(--s5) 0;font-family:var(--ff-ui);font-size:var(--fs-12);color:var(--mut)}
-.wm .view-toolbar .ctl-grp{flex-wrap:wrap}
 .wm .view-toolbar .lbl{color:var(--mut)}
 .wm .view-toolbar + .sec{margin-top:var(--s4)}
 .wm .ws-tabs{gap:var(--s5)}
@@ -1363,17 +1362,22 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .cv .heat i.h2{background:color-mix(in srgb,var(--mut) 40%,transparent)}
 .wm .cv .heat i.h3{background:color-mix(in srgb,var(--mut) 70%,transparent)}
 .wm .cv .mg.has-src{cursor:help}
-/* Horizontally scrolling tab rows and type pills fade at the right edge, so a clipped label reads as "more". The fade
-   is a sticky canvas gradient at the row's end, not a mask: both rows are sticky bars, and a mask would let the page
-   scroll through them. It trails the last item, so at full scroll it covers empty canvas, never a label. */
+/* Horizontally scrolling tab rows and type pills fade at the right edge while more items sit off-screen.
+   A sticky gradient anchored across the right padding reaches the viewport edge without letting clipped
+   characters bleed past the fade, and disappears once scrolled to the end (.more removed by cliff). */
 @container wm (max-width:959px){
-  .wm .tabs.page-tabs::after,.wm .type-pills.hscroll::after{content:"";position:sticky;right:0;flex:none;align-self:stretch;width:var(--s4);margin-left:calc(-1 * var(--s4));background:linear-gradient(to right,transparent,var(--canvas));pointer-events:none}
+  .wm .tabs.page-tabs.more::after,.wm .type-pills.hscroll.more::after{content:"";position:sticky;right:calc(-1 * var(--s4));flex:none;align-self:stretch;width:36px;margin-left:-36px;background:linear-gradient(to right,transparent,var(--canvas) 78%);pointer-events:none}
+  .wm .page-main > .tabs.page-tabs.more::after{background:linear-gradient(to right,transparent,var(--bg) 78%)}
   .wm .tabs.page-tabs,.wm .type-pills{padding-right:var(--s4)}
 }
 @container wm (max-width:639px){
+  .wm .page-main > .tabs.page-tabs{position:sticky;top:var(--bar-h,48px);z-index:3;margin-top:var(--s2);background:var(--bg)}
   .wm .tabs.page-tabs{gap:2px}
-  .wm .tabs.page-tabs .tab{padding:0 var(--s2)}
+  .wm .tabs.page-tabs .tab{padding:0 var(--s2);min-height:40px;display:inline-flex;align-items:center}
   .wm .tabs.page-tabs > .tab:first-child{padding-left:0}
+  @media (pointer:coarse){
+    .wm .tabs.page-tabs .tab{min-height:44px}
+  }
 }
 .wm .type-pills .pill .cnt{font-family:var(--ff-ui);font-variant-numeric:tabular-nums;line-height:1}
 /* Top bar: the build warning is amber, the Home mark shows once (the rail has it from 640 up), a phone title starts
@@ -1915,10 +1919,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .wm .pick-list li{flex-direction:column;align-items:flex-start;gap:2px;padding:var(--s2) var(--s4)}
   .wm .pick-list .pick-ctx{font-size:var(--fs-12)}
 
-  .wm .ws-dock .btn,.wm .ws-dock .seg a,.wm .view-toolbar .seg a{min-height:38px;height:auto;display:inline-flex;align-items:center}
+  .wm .ws-dock .btn,.wm .ws-dock .seg a,.wm .view-toolbar .seg a,.wm .ws-head .ws-actions .btn,.wm .ident .ctl .btn{min-height:34px;height:auto;padding-inline:10px;display:inline-flex;align-items:center}
   .wm .hub-list .hub-links a{display:inline-flex;align-items:center;min-height:36px;padding:0 var(--s2)}
   @media (pointer:coarse){
-    .wm .ws-dock .btn,.wm .ws-dock .seg a,.wm .view-toolbar .seg a,.wm .hub-list .hub-links a{min-height:44px}
+    .wm .ws-dock .btn,.wm .ws-dock .seg a,.wm .view-toolbar .seg a,.wm .ws-head .ws-actions .btn,.wm .ident .ctl .btn,.wm .hub-list .hub-links a{min-height:44px}
   }
 }
 
@@ -2025,8 +2029,17 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* .view-toolbar already supplies the horizontal gutter via margin-inline; never double-indent with padding-inline. */
 .wm .struct-toolbar{padding:0}
 @container wm (max-width:639px){
-  .wm .ctl-grp .seg a{min-height:36px}
-  .wm .ident .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3)}
+  .wm .page-main:not([data-layout=reading]) > .ident{padding-top:var(--s3)}
+  .wm .ctl-grp{flex-wrap:nowrap;max-width:100%;min-width:0;gap:var(--s2)}
+  .wm .ctl-grp > .lbl{flex:none;white-space:nowrap}
+  .wm .ctl-grp > .seg{flex-wrap:nowrap;max-width:100%;min-width:0;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}
+  .wm .ctl-grp > .seg::-webkit-scrollbar{display:none}
+  .wm .ctl-grp > .seg > a,.wm .ctl-grp > .seg > button{flex:none;white-space:nowrap;scroll-snap-align:start}
+  .wm .ctl-grp .seg a{min-height:34px}
+  .wm .ident .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
+  @media (pointer:coarse){
+    .wm .ctl-grp .seg a{min-height:44px}
+  }
 }
 
 /* Inline expandable details on the unified Landscape Structure table */

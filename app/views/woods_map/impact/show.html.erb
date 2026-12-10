@@ -3,10 +3,9 @@
 <% content_for :banner, render('woods_map/shared/freshness', freshness: @freshness) %>
 <% impact_url = ->(**changes) { woods_map.impact_path({ focus: r.focus.join(','), depth: r.depth, show: (r.show == 'all' ? nil : r.show), types: params[:types].presence, via: params[:via].presence, lens: (@lens == 'changed' ? nil : @lens) }.merge(changes).compact) } %>
 <% controls = safe_join([
-     tag.span('depth', class: 'lbl'), tag.span(safe_join((1..WoodsMap::BlastRadius::MAX_DEPTH).map { |d| link_to(d, impact_url.call(depth: d), 'aria-current': (d == r.depth ? 'true' : nil)) }), class: 'seg', role: 'group', 'aria-label': 'Depth'),
-     tag.span('show', class: 'lbl'), tag.span(safe_join([['all', nil], ['no tests', 'no_tests'], ['no views', 'no_views'], ['count docs', 'with_docs']].map { |label, value| link_to(label, impact_url.call(show: value), 'aria-current': ((value || 'all') == r.show ? 'true' : nil)) }), class: 'seg', role: 'group', 'aria-label': 'Show'),
-     render('woods_map/shared/share'),
-     tag.button('⎘ Copy link', class: 'btn', type: 'button', data: { controller: 'copy', copy_text_value: focus_url, action: 'copy#copy', key: 'y' }, 'data-needs-js': '')
+     tag.span(safe_join([tag.span('depth', class: 'lbl'), tag.span(safe_join((1..WoodsMap::BlastRadius::MAX_DEPTH).map { |d| link_to(d, impact_url.call(depth: d), 'aria-current': (d == r.depth ? 'true' : nil)) }), class: 'seg', role: 'group', 'aria-label': 'Depth')], ' '), class: 'ctl-grp'),
+     tag.span(safe_join([tag.span('show', class: 'lbl'), tag.span(safe_join([['all', nil], ['no tests', 'no_tests'], ['no views', 'no_views'], ['count docs', 'with_docs']].map { |label, value| link_to(label, impact_url.call(show: value), 'aria-current': ((value || 'all') == r.show ? 'true' : nil)) }), class: 'seg', role: 'group', 'aria-label': 'Show', data: { controller: 'cliff' })], ' '), class: 'ctl-grp'),
+     tag.span(safe_join([render('woods_map/shared/share'), tag.button('⎘ Copy link', class: 'btn', type: 'button', data: { controller: 'copy', copy_text_value: focus_url, action: 'copy#copy', key: 'y' }, 'data-needs-js': '')], ' '), class: 'ctl-grp')
    ], ' ') %>
 <% counts = { 'changed' => r.focus.size, 'risks' => v.findings.size, 'flows' => (@flows&.state == :available ? @flows.total : nil), 'tests' => v.tests.size, 'graph' => r.affected.size, 'unknown' => v.unknowns.size } %>
 <% tabs = WoodsMap::ImpactController::LENSES.map { |lens| { label: impact_lens_label(lens), count: counts[lens], href: impact_url.call(lens: lens), current: lens == @lens } } %>

@@ -16,7 +16,7 @@ export default class extends Controller {
   }
 
   revealCurrent() {
-    const current = this.element.querySelector(':scope > [aria-current="page"], :scope > [aria-selected="true"]')
+    const current = this.element.querySelector(':scope > [aria-current="page"], :scope > [aria-current="true"], :scope > [aria-selected="true"]')
     if (!current) return
     const box = this.element.getBoundingClientRect()
     const link = current.getBoundingClientRect()
