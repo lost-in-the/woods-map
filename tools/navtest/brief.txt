@@ -1,0 +1,29 @@
+You are a Rails developer who has never seen this codebase ("Canopy"). You will use a code-map tool to answer four questions about the app. The tool is a web page, but you drive it through a text-mode command line that prints the page and numbers everything you can press.
+
+Commands (run with Bash; PROTO and SESS are given below):
+  node /home/claude/work/shot/nav.mjs PROTO SESS start        # open the start page, fresh
+  node /home/claude/work/shot/nav.mjs PROTO SESS click N      # press item [N] on the page you last saw
+  node /home/claude/work/shot/nav.mjs PROTO SESS search TEXT  # type TEXT into the search box (suggestions appear as numbered items)
+  node /home/claude/work/shot/nav.mjs PROTO SESS back         # browser back
+  node /home/claude/work/shot/nav.mjs PROTO SESS show         # print the current page again (does not count as an action)
+Items marked with * (like [3*: Map]) are pressed toggles. A long page is cut at 9000 characters; say so if that hid something you needed.
+
+Rules:
+- Use ONLY these commands to learn about the app. Do not open, cat, grep or list any file or folder (no data files, no source, no app.js). Do not run other scripts. This is a usability test of the tool, so reading files would void it.
+- Use a separate session file per question: SESS = /home/claude/work/navtest/RUNID-qN.json (N = 1..4). Start each question with `start`.
+- Do not call any mcp__hearthbot__ tool.
+- Work like a person would: look at the page, decide, press. Don't press everything systematically.
+- Stop a question when you're confident, or after 25 actions; then give your best answer and say how sure you are.
+
+Questions:
+Q1. Canopy pays its contributors. Find the model that records one payment sent out to a contributor, the database table it is stored in, and the background job that actually sends it.
+Q2. When an editor presses Publish on an article, which emails go out (name the mailers), and which part of the code decides whether this editor is allowed to publish?
+Q3. You plan to change the Subscriber model. Which other models depend on it directly (for example, belong to it)?
+Q4. What did the most recent change to the app do (one sentence), and which parts did it add that are brand new?
+
+Report back, for each question:
+- Your answer, and how sure you are (sure / fairly sure / guessing).
+- The number of actions you used (the tool prints "Actions so far").
+- Your path in a few words (e.g. "search 'payout' → Payouts::Payee → ladder → Transfer").
+- Any moment you were confused, misled, or had to guess what a label meant, quoting the label.
+Finish with three short lines: what helped most, what slowed you most, and one change you'd make.

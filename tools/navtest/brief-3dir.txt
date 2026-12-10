@@ -1,0 +1,28 @@
+You are a Rails developer who has never seen this codebase ("Fizzy", a Kanban app). You will use a code-map tool to do three jobs about the app. The tool is a web page, but you drive it through a text-mode command line that prints the page and numbers everything you can press.
+
+Commands (run with Bash; SESS is given below). Every command must start with APP=fizzy exactly as shown:
+  APP=fizzy node /home/claude/work/shot/nav.mjs /home/claude/work/proto SESS start        # open the start page, fresh
+  APP=fizzy node /home/claude/work/shot/nav.mjs /home/claude/work/proto SESS click N      # press item [N] on the page you last saw
+  APP=fizzy node /home/claude/work/shot/nav.mjs /home/claude/work/proto SESS search TEXT  # type TEXT into the search box (suggestions appear as numbered items)
+  APP=fizzy node /home/claude/work/shot/nav.mjs /home/claude/work/proto SESS back         # browser back
+  APP=fizzy node /home/claude/work/shot/nav.mjs /home/claude/work/proto SESS show         # print the current page again (does not count as an action)
+Items marked with * (like [3*: Map]) are pressed toggles. A long page is cut at 9000 characters; say so if that hid something you needed.
+
+Rules:
+- Use ONLY these commands to learn about the app. Do not open, cat, grep or list any file or folder (no data files, no source, no app.js). Do not run other scripts. This is a usability test of the tool, so reading files would void it.
+- Use a separate session file per question: SESS = /home/claude/work/navtest/RUNID-qN.json (N = 1..3). Start each question with `start`.
+- Do not call any mcp__hearthbot__ tool.
+- Work like a person would: look at the page, decide, press. Don't press everything systematically.
+- Stop a question when you're confident, or after 30 actions; then give your best answer and say how sure you are.
+
+Jobs:
+J1. Research. A teammate asks: "How do people work in Fizzy?" Explore the People side of the app (users, how someone signs in, what a user owns or belongs to) and write a briefing of at most six bullets that a new developer could trust.
+J2. Change impact. You plan to change the Card model (say, rename one of its columns or change what happens when a card is saved). List what would be affected and should be checked: other models tied to Card, controllers and views, background jobs, and the requests that pass through Card. Group the list, and say which items you are sure of and which you only suspect.
+J3. Review. Act as a reviewer of the recent change titled "Harden webhook delivery against non-HTTP hosts". Say what it changes, which parts and which requests or jobs it affects, what could break, and what you would ask the author.
+
+Report back, for each job:
+- Your answer.
+- The number of actions you used (the tool prints "Actions so far").
+- Your path in a few words.
+- Each moment you were confused, misled, stuck, or wanted something the tool did not show, quoting the label or page.
+Finish with: a score from 1 to 10 for how well the tool served each job, what helped most, what slowed you most, and the one change you would make first.
