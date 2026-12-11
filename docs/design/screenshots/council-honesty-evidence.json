@@ -3,6 +3,7 @@
   "variant": "woods-testbed/apps/rails-8.0-large",
   "revisions": {
     "woods_map": "2d37b6d",
+    "woods_map_mobile_polish": "0469677",
     "woods": "64838681",
     "woods_testbed": "97a1b39"
   },
