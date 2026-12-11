@@ -51,9 +51,24 @@ RSpec.describe WoodsMap::NeighbourhoodResponse do
 
   it 'leaves missing analysis unknown and labels identifier-scoped evidence' do
     json = response
-    expect(json['elements']['nodes'].first['data']).to include('hub' => nil, 'cycle' => nil, 'package' => nil)
+    expect(json['elements']['nodes'].first['data'])
+      .to include('hub' => nil, 'cycle' => nil, 'bridge_score' => nil, 'loc' => nil, 'commit_count' => nil,
+                  'package' => nil)
     expect(json['elements']['nodes'][1]['data']).to include('pagerank' => 0.25)
-    expect(json['provenance']).to include('generation' => 'pinned', 'analysis_scope' => 'identifier')
+    expect(json['provenance']).to include('generation' => 'pinned', 'analysis_scope' => 'identifier',
+                                          'identifier_level_attributes' => include('bridge_score'))
+  end
+
+  it 'exposes published loc, commit_count and bridge_score without coercing absent values to zero' do
+    graph['nodes']['Focus'].merge!('loc' => 42, 'commit_count' => 0)
+    graph['nodes']['Shared']['loc'] = 120
+    allow(repository).to receive(:graph_analysis)
+      .and_return('bridges' => [{ 'identifier' => 'Shared', 'type' => 'model', 'score' => 0.75 }])
+    by_id = response['elements']['nodes'].pluck('data').index_by { |n| [n['identifier'], n['type']] }
+
+    expect(by_id[%w[Focus model]]).to include('loc' => 42, 'commit_count' => 0, 'bridge_score' => nil)
+    expect(by_id[%w[Shared model]]).to include('loc' => 120, 'commit_count' => nil, 'bridge_score' => 0.75)
+    expect(by_id[%w[Other job]]).to include('loc' => nil, 'commit_count' => nil, 'bridge_score' => nil)
   end
 
   it 'bounds a large published neighbourhood without dangling links' do

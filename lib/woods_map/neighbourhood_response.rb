@@ -34,7 +34,7 @@ module WoodsMap
     def provenance
       @repository.generation_facts.merge(
         'sources' => %w[dependency_graph.json graph_analysis.json],
-        'analysis_scope' => 'identifier', 'identifier_level_attributes' => %w[pagerank hub cycle],
+        'analysis_scope' => 'identifier', 'identifier_level_attributes' => %w[pagerank hub cycle bridge_score],
         'limits_scope' => 'response; existing traversal is unchanged'
       )
     end

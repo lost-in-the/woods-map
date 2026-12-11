@@ -82,6 +82,17 @@
           <%= render 'woods_map/components/mermaid_tools', text: n.mermaid, name: "#{identifier} neighbourhood depth #{n.depth}", url: local_assigns[:mermaid_url], refused: n.refusal.present? %>
           <button class="tool" type="button" aria-pressed="false" aria-controls="graph-flowchart" data-graph-target="flowchart" data-action="graph#flowchart" title="Switch to the static Mermaid flowchart and source">Mermaid view</button>
         </span></div>
+        <div class="graph-lens-bar" data-graph-target="lensBar" hidden>
+          <span class="graph-lens-label">Lens</span>
+          <span class="seg graph-lens-seg" role="group" aria-label="Metric lens" data-graph-target="lensButtons"></span>
+          <span class="graph-lens-key" data-graph-target="lensKey" hidden>
+            <span class="glens-scale" aria-hidden="true"><i class="sw glens" data-step="0"></i><i class="sw glens" data-step="1"></i><i class="sw glens" data-step="2"></i><i class="sw glens" data-step="3"></i></span>
+            <span>Low to high</span>
+            <span class="glens-sep" aria-hidden="true">·</span>
+            <i class="sw glens-unknown" aria-hidden="true"></i>
+            <span>Not indexed</span>
+          </span>
+        </div>
         <div class="gcanvas-stage">
           <div class="gcanvas" tabindex="0" role="application" aria-roledescription="graph" aria-label="<%= graph_label %>" aria-describedby="graph-status" data-graph-target="canvas"></div>
           <div class="gcanvas-hud" aria-label="Canvas controls">
@@ -90,10 +101,18 @@
               <button type="button" title="Fit graph in view (0)" data-action="graph#fit">Fit</button>
               <button type="button" aria-label="Zoom in" title="Zoom in (+)" data-action="graph#zoomIn">+</button>
             </span>
+            <button class="tool hud-focus" type="button" aria-pressed="false" data-graph-target="focusZoom" data-action="graph#focusZoom" title="Zoom to selected unit (f)">Focus</button>
             <button class="tool hud-reset" type="button" hidden data-graph-target="resetLayout" data-action="graph#forget" title="Undo dragged node positions and restore automatic layout">Reset layout</button>
           </div>
         </div>
-        <p class="gstatus" id="graph-status" role="status" data-graph-target="status">Drag to pan, drag a unit to move it, click a unit to open. Keyboard: Tab to canvas, arrow keys move, Enter opens graph, o opens code, + / − zoom, 0 fits.<% if pick %> Space or Shift+click adds a unit to the guide's context.<% end %></p>
+        <div class="graph-edge-picker" role="region" aria-label="Edge picker" data-graph-target="edgePicker" data-action="keydown->graph#onEdgePickerKey" hidden>
+          <div class="edge-picker-head">
+            <b data-graph-target="edgePickerTitle">Edges</b>
+            <button class="tool" type="button" data-action="graph#closeEdgePicker">Close</button>
+          </div>
+          <div class="edge-picker-list" data-graph-target="edgePickerList"></div>
+        </div>
+        <p class="gstatus" id="graph-status" role="status" data-graph-target="status">Drag to pan, drag a unit to move it, click a unit to open, click an edge to inspect. Keyboard: Tab to canvas, arrow keys move, e inspects edges, f focuses unit, Enter opens graph, o opens code, + / − zoom, 0 fits.<% if pick %> Space or Shift+click adds a unit to the guide's context.<% end %></p>
         <% legend = n.type_counts.keys.map { |t| [tag.i(class: 'sw gsw', data: { gtype: t }), t.to_s.tr('_', ' ')] } +
                     [[legend_mark(:solid), 'association'], [legend_mark(:dashed), 'other mechanisms'],
                      [tag.i(class: 'sw self'), 'this unit']] %>
@@ -101,7 +120,7 @@
         <% legend << [tag.i(class: 'sw gtl'), 'changed in timeline window'] if timeline&.commits&.any? %>
         <% if blast %><% legend += blast_legend.map { |text, distance| [tag.i(class: 'sw gblast', data: { distance: distance }), text] } %><% end %>
         <%= render 'woods_map/components/legend', entries: legend,
-                                                     note: 'key unit: many units depend on it · cycle: part of a dependency cycle',
+                                                     note: 'Position = layout only · tint = unit type · height = PageRank weight · absence reflects this snapshot slice only, not dead code or runtime coverage',
                                                      provenance: ['typed edges', 'weight = pagerank', "gen #{@repository.generation_number}"] %>
       </div>
       <p class="cap refusal" role="status" data-graph-target="message" hidden></p>

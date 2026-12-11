@@ -1,0 +1,108 @@
+{
+  "capturedAt": "2026-12-11T19:34:50.372Z",
+  "mapBase": "c8dcf7ce66b419d245040e64620d3f5d5194d144",
+  "mapSourceSha256": {
+    "app/javascript/woods_map/controllers/graph_controller.js": "1409c49247321f13fc9b357090d8ff1bdd4ea5c841bcaede97c7cadb2c05af3b",
+    "app/assets/stylesheets/woods_map/map.css": "b223c2cb2db12b7f36f4f53d96e9a98521b1abf7d4401891183247771efaedc8",
+    "app/views/woods_map/graphs/_explorer.html.erb": "918ebdb047285bfaad93fcb47a9f44ca79c13cdc56a25a0c7224978c96f7188b",
+    "lib/woods_map/graph_elements.rb": "38a23de53dd1928ce31b48fc7cf0e21337b5cbc891e3c8457893af9f8579b0c8",
+    "lib/woods_map/neighbourhood_response.rb": "8b953665e891a9749959057f5b817fc5f957c175a3f82cabc61f017c5d18a50c"
+  },
+  "servedAssets": [
+    {
+      "url": "http://127.0.0.1:18480/woods/assets/6c6a589cde289be5/woods_map/map.css",
+      "sha256": "b223c2cb2db12b7f36f4f53d96e9a98521b1abf7d4401891183247771efaedc8"
+    },
+    {
+      "url": "http://127.0.0.1:18480/woods/assets/6c6a589cde289be5/woods_map/controllers/graph_controller.js",
+      "sha256": "1409c49247321f13fc9b357090d8ff1bdd4ea5c841bcaede97c7cadb2c05af3b"
+    }
+  ],
+  "woodsAtCapture": "552f3fe495b1d237e6cc6c36a449221737837531 (clean before later correction worker launch)",
+  "testbed": "97a1b394565020411be184ee972ef82627ecb9f8",
+  "runtime": {
+    "ruby": "3.4.10 x86_64-linux",
+    "rails": "8.0.0",
+    "woods": "2.2.1.alpha",
+    "woodsMap": "0.1.0",
+    "loadedWoodsPath": "/opt/data/workspace/suite-transfer-20261211/woods",
+    "loadedMapPath": "/opt/data/workspace/suite-transfer-20261211/woods-map"
+  },
+  "fixture": "rails-8.0 blog, normally extracted gen2; no injected states; shallow git, so Churn unavailable here and covered only by labeled synthetic regressions",
+  "pngs": [
+    {
+      "file": "size-focused-1440.png",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "0b43b25c6fb9ce8d1707d8e6a45292ccbc9e23e450c381c79f1744a63c2d8268"
+    },
+    {
+      "file": "size-focused-390.png",
+      "width": 390,
+      "height": 1000,
+      "sha256": "e608b633c443cd3ef643976267d1722ae618e1d39544402f44bac93b85dbb33b"
+    },
+    {
+      "file": "size-focused-640.png",
+      "width": 640,
+      "height": 1000,
+      "sha256": "e5799ce258e6701ce1c634a6d8e3628359f7fc1adf00bdcf95114e17ace0f882"
+    },
+    {
+      "file": "size-focused-960.png",
+      "width": 960,
+      "height": 1000,
+      "sha256": "88bb4fd1f0d2027373f89a0913d7ef12bc6e75baa5cac51c3ce04d8c97a8b745"
+    },
+    {
+      "file": "size-owned-edge-1440.png",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "648e67ed079986863885cba3e8d3a5801ed3b986e3f4e3f6289e37dce759016c"
+    },
+    {
+      "file": "size-owned-edge-390.png",
+      "width": 390,
+      "height": 1000,
+      "sha256": "12ece43f4e5bb4993a755f431e17895efd1e21be7686a397d4027675dee2ba8c"
+    },
+    {
+      "file": "size-owned-edge-640.png",
+      "width": 640,
+      "height": 1000,
+      "sha256": "45dcc67a5ce77ef5f614939918fd14a3c63f29ee01103c976ab6d65c66f5db19"
+    },
+    {
+      "file": "size-owned-edge-960.png",
+      "width": 960,
+      "height": 1000,
+      "sha256": "00217d87c72012c7d53452111d484ca46079683b607213c37f133d6ff210ab37"
+    }
+  ],
+  "axe": {
+    "version": "4.14.1",
+    "states": 8,
+    "violations": 0,
+    "incompleteRules": [
+      "aria-prohibited-attr",
+      "color-contrast"
+    ],
+    "limits": "No accessibility certification; .gcanvas-hud aria-label lacks a role; contrast incomplete includes obscured/scrolled content and symbolic controls. Existing baseline also reports these two rules. Manual closure remains unverified."
+  },
+  "systemicAudit": {
+    "exit": 1,
+    "cases": 69,
+    "captured": 39,
+    "missingFixtureHttp404": 30,
+    "baselineLayoutRegressions": 0,
+    "limit": "PrintRun/PrintRunsController routes absent from small fixture. Not a complete green systemic audit."
+  },
+  "sourceReview": "sa-1-991ad378 no scoped blocker; optional stale focus paragraph corrected after review, no runtime change",
+  "tests": {
+    "suite": "1645 examples, 0 failures, 6 pending; seed10943; pending macOS JavaScriptCore only",
+    "browser": "35 examples 0fail seed28972; independent focused47 examples0fail",
+    "lint": "487 files, no offenses",
+    "external": "original3 regressions pass;16theme/lens fixedframe combinations;12selectedchg/tl combinations0fail"
+  },
+  "visualReview": "All eight native captures inspected. Selected card and picker text legible; intentional canvas pan clips other nodes; mobile viewport does not show every legend/status row in every capture. No screenshot scaling/sharpening. No physical-device or human usability certification."
+}

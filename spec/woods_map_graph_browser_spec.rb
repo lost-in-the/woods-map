@@ -182,6 +182,64 @@ RSpec.describe WoodsMap do
     expect(drawing['recentre']).to eq('/woods/graph?centre=GET%20%2Fusers%2F%3Aid%3Fx%3D1%26y&type=route&depth=2')
   end
 
+  it 'switches fixed-frame metric lenses without changing outer geometry and keeps missing metrics unknown' do
+    expect(drawing['lenses']).to include(
+      'available' => %w[type pagerank churn loc], 'smallAvailable' => %w[type pagerank],
+      'fixedFrame' => true, 'typeLensPreserved' => true, 'themeSwitched' => true,
+      'locFocusUnknownNeutral' => true, 'locChangedKnownMetric' => true, 'locTimelineKnownMetric' => true,
+      'churnUnknown' => true, 'churnKnownZero' => true, 'clearedUnknownOnType' => true
+    )
+    expect(drawing.dig('lenses', 'churnStatus')).to include('not recorded in this commit window')
+    expect(drawing.dig('lenses', 'churnNote')).to include('Position = layout only', 'not dead code or runtime coverage')
+  end
+
+  it 'enforces metric fill precedence over focus, changed and timeline cues across themes' do
+    %w[churnDark churnLight].each do |theme_key|
+      expect(drawing.dig('lenses', theme_key)).to include(
+        'focusUsesMetricFill' => true, 'focusKeepsOutline' => true, 'knownZeroTinted' => true,
+        'plainUnknownNeutral' => true, 'changedUnknownNeutral' => true,
+        'timelineUnknownNeutral' => true, 'ordinaryKnownMetric' => true
+      )
+    end
+  end
+
+  it 'preserves non-fill changed and timeline border cues when selected across lenses and themes' do
+    expect(drawing.dig('lenses', 'selectedMarkedFixedFrame')).to be(true)
+    %w[dark light].each do |theme|
+      %w[typeChg typeTl churnChg churnTl locChg locTl].each do |state|
+        expect(drawing.dig('lenses', 'selectedMarked', theme, state)).to eq(
+          'cueDistinct' => true, 'selectionPreserved' => true,
+          'fillPrecedence' => true, 'geometryInvariant' => true
+        )
+      end
+    end
+  end
+
+  it 'abbreviates long namespaces while preserving the leaf, disambiguating collisions and exposing full text' do
+    expect(drawing['abbreviation']).to eq('preservesLeaf' => true, 'disambiguatesCollision' => true,
+                                          'exposesFullStatus' => true)
+  end
+
+  it 'gives parallel, overlapping and colliding-type edges owned picker buttons with distinct names' do
+    expect(drawing['edgePicking']).to include(
+      'pickerShown' => true, 'buttons' => %w[p2 p1], 'selectedLit' => ['p2'],
+      'closedAfterEscape' => true, 'openedByKey' => true,
+      'collisionDistinctNames' => true, 'collisionDeterministicIds' => true,
+      'collisionStatusesDistinct' => true, 'collisionLit' => true,
+      'keyboardMovedToSecond' => true, 'lensPreservedEdge' => true
+    )
+    expect(drawing.dig('edgePicking', 'selectedStatus')).to include('has_many', 'Post (model)')
+  end
+
+  it 'focuses short, long-namespace and metadata-heavy cards within 390px bounds and restores the prior view' do
+    expect(drawing['mobileFocus']).to eq(
+      'boundedScale' => true, 'fitsViewport' => true, 'togglesBack' => true,
+      'wideScaleFits342' => true, 'metaCardFits390WithLabels' => true,
+      'pathCardFits390WithLabels' => true, 'incidentEdgesAccessible' => true,
+      'returnedToPrevious' => true
+    )
+  end
+
   it 'leaves the flowchart and the list, and says why, when the neighbourhood cannot be fetched' do
     result = GraphBrowserRun.result(failure: true)
     expect(result).to include('panelVisible' => false, 'fallbackVisible' => true, 'messageVisible' => true,
