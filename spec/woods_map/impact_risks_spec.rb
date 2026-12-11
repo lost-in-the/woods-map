@@ -44,11 +44,20 @@ RSpec.describe WoodsMap::ImpactRisks do
                                      { 'filter' => 'enqueue', 'type' => 'after_commit' }] } }]
     end
 
-    it 'ranks behaviour and structure changes first and folds every hub into one last row' do
+    it 'ranks behaviour and bridges ahead of cycles and folds every hub into one last row (#201)' do
       queue = described_class.new(queue_risks).triage
 
-      expect(queue.map(&:kind)).to eq(%w[callback_side_effect_change cycle bridge hub])
-      expect([queue.last.unit['identifier'], queue.last.count]).to eq(['PrintRun', 2])
+      expect(queue.map(&:kind)).to eq(%w[callback_side_effect_change bridge cycle hub])
+      expect([queue.last.unit['identifier'], queue.last.count]).to eq(['PrintRun', 1])
+    end
+
+    it 'separates unchanged ambient cycles from actionable warnings when changed units are provided (#201)' do
+      changed = [{ 'identifier' => 'PrintRun', 'type' => 'model' }]
+      summary = described_class.new(queue_risks, changed: changed)
+
+      expect(summary.ambient_cycle_count).to eq(1)
+      expect(summary.actionable_count).to eq(3)
+      expect(summary.triage.map(&:kind)).to eq(%w[callback_side_effect_change bridge hub])
     end
 
     it 'gives each row a plain reason read from its record, never the artifact name' do
@@ -56,9 +65,9 @@ RSpec.describe WoodsMap::ImpactRisks do
 
       expect(reasons).to eq(
         ['Callback side effects changed: before_save lock_unit_cost writes unit_cost_cents.',
-         'Part of a dependency cycle: PrintRun → PressBatch → PrintRun.',
          'DispatchPressJob joins two parts of the dependency graph. A change here can reach both parts.',
-         '2 key units are in this comparison. PrintRun has the widest reach: 9 units use PrintRun.']
+         'Part of a dependency cycle: PrintRun → PressBatch → PrintRun.',
+         '9 units use PrintRun. A change here reaches all of them.']
       )
       expect(reasons.join).not_to include('graph_analysis', 'hubs,')
     end

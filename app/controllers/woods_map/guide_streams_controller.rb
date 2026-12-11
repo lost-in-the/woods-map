@@ -18,8 +18,41 @@ module WoodsMap
     include WoodsMap::GuideSession
 
     FINISHED = %w[done limited cancelled failed].freeze
+    @stream_mutex = Mutex.new
+    @active_streams = 0
+
+    class << self
+      # Claim one SSE stream slot under {#guide_max_concurrent_streams}.
+      #
+      # @param limit [Integer, nil]
+      # @return [Boolean] false when the process stream cap is reached
+      def acquire_stream_slot(limit)
+        return true if limit.nil? || limit.to_i <= 0
+
+        @stream_mutex.synchronize do
+          return false if @active_streams >= limit.to_i
+
+          @active_streams += 1
+          true
+        end
+      end
+
+      # Release a previously claimed SSE stream slot.
+      #
+      # @param limit [Integer, nil]
+      # @return [void]
+      def release_stream_slot(limit)
+        return if limit.nil? || limit.to_i <= 0
+
+        @stream_mutex.synchronize { @active_streams = [@active_streams - 1, 0].max }
+      end
+    end
 
     def show
+      limit = woods_map_config.guide_max_concurrent_streams
+      return head(:too_many_requests) unless self.class.acquire_stream_slot(limit)
+
+      slot_held = true
       store = guide_store
       turn = store.turn(params[:id].to_s)
       return head(:not_found) unless turn
@@ -30,6 +63,7 @@ module WoodsMap
     rescue WoodsMap::Guide::Runner::Disconnected
       nil
     ensure
+      self.class.release_stream_slot(limit) if slot_held
       response.stream.close
     end
 

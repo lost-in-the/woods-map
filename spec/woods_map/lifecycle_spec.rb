@@ -180,6 +180,41 @@ RSpec.describe WoodsMap::Lifecycle do
     expect(lifecycle.flowchart('create')).to eq(flowchart_text)
   end
 
+  describe 'after_rollback classification and branching' do
+    def rb_lifecycle
+      unit = {
+        'identifier' => 'Order',
+        'source_code' => "class Order\n  def reserve; end\n  def notify; end\n  def release; end\nend\n",
+        'metadata' => { 'callbacks' => [
+          { 'type' => 'before_save', 'filter' => 'reserve', 'kind' => 'before' },
+          { 'type' => 'after_commit', 'filter' => 'notify', 'kind' => 'after',
+            'side_effects' => { 'jobs_enqueued' => ['NotifyJob'] } },
+          { 'type' => 'after_rollback', 'filter' => 'release', 'kind' => 'after',
+            'side_effects' => { 'jobs_enqueued' => ['ReleaseJob'] } }
+        ] }
+      }
+      described_class.new(unit)
+    end
+
+    it 'classifies after_rollback in its own rollback phase rather than transaction' do
+      rollback = rb_lifecycle.steps('create').find { |s| s.filter == 'release' }
+      expect([rollback.rollback?, rollback.commit?, rollback.transaction?, rollback.phase])
+        .to eq([true, false, false, 'rollback'])
+    end
+
+    it 'places after_rollback in its own lane and does not chain after_commit into after_rollback' do
+      lanes = rb_lifecycle.lanes('create')
+      expect(lanes).to include('subgraph l_rollback ["after rollback"]', 's3["3 · after_rollback release"]')
+      expect(lanes).not_to include('s2 --> s3')
+    end
+
+    it 'branches after_rollback off the transaction in the flowchart instead of after commit' do
+      chart = rb_lifecycle.flowchart('create')
+      expect(chart).to include('rollback[["transaction rolls back"]]', 'rollback --> s3')
+      expect(chart).not_to include('s2 --> s3')
+    end
+  end
+
   it 'draws lanes for where each step runs, leaving empty lanes out' do
     expect(lifecycle.lanes('create')).to eq(lanes_text)
     expect(lifecycle.lanes('update')).not_to include('l_commit', 'l_async')

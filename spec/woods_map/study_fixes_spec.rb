@@ -102,7 +102,7 @@ RSpec.describe 'Blind usability study fixes', type: :request do
     end
 
     it 'splits singleton service calls, preserves caller process, and names mailer hops by action' do
-      repo = instance_double(WoodsMap::Repository, graph: {})
+      repo = instance_double(WoodsMap::Repository, graph: {}, edges_from: [])
       allow(repo).to receive_messages(graph_node: nil, unit: nil, flow: flow)
 
       lifecycle = WoodsMap::LifecycleBuilder.new(repo, 'DispatchPressJob#perform', hops: 2)

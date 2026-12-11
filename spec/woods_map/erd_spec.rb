@@ -44,11 +44,15 @@ RSpec.describe WoodsMap::Erd do
       expect(erd.mermaid(chunk)).not_to include('content')
     end
 
-    it 'finds associations without a foreign key, from the published facts only' do
-      expect(erd.findings.map { |f| [f.severity, f.rule, f.where.last] })
-        .to eq([[:blocking, 'association without a foreign key, not polymorphic', 'relationships.followed_id'],
-                [:blocking, 'association without a foreign key, not polymorphic', 'relationships.follower_id']])
-      expect(erd.findings.for_table(erd.table_named('relationships')).size).to eq(2)
+    it 'finds associations without a foreign key and unindexed belongs_to columns, from published facts only' do
+      expect(erd.findings.map { |f| [f.severity, f.rule, f.where.first] })
+        .to contain_exactly(
+          [:blocking, 'association without a foreign key, not polymorphic', 'Relationship belongs_to :followed'],
+          [:blocking, 'association without a foreign key, not polymorphic', 'Relationship belongs_to :follower'],
+          [:warn, 'belongs_to column has no index', 'relationships.followed_id'],
+          [:warn, 'belongs_to column has no index', 'relationships.follower_id']
+        )
+      expect(erd.findings.for_table(erd.table_named('relationships')).size).to eq(4)
       expect(erd.findings.for_table(erd.table_named('users'))).to be_empty
     end
   end
@@ -90,6 +94,7 @@ RSpec.describe WoodsMap::Erd do
     it 'finds every kind of schema finding the published facts support' do
       rules = erd.findings.group_by(&:rule).transform_values(&:size)
       expect(rules).to eq('association without a foreign key, not polymorphic' => 96,
+                          'belongs_to column has no index' => 96,
                           'foreign key without an association' => 1,
                           'foreign key column has no index' => 203,
                           'cross-database association, no FK, no join' => 1,
@@ -140,11 +145,15 @@ RSpec.describe WoodsMap::Erd do
          } }]
     end
 
-    it 'flags foreign key columns without a leading index and skips indexed ones' do
-      erd = described_class.new(tables: tables, models: [])
-      unindexed = erd.findings.select { |f| f.rule == 'foreign key column has no index' }
+    it 'flags foreign key and belongs_to columns without a leading index as warnings (#201)' do
+      assoc = { 'type' => 'belongs_to', 'name' => 'account', 'target' => 'Account', 'foreign_key' => 'account_id' }
+      models = [{ 'identifier' => 'Order', 'type' => 'model',
+                  'metadata' => { 'table_name' => 'orders', 'associations' => [assoc] } }]
+      erd = described_class.new(tables: tables, models: models)
+      unindexed = erd.findings.select { |f| f.rule.include?('has no index') }
 
-      expect(unindexed.map(&:where)).to eq([['orders.coupon_id → coupons', 'no index starting with coupon_id']])
+      expect(unindexed.map { |f| [f.severity, f.where.first] })
+        .to contain_exactly([:warn, 'orders.coupon_id → coupons'], [:warn, 'orders.account_id'])
     end
   end
 end

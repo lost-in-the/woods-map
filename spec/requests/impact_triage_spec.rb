@@ -40,9 +40,9 @@ RSpec.describe 'Impact triage and chooser actions', type: :request do
   end
 
   it 'says how many folded hubs changed and how many the changes reach' do
-    risks = %w[User UsersController].map do |id|
-      { 'kind' => 'hub', 'unit' => { 'identifier' => id, 'type' => id == 'User' ? 'model' : 'controller' },
-        'endpoint' => 'to', 'generation' => 1, 'evidence' => { 'fact' => { 'dependent_count' => id.size } } }
+    risks = [['User', 'model', 6], ['UsersController', 'controller', 15]].map do |id, type, deps|
+      { 'kind' => 'hub', 'unit' => { 'identifier' => id, 'type' => type },
+        'endpoint' => 'to', 'generation' => 1, 'evidence' => { 'fact' => { 'dependent_count' => deps } } }
     end
     stub_range_report(range_report_data.merge('risks' => risks))
     get '/woods/impact', params: { from: 'gen:1', to: 'now' }

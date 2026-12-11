@@ -5,7 +5,8 @@ module WoodsMap
   # database enforces them, the columns with their indexes, and the database
   # facts the schema and the graph analysis prove.
   class SchemaView
-    Association = Struct.new(:macro, :name, :target, :options, :foreign_key, :enforced, :finding, keyword_init: true)
+    Association = Struct.new(:macro, :name, :target, :options, :foreign_key, :enforced, :finding, :polymorphic,
+                             keyword_init: true)
     Column = Struct.new(:name, :type, :null, :default, :index, :written_by, keyword_init: true)
 
     # ER table budget (R-4): above it the panel names the budget and keeps
@@ -20,12 +21,15 @@ module WoodsMap
     # @return [SchemaView]
     def self.for(repository, unit, table: nil)
       lookup = ->(name) { repository.unit("table:#{name}", type: 'database_table') }
-      new(unit, table: table, graph_analysis: repository.graph_analysis, tables: repository.model_tables,
-                repository: repository, table_lookup: lookup)
+      new(unit, table: table, model: SchemaFacts.owning_model_for(repository, unit),
+                graph_analysis: repository.graph_analysis, tables: repository.model_tables,
+                repository: repository, table_lookup: lookup,
+                all_incoming_fks: SchemaFacts.incoming_fks_for(repository))
     end
 
     # @param unit [Hash] a model or database_table unit
     # @param table [Hash, nil] the database_table unit behind a model
+    # @param model [Hash, nil] the owning model unit behind a database_table
     # @param graph_analysis [Hash]
     # @param tables [Hash{String => String}] model identifier => its table, from
     #   the graph nodes' `table`, so an association's far side is the table the
@@ -33,19 +37,27 @@ module WoodsMap
     # @param repository [Repository, nil] when given, the ER text comes from Woods' builder (woods#826)
     # @param table_lookup [#call, nil] table name => its database_table unit,
     #   read now for the far side of has_many and has_one
-    def initialize(unit, table: nil, graph_analysis: {}, tables: {}, repository: nil, table_lookup: nil) # rubocop:disable Metrics/ParameterLists
+    # @param all_incoming_fks [Array<Erd::Relation>] enforced DB FKs across the schema
+    def initialize(unit, table: nil, model: nil, graph_analysis: {}, tables: {}, repository: nil, # rubocop:disable Metrics/ParameterLists
+                   table_lookup: nil, all_incoming_fks: [])
       @unit = unit
       @repository = repository
       @tables = tables
       @metadata = unit['metadata'] || {}
       @table = table
-      @table_metadata = (table || (unit['type'] == 'database_table' ? unit : nil))&.dig('metadata') || {}
+      @model = model
+      @table_metadata = metadata_of(table || (table_unit? ? unit : nil))
+      @assoc_metadata = metadata_of(model || (table_unit? ? nil : unit))
       @analysis = graph_analysis
+      @all_incoming_fks = all_incoming_fks
       @incoming = IncomingForeignKeys.new(table_name, table_lookup, incoming_associations.map { |a| target_table(a) })
     end
 
+    # @return [Boolean] whether this page represents a database_table unit rather than a model
+    def table_unit? = @unit['type'] == 'database_table'
+
     # @return [SchemaClassDiagram] the class diagram of the same model
-    def class_diagram = @class_diagram ||= SchemaClassDiagram.new(@unit)
+    def class_diagram = @class_diagram ||= SchemaClassDiagram.new(@model || @unit)
 
     # @return [Boolean] whether this model is an abstract ActiveRecord base class (no table by design)
     def abstract? = @metadata['abstract_class'] == true
@@ -55,25 +67,17 @@ module WoodsMap
       return nil if abstract?
 
       @metadata['table_name'].presence || @table_metadata['table_name'].presence ||
-        (@unit['type'] == 'database_table' ? @unit['identifier'].to_s.delete_prefix('table:').presence : nil)
+        (table_unit? ? @unit['identifier'].to_s.delete_prefix('table:').presence : nil)
     end
 
     # @return [Array<Association>]
     def associations
-      Array(@metadata['associations']).map do |a|
-        fk = a['through'] ? nil : a['foreign_key']
-        Association.new(macro: "#{a['type']} :#{a['name']}", name: a['name'], target: a['target'],
-                        options: options_text(a), foreign_key: fk && key_text(a, fk),
-                        enforced: enforcement(a, fk), finding: DeleteFinding.text(a, key: published_key(a)))
-      end
+      Array(@assoc_metadata['associations']).map { |a| build_association(a) }
     end
 
     # @return [Array<Column>]
     def columns
-      Array(@metadata['columns'].presence || @table_metadata['columns']).map do |c|
-        Column.new(name: c['name'], type: c['type'] || c['sql_type'], null: c['null'] == false ? 'no' : 'yes',
-                   default: ColumnDefault.text(c), index: index_for(c['name']), written_by: writers[c['name'].to_s])
-      end
+      Array(@metadata['columns'].presence || @table_metadata['columns']).map { |c| build_column(c) }
     end
 
     # @return [Boolean] whether the unit publishes its callbacks, so an empty writer list is a finding
@@ -86,13 +90,9 @@ module WoodsMap
     def facts
       return [['abstract base class', 'no database table by design', 'model metadata']] if abstract?
 
-      [
-        ['association without FK', join_or_none(unenforced), 'associations ∖ foreign_keys'],
-        ['FK without association', join_or_none(orphan_keys), 'foreign_keys ∖ associations'],
-        ['cross-database', join_or_none(cross_database, "none, all on #{@metadata['database'] || 'primary'}"),
-         'from_db / to_db'],
-        ['unmodelled tables', join_or_none(unmodelled), 'graph_analysis.unmodelled_tables']
-      ]
+      SchemaFacts.new(table_name: table_name, assoc_metadata: @assoc_metadata, foreign_keys: foreign_keys,
+                      analysis: @analysis, unmodelled_table: table_unit? && @model.nil?,
+                      database: @metadata['database'], all_incoming_fks: @all_incoming_fks, tables: @tables).rows
     end
 
     # Mermaid erDiagram text for this table and one hop of associations. The
@@ -106,10 +106,7 @@ module WoodsMap
     #
     # @return [String]
     def local_mermaid
-      lines = ['erDiagram']
-      lines << "  #{entity(table_name)}" if table_name.present?
-      lines.concat(er_edges) if table_name.present?
-      lines.join("\n")
+      (['erDiagram'] + (table_name.present? ? ["  #{entity(table_name)}"] + er_edges : [])).join("\n")
     end
 
     # @return [Integer] distinct tables the ER diagram draws, this one included
@@ -127,6 +124,22 @@ module WoodsMap
 
     private
 
+    def metadata_of(record) = record&.dig('metadata') || {}
+
+    def build_association(assoc)
+      fk = assoc['through'] ? nil : assoc['foreign_key']
+      poly = polymorphic_belongs_to?(assoc)
+      Association.new(macro: "#{assoc['type']} :#{assoc['name']}", name: assoc['name'],
+                      target: (poly ? nil : assoc['target']), options: options_text(assoc),
+                      foreign_key: fk && key_text(assoc, fk), polymorphic: poly,
+                      enforced: enforcement(assoc, fk), finding: DeleteFinding.text(assoc, key: published_key(assoc)))
+    end
+
+    def build_column(col)
+      Column.new(name: col['name'], type: col['type'] || col['sql_type'], null: col['null'] == false ? 'no' : 'yes',
+                 default: ColumnDefault.text(col), index: index_for(col['name']), written_by: writers[col['name'].to_s])
+    end
+
     # The far table of an association: the target model's published table,
     # else Rails' default for the name (`ActiveStorage::Attachment` reads
     # `active_storage_attachments`, not `active_storage/attachments`).
@@ -135,7 +148,7 @@ module WoodsMap
       @tables[target].presence || target.tableize.tr('/', '_')
     end
 
-    def er_associations = Array(@metadata['associations']).reject { |a| a['through'] }
+    def er_associations = Array(@metadata['associations']).reject { |a| a['through'] || polymorphic_belongs_to?(a) }
 
     def er_edges
       return foreign_key_edges if er_associations.empty?
@@ -155,28 +168,40 @@ module WoodsMap
     def entity(name) = "\"#{name.to_s.tr('"', "'")}\""
 
     def options_text(assoc)
-      opts = (assoc['options'] || {}).map { |k, v| "#{k}: #{v.inspect}" }
-      opts << "through: :#{assoc['through']}" if assoc['through']
-      opts << "as: :#{assoc['polymorphic']}" if assoc['polymorphic'].is_a?(String)
+      raw = assoc['options'] || {}
+      opts = raw.map { |k, v| "#{k}: #{v.inspect}" }
+      opts << "through: :#{assoc['through']}" if assoc['through'] && !raw.key?('through')
+      opts << "as: :#{assoc['polymorphic']}" if assoc['polymorphic'].is_a?(String) && !raw.key?('as')
       opts.join(', ')
     end
 
     def key_text(assoc, key)
-      assoc['type'].to_s == 'belongs_to' ? "#{table_name}.#{key}" : "#{target_table(assoc)}.#{key}"
+      if polymorphic_belongs_to?(assoc)
+        return "#{table_name}.#{key} + #{assoc['foreign_type'].presence || key.to_s.sub(/_id\z/, '_type')}"
+      end
+
+      owning?(assoc) ? "#{table_name}.#{key}" : "#{target_table(assoc)}.#{key}"
     end
 
+    def polymorphic_belongs_to?(assoc) = owning?(assoc) && assoc['polymorphic'].present?
+
+    def cross_db?(assoc) = assoc['from_db'].present? && assoc['to_db'].present? && assoc['from_db'] != assoc['to_db']
+
     def enforcement(assoc, key)
+      if cross_db?(assoc)
+        return "cross-database (#{assoc['from_db']} → #{assoc['to_db']})#{', disable_joins needed' if assoc['through']}"
+      end
       return 'via join' if assoc['through']
       return 'none' if assoc['polymorphic'] || (key.nil? && owning?(assoc))
       return @incoming.state(target_table(assoc), key) unless owning?(assoc)
 
-      foreign_keys.find { |fkey| fkey['column'].to_s == key.to_s } ? '✓ enforced' : 'none'
+      foreign_keys.any? { |fkey| fkey['column'].to_s == key.to_s } ? '✓ enforced' : 'none'
     end
 
     def owning?(assoc) = assoc['type'].to_s == 'belongs_to'
 
     def incoming_associations
-      Array(@metadata['associations']).reject { |a| a['through'] || a['polymorphic'] || owning?(a) }
+      Array(@assoc_metadata['associations']).reject { |a| a['through'] || a['polymorphic'] || owning?(a) }
     end
 
     def foreign_keys = Array(@table_metadata['foreign_keys'].presence || @metadata['foreign_keys'])
@@ -190,10 +215,10 @@ module WoodsMap
     end
 
     def index_for(column)
-      hits = indexes.select { |i| Array(i['columns']).include?(column) }
       return 'PK' if column.to_s == (@metadata['primary_key'] || @table_metadata['primary_key'] || 'id').to_s
 
-      hits.map { |i| i['unique'] ? "#{i['name']}, unique" : i['name'] }.join('; ').presence
+      indexes.select { |i| Array(i['columns']).include?(column) }
+             .map { |i| SchemaFacts.format_index(i, column) }.join('; ').presence
     end
 
     def writers
@@ -203,27 +228,5 @@ module WoodsMap
         end
       end
     end
-
-    def unenforced
-      missing = Array(@metadata['associations']).select do |a|
-        a['type'].to_s == 'belongs_to' && enforcement(a, a['foreign_key']) == 'none'
-      end
-      missing.map { |a| "#{table_name}.#{a['foreign_key']}#{' (polymorphic)' if a['polymorphic']}" }
-    end
-
-    def orphan_keys
-      columns_with_assoc = Array(@metadata['associations']).map { |a| a['foreign_key'].to_s }
-      orphans = foreign_keys.reject { |fkey| columns_with_assoc.include?(fkey['column'].to_s) }
-      orphans.map { |fkey| "#{fkey['column']} → #{fkey['to_table']}" }
-    end
-
-    def cross_database
-      Array(@metadata['associations']).select { |a| a['from_db'] && a['to_db'] && a['from_db'] != a['to_db'] }
-                                      .map { |a| "#{a['name']}: #{a['from_db']} → #{a['to_db']}" }
-    end
-
-    def unmodelled = Array(@analysis['unmodelled_tables']).map { |t| t.is_a?(Hash) ? t['table'] || t['name'] : t.to_s }
-
-    def join_or_none(list, empty = 'none') = list.any? ? list.join(', ') : empty
   end
 end

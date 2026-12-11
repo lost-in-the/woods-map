@@ -71,8 +71,8 @@
       <% prev_chunk = chunks.find { |c| c.number == @chunk.number - 1 } %>
       <% next_chunk = chunks.find { |c| c.number == @chunk.number + 1 } %>
       <% tools = safe_join([
-           (link_to('‹ Previous group', here.call(chunk: prev_chunk.number, focus: nil), class: 'tool', data: { key: 'prev-chunk' }) if prev_chunk),
-           (link_to('Next group ›', here.call(chunk: next_chunk.number, focus: nil), class: 'tool', data: { key: 'next-chunk' }) if next_chunk)
+           (link_to('‹ Previous group', here.call(chunk: prev_chunk.number, focus: nil), class: 'tool erd-chunk-nav', data: { key: 'prev-chunk' }) if prev_chunk),
+           (link_to('Next group ›', here.call(chunk: next_chunk.number, focus: nil), class: 'tool erd-chunk-nav', data: { key: 'next-chunk' }) if next_chunk)
          ].compact, ' ') %>
       <%= render 'woods_map/components/diagram', title: @chunk.label, facts: ["#{tables.size} #{'table'.pluralize(tables.size)}", @columns == 'keys' ? 'keys only' : 'all columns', "#{inner.size} #{'relation'.pluralize(inner.size)}"], tools: tools.presence, name: "erd #{@chunk.number} #{@chunk.label}", mermaid_url: woods_map.erd_mmd_path(chunk: @chunk.number, by: (@by == WoodsMap::Erd::GROUPINGS.first ? nil : @by), columns: (@columns == 'keys' ? nil : @columns)), mermaid: mermaid, label: "Entity relationship diagram of group #{@chunk.number}, #{@chunk.label}: #{tables.size} tables on #{@chunk.database}", refusal: (tables.size > WoodsMap::SchemaView::TABLE_BUDGET ? "#{tables.size} tables is over the ER budget of #{WoodsMap::SchemaView::TABLE_BUDGET}; the tables below list every one." : nil), legend: [[legend_mark(:solid), 'FK-backed association'], [legend_mark(:dashed), 'association without FK'], [legend_mark(:er_one), 'one'], [legend_mark(:er_zero), 'zero or more'], [legend_mark(:er_many), 'many']], provenance: ['foreign keys and associations', "gen #{@repository.generation_number}"] %>
     </section>
@@ -85,7 +85,7 @@
       <section class="sec" aria-labelledby="erd-crossing">
         <header><h2 class="t2" id="erd-crossing">Links to other groups <%= count_tag(crossing.size) %><%= info_tip('Listed, not drawn: drawing the other end would put tables from another group in this one and break the budget.') %></h2></header>
         <%= render 'woods_map/components/table', label: 'Links to other groups', min_width: '700px', columns: [{ label: 'from', width: '260px', cell_class: 'nw id' }, { label: 'to', width: '200px' }, { label: 'foreign key', width: '120px' }, { label: 'other group' }],
-              rows: crossing.map { |r, other| { cells: [safe_join([@erd.table_named(r.from) ? link_to(r.from, here.call(chunk: nil, focus: r.from)) : r.from, ".#{r.column}"]), other ? link_to(r.to, here.call(chunk: other.number, focus: r.to)) : r.to, r.enforced ? 'enforced' : tag.span('none', class: 'dim'), other ? link_to("#{other.number} · #{other.label}", here.call(chunk: other.number, focus: r.to)) : tag.span('not in the index', class: 'dim')] } } %>
+              rows: crossing.map { |r, other| other_table = @chunk.tables.include?(r.from) ? r.to : r.from; { cells: [safe_join([@erd.table_named(r.from) ? link_to(r.from, here.call(chunk: nil, focus: r.from)) : r.from, ".#{r.column}"]), @erd.table_named(r.to) ? link_to(r.to, here.call(chunk: nil, focus: r.to)) : r.to, r.enforced ? 'enforced' : tag.span('none', class: 'dim'), other ? link_to("#{other.number} · #{other.label}", here.call(chunk: other.number, focus: other_table)) : tag.span('not in the index', class: 'dim')] } } %>
       </section>
     <% end %>
     <section class="sec" aria-labelledby="erd-findings">

@@ -15,7 +15,7 @@
       <% if guide_status == :ready %><button class="tool rail-tool guide-toggle" type="button" aria-controls="wm-guide" aria-expanded="false" aria-keyshortcuts="g" data-guide-target="toggle" data-action="guide#toggle" data-needs-js><%= woods_map_shell_icon(:guide) %><span>Guide</span></button>
       <% else %><button class="tool rail-tool guide-toggle" type="button" disabled aria-describedby="wm-guide-why" title="<%= WoodsMap::Guide.notice(woods_map_config) %>"><%= woods_map_shell_icon(:guide) %><span>Guide</span></button><span class="sr-only" id="wm-guide-why"><%= WoodsMap::Guide.notice(woods_map_config) %></span><% end %>
     <% end %>
-    <button class="tool rail-tool" type="button" aria-label="Keyboard shortcuts" aria-controls="wm-keyboard-help" aria-haspopup="dialog" aria-keyshortcuts="?" data-action="help#open" data-needs-js><%= woods_map_shell_icon(:help) %><span aria-hidden="true">Keys</span></button>
-    <button class="tool rail-tool display-toggle" type="button" aria-label="Accessibility and display" aria-controls="wm-display" aria-haspopup="dialog" aria-keyshortcuts="," data-action="display#open" data-needs-js><span class="aa" aria-hidden="true">Aa</span><span aria-hidden="true">Display</span></button>
+    <button class="tool rail-tool" type="button" aria-controls="wm-keyboard-help" aria-haspopup="dialog" aria-keyshortcuts="?" data-action="help#open" data-needs-js><%= woods_map_shell_icon(:help) %><span>Keys</span><span class="sr-only"> (keyboard shortcuts)</span></button>
+    <button class="tool rail-tool display-toggle" type="button" aria-controls="wm-display" aria-haspopup="dialog" aria-keyshortcuts="," data-action="display#open" data-needs-js><%= woods_map_shell_icon(:display) %><span>Display</span><span class="sr-only"> and accessibility</span></button>
   </div>
 </nav>

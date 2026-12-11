@@ -157,6 +157,7 @@ Run this before a milestone issue is opened and again before it closes.
 | D-20 Glyphs over assets | [woods-map#22](https://github.com/lost-in-the/woods-map/issues/22) |
 | D-21 Diagram renderer: Pele in the browser, supersedes D-5 (settled) | [woods-map#25](https://github.com/lost-in-the/woods-map/issues/25) |
 | T testbed suite | [woods-testbed#38](https://github.com/lost-in-the/woods-testbed/issues/38) |
+| Data-representation honesty, schema accuracy, risk calibration, thread-safe caches, graph/search perf, AR/caller depth, live copy, and Repository/PassagePresenter cleanup | [woods-map#199](https://github.com/lost-in-the/woods-map/issues/199) – [woods-map#206](https://github.com/lost-in-the/woods-map/issues/206), [woods#1192](https://github.com/lost-in-the/woods/issues/1192), [woods#1193](https://github.com/lost-in-the/woods/issues/1193) |
 
 The GitHub integration available to the session that created these issues
 could not add them to the Woods Development project (organization project
@@ -166,6 +167,8 @@ result in [woods-map#1](https://github.com/lost-in-the/woods-map/issues/1).
 
 ## Exploratory follow-up
 
-[WDS-157](https://linear.app/lost-in-the/issue/WDS-157/spike-source-linked-trail-walkthroughs-with-no-new-build-dependencies):
-source-linked reading walkthrough on existing Trail pins; experimental, not a
-0.1 release gate. Mounted acceptance and workflow benefit remain to measure.
+- [WDS-157](https://linear.app/lost-in-the/issue/WDS-157/spike-source-linked-trail-walkthroughs-with-no-new-build-dependencies):
+  source-linked reading walkthrough on existing Trail pins; experimental, not a
+  0.1 release gate. Mounted acceptance and workflow benefit remain to measure.
+- **Candidate (`GraphFlow#payload` unmatched reasons):** [woods-map#207](https://github.com/lost-in-the/woods-map/issues/207) — additive `unmatched: [{ position, reason }]` payload for canvas and Canopy export (`needs-decision`).
+- **Candidates (`visualizers` Waves 15–16 UX evaluation):** [woods-map#208](https://github.com/lost-in-the/woods-map/issues/208) — typed flow-stop framing & cross-view Trail pins, deterministic *"Check it yourself"* prompts, side-by-side candidate test/diff framing, and B8 Seesoft gutter line strips; agent-interpreted narratives remain out of `woods-map` core (`needs-decision`).

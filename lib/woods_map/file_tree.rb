@@ -27,7 +27,7 @@ module WoodsMap
             @cache.shift while @cache.size >= CACHE_SIZE
             owners = repository.file_map.keys.index_with { |path| repository.file_owners(path) }
             files = repository.file_map.reject { |path, _| framework?(owners[path]) }
-            @cache[key] = new(files, {}, owners: owners)
+            @cache[key] = new(files, {}, owners: owners).freeze_for_cache!
           end
         end
       end
@@ -66,6 +66,15 @@ module WoodsMap
     # @return [Array<Row>] directories and files, depth first, as on disk
     def rows
       @rows ||= build(tree, 0, '')
+    end
+
+    # Precompute rows and counts and freeze for safe cross-thread sharing.
+    #
+    # @return [self]
+    def freeze_for_cache!
+      unit_count
+      rows.each(&:freeze).freeze
+      freeze
     end
 
     private

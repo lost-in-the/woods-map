@@ -38,6 +38,7 @@ module WoodsMap
       'cross_database_binding_unavailable' => 'Link across databases not recorded',
       'ambiguous_cycle_binding' => 'Cycle matches more than one unit',
       'ambiguous_analysis_identity' => 'Analysis matches more than one unit',
+      'ambiguous_weight' => 'Weight matches more than one unit',
       'contradictory_analysis_type' => 'Analysis gives two types for one unit',
       'structural_risk_evidence_invalid' => 'Warning evidence not readable',
       'unclassified_source' => 'Source change without a category',

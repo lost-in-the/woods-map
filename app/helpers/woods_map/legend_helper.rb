@@ -50,6 +50,11 @@ module WoodsMap
         [:line, { x1: 2, y1: 6, x2: 19, y2: 6, 'stroke-width': '1.4' }],
         [:polyline, { points: '15.5,3 19.5,6 15.5,9', 'stroke-width': '1.4' }],
         [:circle, { cx: 7, cy: 6, r: 1.6, fill: 'currentColor', stroke: 'none' }]
+      ],
+      unknown: [
+        [:rect, { x: 3, y: 2, width: 16, height: 8, rx: 1.5, 'stroke-width': '1.3', 'stroke-dasharray': '2.5 2' }],
+        [:line, { x1: 6, y1: 9.5, x2: 12, y2: 2.5, 'stroke-width': '1.1' }],
+        [:line, { x1: 11, y1: 9.5, x2: 17, y2: 2.5, 'stroke-width': '1.1' }]
       ]
     }.freeze
 

@@ -158,3 +158,11 @@ through the concern's own node only. Without a commit table, the section says wh
 The axe pages were the hub list, an unknown centre, `Post` at depth 2 with and
 without the tint, and the Graph tab at four widths and in the light theme. The
 300-unit timing is in the Layout section above.
+
+## Encoding contract
+
+- **Question:** Which typed units connect to the centre within `depth`, by which mechanisms, and what sits in its reverse-edge change reach?
+- **Invariants:** Typed `(identifier, type)` identity; signed traversal level (dependents left, dependencies right); deterministic layout per query (`D-30`).
+- **Known blind spots:** Graph adjacency across hops does not prove runtime continuation across incompatible mechanisms; edges past 120 units/150 edges drop visual labels until lit; `graph_analysis` hub/cycle flags are identifier-scoped, not typed.
+- **Exact fallback:** Typed relationship list (with `data-edge` IDs) and Pele flowchart (`<noscript>` / `.mmd`).
+- **Upgrade condition:** Replace Cytoscape with `<canopy-map>` (server-sliced endpoints + `D-30` amendment) to surface edge certainty (`evidence`), Container DSM, and single-tab-stop outline inspection.

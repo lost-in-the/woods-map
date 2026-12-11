@@ -49,11 +49,7 @@ module WoodsMap
     end
 
     helper_method def hubs
-      Array(@repository.graph_analysis['hubs']).first(HUBS_SHOWN).filter_map do |hub|
-        identifier = hub['identifier']
-        type = @repository.graph_node(identifier)&.dig('type')
-        type && { identifier: identifier, type: type, dependents: hub['dependent_count'] }
-      end
+      @repository.hubs(limit: HUBS_SHOWN)
     end
 
     # The Graph tab in pre-change mode: the first focus unit's neighbourhood,

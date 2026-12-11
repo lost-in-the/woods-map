@@ -11,8 +11,8 @@
 <%= render 'woods_map/shared/crumbs', crumbs: [['trail', woods_map.trail_path], [title, nil]], mobile_title: 'Trail', trail: tag.span('', data: { trail_target: 'list' }) %>
 <%# Share first: below 960 the controls wrap and the menu opens to the right of its button. %>
 <% controls = safe_join([
-     render('woods_map/shared/share'),
-     (safe_join([tag.span(safe_join(['hops ', info_tip('How many async job or mailer hops to follow from this entry point.')]), class: 'lbl'), tag.span(safe_join(WoodsMap::TrailBoard::HOPS.map { |h| link_to(h, here.call(hops: h), 'aria-current': (h == board.hops ? 'true' : nil)) }), class: 'seg', role: 'group', 'aria-label': 'Async hop budget')]) if lc)
+     render('woods_map/shared/share', carries: 'the entry and pins'),
+     (tag.span(safe_join([tag.span(safe_join(['hops ', info_tip('How many async job or mailer hops to follow from this entry point.')]), class: 'lbl'), tag.span(safe_join(WoodsMap::TrailBoard::HOPS.map { |h| link_to(h, here.call(hops: h), 'aria-current': (h == board.hops ? 'true' : nil)) }), class: 'seg', role: 'group', 'aria-label': 'Async hop budget')], ' '), class: 'ctl-grp') if lc)
    ].compact, ' ') %>
 <%= render 'woods_map/shared/ident', title: "Trail · #{title}",
       subtitle: [lc && "#{lc.steps.size} #{'step'.pluralize(lc.steps.size)} in #{processes} #{'process'.pluralize(processes)}", (board.pins.any? ? "#{board.pins.size} #{'pin'.pluralize(board.pins.size)}" : nil), "#{flags.size} #{'warning'.pluralize(flags.size)}", "gen #{gen}"].compact.join(', '),
@@ -61,10 +61,10 @@
         </p>
       <% end %>
       <section class="sec" aria-labelledby="trail-lanes">
-        <header><h2 class="t2" id="trail-lanes">Lanes <%= count_tag("#{lc.lanes.size} lanes, #{processes} #{'process'.pluralize(processes)}") %><%= info_tip('The flow regrouped by unit type. A dashed rule is an async hop: the work after it runs in another process. Hops past the budget are listed under the steps, never dropped.') %></h2></header>
-        <%= render 'woods_map/components/diagram', title: 'Lanes', facts: ["#{lc.entry}, #{board.hops} #{'hop'.pluralize(board.hops)}", "#{lc.steps.size} steps"],
+        <header><h2 class="t2" id="trail-lanes">Lanes <%= count_tag("#{pluralize(lc.lanes.size, 'lane')}, #{pluralize(processes, 'process')}") %><%= info_tip('The flow regrouped by unit type. A dashed rule is an async hop: the work after it runs in another process. Hops past the budget are listed under the steps, never dropped.') %></h2></header>
+        <%= render 'woods_map/components/diagram', title: 'Lanes', facts: ["#{lc.entry}, #{pluralize(board.hops, 'hop')}", pluralize(lc.steps.size, 'step')],
               name: "trail #{lc.entry}", mermaid_url: mmd.call, mermaid: lc.mermaid, key: 'y',
-              label: "Lanes of #{lc.entry}: #{lc.steps.size} steps in #{lc.lanes.size} lanes, dashed edges across async hops; the table below has the same steps",
+              label: "Lanes of #{lc.entry}: #{pluralize(lc.steps.size, 'step')} in #{pluralize(lc.lanes.size, 'lane')}, dashed edges across async hops; the table below has the same steps",
               refusal: (lc.refusal && "#{lc.refusal}; the table below lists every step."),
               legend: [[legend_mark(:solid), 'call (same process)'], [legend_mark(:dashed), 'async hop (new process)']], provenance: ['FlowAssembler', "gen #{gen}"] %>
         <details class="lanes-table-fold">

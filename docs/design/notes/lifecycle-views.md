@@ -146,3 +146,11 @@ vendored Pele 1.6.0, the renderer of D-21, not Mermaid:
 
 The headless render spec draws every flowchart, lanes and state text that the
 fixture generates. The Chromium spec draws a lanes panel and a state panel.
+
+## Encoding contract
+
+- **Question:** In what order do this model's callbacks and state-machine transitions run for an event, and which async jobs cross the database transaction `COMMIT` boundary?
+- **Invariants:** Resolved runtime callback order (numbered identically across diagram and steps table); explicit `COMMIT` transaction divider separating pre-commit and post-commit steps; published callback `origin` (`app`/`gem`/`framework`/`unknown`).
+- **Known blind spots:** Proc callbacks and framework internals are counted limits, not drawn steps; multiple `if:`/`unless:` conditions are checked individually and Woods does not verify whether they hold together; sequence diagrams cannot tint individual `?since=` nodes.
+- **Exact fallback:** Ordered steps table (`_ladder.html.erb`) with `COMMIT` boundary row, pre-commit async hazard callout, and structured transitions table.
+- **Upgrade condition:** Emit structured span-tree Flow and State JSON from Woods to drive `<canopy-map>` Branching Flow, Sequence, and State views (resolving `#191` and `#192`).

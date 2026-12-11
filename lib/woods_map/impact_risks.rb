@@ -9,22 +9,28 @@ module WoodsMap
     # One rendered row of the Risks table (a single risk, or folded cycle rows for one unit).
     Row = Struct.new(:kind, :unit, :endpoint, :generation, :count, :summary, :evidences, :units, keyword_init: true)
 
-    KIND_PRIORITY = %w[callback_side_effect_change callback schema migration security].freeze
+    KIND_PRIORITY = %w[callback_side_effect_change callback schema migration security bridge].freeze
 
     # Severity for the Impact overview queue ("Needs review first"): changes in behaviour and
-    # schema first, then structure (cycles, bridges), then kinds not listed, and reach notices
-    # (hubs) last. No record carries a severity of its own, so the rank comes from the kind.
-    TRIAGE_ORDER = %w[callback_side_effect_change callback schema migration security cycle bridge].freeze
+    # schema first, then structural bridges ahead of cycles, then kinds not listed, and reach
+    # notices (hubs) last. Aligned with {#ordered_kinds} via {RiskPolicy::RANGE_TRIAGE_ORDER}.
+    TRIAGE_ORDER = RiskPolicy::RANGE_TRIAGE_ORDER
 
     # @param risks [Array<Hash>] raw risk records from a range report
-    def initialize(risks)
-      @risks = Array(risks)
+    # @param changed [Array<Hash>, nil] changed unit records, used to separate unchanged ambient cycles
+    def initialize(risks, changed: nil)
+      @risks = Array(risks).select { |risk| significant_risk?(risk) }
+      @changed_ids = changed && Array(changed).to_set { |c| c['identifier'].to_s }
     end
 
-    # @return [Integer] total raw risk records before folding
-    def total
-      @risks.size
-    end
+    # @return [Integer] total significant raw risk records before folding
+    def total = @risks.size
+
+    # @return [Integer] raw risk records excluding unchanged ambient cycles
+    def actionable_count = actionable_risks.size
+
+    # @return [Integer] raw cycle records on units that did not change in this range
+    def ambient_cycle_count = ambient_cycle_risks.size
 
     # @return [Hash{String => Integer}] raw counts per kind in display order
     def counts_by_kind
@@ -33,19 +39,20 @@ module WoodsMap
     end
 
     # @return [Array<Row>] risks grouped by kind, with cycle rows folded per unit
-    def rows
-      grouped = @risks.group_by { |risk| risk['kind'].to_s }
-      ordered_kinds(grouped.keys).flat_map do |kind|
-        kind == 'cycle' ? fold_cycles(grouped[kind]) : single_rows(grouped[kind])
-      end
-    end
+    def rows = build_rows(@risks)
 
-    # The overview queue: rows by severity, and every hub row folded into one group row that
-    # names the hub with the most dependents and counts the rest (Rule 10: no repeated rows).
+    # @return [Array<Row>] non-ambient risks grouped by kind
+    def actionable_rows = build_rows(actionable_risks)
+
+    # @return [Array<Row>] folded cycle rows on unchanged units
+    def ambient_cycle_rows = fold_cycles(ambient_cycle_risks)
+
+    # The overview queue: actionable rows by severity, and every hub row folded into one group row
+    # that names the hub with the most dependents and counts the rest (Rule 10: no repeated rows).
     #
     # @return [Array<Row>]
     def triage
-      all = rows
+      all = actionable_rows
       ranked = all.reject { |row| row.kind == 'hub' }
                   .each_with_index.sort_by { |row, index| [triage_rank(row.kind), index] }.map(&:first)
       ranked + hub_group(all.select { |row| row.kind == 'hub' })
@@ -90,8 +97,27 @@ module WoodsMap
 
     private
 
-    def triage_rank(kind)
-      TRIAGE_ORDER.index(kind) || TRIAGE_ORDER.size
+    def build_rows(list)
+      grouped = list.group_by { |risk| risk['kind'].to_s }
+      ordered_kinds(grouped.keys).flat_map do |kind|
+        kind == 'cycle' ? fold_cycles(grouped[kind]) : single_rows(grouped[kind])
+      end
+    end
+
+    def actionable_risks = @changed_ids ? @risks.reject { |risk| ambient_cycle?(risk) } : @risks
+    def ambient_cycle_risks = @changed_ids ? @risks.select { |risk| ambient_cycle?(risk) } : []
+
+    def ambient_cycle?(risk)
+      risk['kind'].to_s == 'cycle' && @changed_ids.exclude?(risk.dig('unit', 'identifier').to_s)
+    end
+
+    def triage_rank(kind) = TRIAGE_ORDER.index(kind) || TRIAGE_ORDER.size
+
+    def significant_risk?(risk)
+      return true unless risk['kind'].to_s == 'hub'
+
+      fact = risk['evidence'].is_a?(Hash) ? risk['evidence']['fact'] : nil
+      RiskPolicy.hub_significant?(fact.is_a?(Hash) ? fact['dependent_count'] : nil)
     end
 
     def hub_group(hubs)

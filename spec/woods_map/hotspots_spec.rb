@@ -59,6 +59,34 @@ RSpec.describe WoodsMap::Hotspots do
     end
   end
 
+  it 'keeps single-commit repos on the low-churn side instead of clamping them into Review carefully' do
+    hotspots do |h|
+      rows = [{ identifier: 'Article', commits: 1, dependents: 25 },
+              { identifier: 'Tag', commits: 1, dependents: 2 }]
+      allow(h).to receive(:churn).and_return(rows)
+      expect(h).to be_single_commit_history
+      lines = h.quadrant_mermaid.lines.map(&:strip)
+      expect(lines).to include('1: [0.02, 0.98]')
+      expect(lines.grep(/: \[0\.98,/)).to be_empty
+    end
+  end
+
+  it 'excludes framework plumbing from untested hubs and orphans (#201)' do
+    nodes = { 'ApplicationRecord' => { 'type' => 'model' }, 'config/routes.rb' => { 'type' => 'route_file' },
+              'Order' => { 'type' => 'model' }, '/cable' => { 'type' => 'route' },
+              'LegacyHelper' => { 'type' => 'poro' } }
+    hubs = [{ 'identifier' => 'ApplicationRecord', 'type' => 'model', 'dependent_count' => 20 },
+            { 'identifier' => 'config/routes.rb', 'type' => 'route_file', 'dependent_count' => 15 },
+            { 'identifier' => 'Order', 'type' => 'model', 'dependent_count' => 8 }]
+    analysis = { 'hubs' => hubs, 'orphans' => ['/cable', 'LegacyHelper'], 'dead_ends' => [], 'bridges' => [],
+                 'cycles' => [], 'undeclared_package_edges' => [] }
+    h = described_class.new(instance_double(WoodsMap::Repository, graph: { 'nodes' => nodes, 'reverse_via' => {} },
+                                                                  graph_analysis: analysis))
+
+    expect([h.uncovered_hubs.pluck('identifier'), h.orphans]).to eq([['Order'], ['LegacyHelper']])
+    expect(h.risks.find { |r| r.kind == 'orphans' }.action).not_to include('delete')
+  end
+
   it 'draws only the forward layering as a sankey, so the flow has no cycle' do
     hotspots do |h|
       flow = h.forward_flow

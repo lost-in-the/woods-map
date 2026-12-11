@@ -29,9 +29,7 @@ module WoodsMap
     end
 
     # @return [Boolean] whether this generation has a graph analysis at all
-    def analysed?
-      @analysis.any?
-    end
+    def analysed? = @analysis.any?
 
     # @return [Array<Hash>] hubs as published: identifier, type, dependent_count
     def hubs = Array(@analysis['hubs'])
@@ -42,33 +40,40 @@ module WoodsMap
     # @return [Array<Array<String>>]
     def cycles = Array(@analysis['cycles'])
 
-    # @return [Array<String>]
-    def orphans = Array(@analysis['orphans'])
+    # @return [Array<String>] orphan units, excluding framework/mount plumbing
+    def orphans
+      Array(@analysis['orphans']).reject { |id| RiskPolicy.framework_plumbing?(id, @graph.dig('nodes', id, 'type')) }
+    end
 
     # @return [Array<String>]
-    def dead_ends
-      Array(@analysis['dead_ends'])
-    end
+    def dead_ends = Array(@analysis['dead_ends'])
 
     # @return [Array<Hash>]
-    def undeclared_edges
-      Array(@analysis['undeclared_package_edges'])
+    def undeclared_edges = Array(@analysis['undeclared_package_edges'])
+
+    # @return [Boolean] whether this generation indexes test mappings or test coverage edges
+    def test_coverage_indexed?
+      return @test_coverage_indexed if defined?(@test_coverage_indexed)
+
+      @test_coverage_indexed = Hash(@graph['nodes']).values.any? { |n| n['type'] == 'test_mapping' } ||
+                               Hash(@graph['reverse_via']).values.flatten.any? { |e| e['via'] == 'test_coverage' }
     end
 
-    # @return [Array<Hash>] hubs no `test_coverage` edge reaches
+    # @return [Symbol] :indexed when test coverage is published, :not_indexed otherwise
+    def test_coverage_state = test_coverage_indexed? ? :indexed : :not_indexed
+
+    # @return [Array<Hash>] significant non-framework hubs no `test_coverage` edge reaches
     def uncovered_hubs
-      covered = Hash(@graph['reverse_via']).transform_values do |edges|
-        Array(edges).any? do |e|
-          e['via'] == 'test_coverage'
-        end
-      end
-      hubs.reject { |hub| covered[hub['identifier']] }
+      covered = Hash(@graph['reverse_via']).transform_values { |es| Array(es).any? { |e| e['via'] == 'test_coverage' } }
+      hubs.reject { |h| covered[h['identifier']] || RiskPolicy.skip_hub?(h) }
     end
 
     # @return [Boolean] whether any node carries a commit count (git enrichment)
-    def churn?
-      Hash(@graph['nodes']).values.any? { |node| node['commit_count'] }
-    end
+    def churn? = churn_total.positive?
+    # @return [Integer] total units carrying a published commit count
+    def churn_total = @churn_total ||= Hash(@graph['nodes']).values.count { |node| node['commit_count'] }
+    # @return [Boolean] whether every churned unit has at most one recorded commit
+    def single_commit_history?(rows = churn) = rows.any? && rows.pluck(:commits).max.to_i <= 1
 
     # Units by commits and dependents, the quadrant's points as a ranked list:
     # most changed and most depended upon first.
@@ -180,10 +185,15 @@ module WoodsMap
     end
 
     def uncovered_rows
+      why_tail, action = if test_coverage_indexed?
+                           ['no mapped test', 'add a spec']
+                         else
+                           ['test coverage not indexed', 'extract with tests']
+                         end
       uncovered_hubs.first(5).map do |hub|
         Risk.new(kind: 'uncovered hub', identifier: hub['identifier'], type: hub['type'],
-                 why: "#{hub['dependent_count']} dependents by identifier, no mapped test", action: 'add a spec',
-                 severity: :note)
+                 why: "#{hub['dependent_count']} dependents by identifier, #{why_tail}",
+                 action: action, severity: :note)
       end
     end
 
@@ -193,7 +203,7 @@ module WoodsMap
       [Risk.new(kind: 'orphans', identifier: orphans.first, type: nil,
                 why: "#{orphans.size} #{'unit'.pluralize(orphans.size)} with no dependents, " \
                      "#{dead_ends.size} dead ends",
-                action: 'candidates to delete', severity: :note)]
+                action: 'check if entry point or unused', severity: :note)]
     end
 
     # The points, each named by the ranks of the units at its position.
@@ -206,8 +216,10 @@ module WoodsMap
 
     # One point's position: commits against the most changed, dependents on
     # a log scale against the most depended upon, kept off the chart's edges.
+    # Single-commit histories (most <= 1) stay on the low-churn side rather than
+    # clamping every unit into "Review carefully".
     def quadrant_place(row, most, widest)
-      x = (row[:commits].to_f / most).clamp(0.02, 0.98)
+      x = most <= 1 ? 0.02 : (row[:commits].to_f / most).clamp(0.02, 0.98)
       y = (Math.log(1 + row[:dependents]) / widest).clamp(0.02, 0.98)
       "#{format('%.2f', x)}, #{format('%.2f', y)}"
     end
@@ -220,12 +232,8 @@ module WoodsMap
 
     def sizes = @sizes ||= CodeSizes.new(@graph, @analysis, metric: @size)
 
-    def target_type(edge)
-      (edge['type'] || @graph.dig('nodes', edge['target'], 'type')).to_s
-    end
+    def target_type(edge) = (edge['type'] || @graph.dig('nodes', edge['target'], 'type')).to_s
 
-    def dependents(identifier)
-      Array(@graph.dig('reverse_via', identifier)).pluck('source').uniq.size
-    end
+    def dependents(identifier) = Array(@graph.dig('reverse_via', identifier)).pluck('source').uniq.size
   end
 end

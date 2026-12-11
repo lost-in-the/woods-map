@@ -7,14 +7,50 @@
   <%= render 'woods_map/components/empty_state', title: "No callbacks on #{event}", text: "#{owner} declares nothing that runs on #{event}; validations and framework callbacks are not listed." %>
 <% else %>
   <% has_condition = steps.any? { |s| s.condition != '—' } %>
+  <% conditional_count = steps.count { |s| s.condition != '—' } %>
+  <% has_pre_commit = steps.any?(&:transaction?) %>
+  <% has_post_commit = steps.any?(&:commit?) %>
+  <% commit_drawn = false %>
+  <% rollback_drawn = false %>
   <% rows = [] %>
   <% steps.each do |s| %>
+    <% if has_pre_commit && has_post_commit && s.commit? && !commit_drawn %>
+      <% commit_drawn = true %>
+      <% rows << { cells: ['', 'COMMIT', 'Database transaction commits here. Steps above run inside the transaction; steps below run after commit.', layer_chip('transaction boundary')], spans: { 2 => has_condition ? 4 : 3 }, classes: 'bnd commit-gate' } %>
+    <% end %>
+    <% if s.rollback? && !rollback_drawn %>
+      <% rollback_drawn = true %>
+      <% rows << { cells: ['', 'ROLLBACK', 'Runs only if the database transaction rolls back (not after commit).', layer_chip('transaction boundary')], spans: { 2 => has_condition ? 4 : 3 }, classes: 'bnd rollback-gate' } %>
+    <% end %>
     <% linked_filter = method_unit_link(owner, s.filter, type: 'model') %>
     <% step_cell = s.changed ? safe_join([chip(:modified, s.changed == :method ? 'its method changed' : 'its declaration changed'), tag.span(s.changed == :method ? ' its method changed since the selected generation: ' : ' its declaration changed since the selected generation: ', class: 'sr-only'), ' ', linked_filter]) : linked_filter %>
-    <% cells = [s.n, s.type, step_cell, s.owner == owner ? owner : unit_link(s.owner, 'concern'), (has_condition ? (s.condition == '—' ? empty_value(applicable: false) : s.condition) : nil), s.effects.any? ? s.effects.join(', ') : empty_value, layer_chip(s.commit? ? 'after commit' : 'resolved chain')].compact %>
-    <% rows << { cells: cells, classes: [('proc' if s.commit?), ('chg' if s.changed)].compact.join(' ').presence } %>
-    <% if s.async? %><% rows << { cells: ['', 'async hop', safe_join([tag.span('⇒', class: 'ar async'), ' ', Array(s.side_effects['jobs_enqueued']).map { |j| unit_link(j, 'job') }.then { |l| safe_join(l, ', ') }, ' runs later in a new process, after the transaction ends']), layer_chip('job metadata')], spans: { 2 => has_condition ? 4 : 3 }, classes: 'bnd' } %><% end %>
+    <% layer_name = s.commit? ? 'after commit' : (s.rollback? ? 'after rollback' : 'resolved chain') %>
+    <% cells = [s.n, s.type, step_cell, s.owner == owner ? owner : unit_link(s.owner, 'concern'), (has_condition ? (s.condition == '—' ? empty_value(applicable: false) : s.condition) : nil), s.effects.any? ? s.effects.join(', ') : empty_value, layer_chip(layer_name)].compact %>
+    <% rows << { cells: cells, classes: [('proc' if s.commit? || s.rollback?), ('chg' if s.changed)].compact.join(' ').presence } %>
+    <% if s.async? %>
+      <% jobs = Array(s.side_effects&.dig('jobs_enqueued')) %>
+      <% mailers = Array(s.side_effects&.dig('mailers_triggered')) %>
+      <% targets = jobs.map { |j| unit_link(j, 'job') } + mailers.map { |m| unit_link(m, 'mailer') } %>
+      <% async_layer = jobs.any? && mailers.any? ? 'async metadata' : (mailers.any? ? 'mailer metadata' : 'job metadata') %>
+      <% if s.commit? %>
+        <% async_msg = ' runs later in a new process, after commit' %>
+        <% async_mark = tag.span('⇒', class: 'ar async') %>
+        <% async_cls = 'bnd' %>
+      <% elsif s.rollback? %>
+        <% async_msg = ' runs in a new process if the transaction rolls back' %>
+        <% async_mark = tag.span('⇒', class: 'ar async') %>
+        <% async_cls = 'bnd' %>
+      <% else %>
+        <% async_msg = ' enqueued inside the transaction (may run before commit)' %>
+        <% async_mark = safe_join([chip(:risk, 'enqueued inside transaction'), ' ', tag.span('⇒', class: 'ar async')]) %>
+        <% async_cls = 'bnd tx-warn' %>
+      <% end %>
+      <% rows << { cells: ['', 'async hop', safe_join([async_mark, ' ', safe_join(targets, ', '), async_msg]), layer_chip(async_layer)], spans: { 2 => has_condition ? 4 : 3 }, classes: async_cls } %>
+    <% end %>
   <% end %>
-  <% cols = [{ label: '#', width: '40px', cell_class: 'num' }, { label: 'kind', width: '130px', cell_class: 'nw' }, { label: 'step', width: '210px', cell_class: 'id' }, { label: 'defined in', width: '140px' }, ({ label: 'condition', width: '140px' } if has_condition), { label: 'side effects', width: '210px' }, { label: 'layer', width: '120px' }].compact %>
-  <%= render 'woods_map/components/table', label: label, min_width: (has_condition ? '900px' : '740px'), columns: cols, rows: rows %>
+  <% cols = [{ label: '#', width: '40px', cell_class: 'num' }, { label: 'kind', width: '140px', cell_class: 'nw' }, { label: 'step', cell_class: 'id' }, { label: 'defined in', width: '140px' }, ({ label: 'condition', width: '140px' } if has_condition), { label: 'side effects', width: '210px' }, { label: 'layer', width: '120px' }].compact %>
+  <%= render 'woods_map/components/table', label: label, min_width: (has_condition ? '960px' : '820px'), columns: cols, rows: rows %>
+  <% if conditional_count >= 2 %>
+    <p class="info-note"><span class="dim"><%= woods_map_status_icon(:unknown, size: 14) %></span> <b>Multiple conditional steps.</b> Woods checks each condition on its own and does not verify whether they run together.</p>
+  <% end %>
 <% end %>

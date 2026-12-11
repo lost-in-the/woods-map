@@ -26,7 +26,7 @@
       <% events = t.events %>
       <% pairs = t.pairs %>
       <section class="sec" aria-labelledby="lanes">
-        <header><h2 class="t2" id="lanes">Timeline <%= count_tag(t.span ? "#{events.size} #{'commit'.pluralize(events.size)}#{" by #{t.author}" if t.author} from #{t.span.first.iso8601} to #{t.span.last.iso8601}" : "#{events.size} commits#{" by #{t.author}" if t.author}, #{t.days}d") %><%= info_tip('Each lane is a unit; a dot is a commit that touched its files. A vertical rule joins the lanes a commit touched together. Select a dot for the commit below. From the generation\'s commit table.') %></h2><span class="goto tools"><% if (zoom = t.zoom_range) %><%= link_to("zoom to the last #{zoom}", woods_map.history_path(query.call(range: zoom, span: nil)), class: 'tool') %> <% end %>timeline <%= render 'woods_map/components/mermaid_tools', text: t.mermaid, name: "history #{t.lanes.map(&:identifier).join(' ')}", url: woods_map.history_mmd_path(query.call) %></span></header>
+        <header><h2 class="t2" id="lanes">Timeline <%= count_tag(t.span ? "#{pluralize(events.size, 'commit')}#{" by #{t.author}" if t.author} from #{t.span.first.iso8601} to #{t.span.last.iso8601}" : "#{pluralize(events.size, 'commit')}#{" by #{t.author}" if t.author}, #{t.days}d") %><%= info_tip('Each lane is a unit; a dot is a commit that touched its files. A vertical rule joins the lanes a commit touched together. Select a dot for the commit below. From the generation\'s commit table.') %></h2><span class="goto tools"><% if (zoom = t.zoom_range) %><%= link_to("zoom to the last #{zoom}", woods_map.history_path(query.call(range: zoom, span: nil)), class: 'tool') %> <% end %>timeline <%= render 'woods_map/components/mermaid_tools', text: t.mermaid, name: "history #{t.lanes.map(&:identifier).join(' ')}", url: woods_map.history_mmd_path(query.call) %></span></header>
         <div class="tl" role="region" aria-label="Timeline lanes" tabindex="0" data-controller="cliff">
           <ol class="tl-names" aria-label="Lanes">
             <% t.lanes.each do |l| %><li><%= unit_link(l.identifier, l.type) %> <span class="mut"><%= l.type.tr('_', ' ') %></span></li><% end %>
@@ -61,11 +61,12 @@
         <% if pairs.any? %>
           <% pair_rows = pairs.map do |p| %>
             <% latest = events.find { |e| e.sha == p.shas.first } %>
-            <% { cells: [safe_join([unit_link(p.left.identifier, p.left.type), ' + ', unit_link(p.right.identifier, p.right.type)]), p.shas.size,
+            <% commits_cell = p.broad_shas.any? ? safe_join([p.shas.size.to_s, ' ', tag.span("(#{p.focused_shas.size} focused)", class: 'mut')]) : p.shas.size %>
+            <% { cells: [safe_join([unit_link(p.left.identifier, p.left.type), ' + ', unit_link(p.right.identifier, p.right.type)]), commits_cell,
                          latest ? link_to(short_sha(latest.sha), "#c-#{latest.sha[0, 12]}") : empty_value, latest ? date_abbr(latest.date) : empty_value, latest ? author_link.call(latest.author) : empty_value] } %>
           <% end %>
           <%= render 'woods_map/components/table', label: 'Changed together', min_width: '640px', rows: pair_rows,
-                     columns: [{ label: 'pair', cell_class: 'id' }, { label: 'commits', width: '90px', cell_class: 'num' }, { label: 'latest', width: '96px', cell_class: 'nw' }, { label: 'when', width: '88px', cell_class: 'nw' }, { label: 'by', width: '160px' }] %>
+                     columns: [{ label: 'pair', cell_class: 'id' }, { label: 'commits', width: '150px', cell_class: 'num nw' }, { label: 'latest', width: '96px', cell_class: 'nw' }, { label: 'when', width: '88px', cell_class: 'nw' }, { label: 'by', width: '160px' }] %>
         <% else %>
           <%= render 'woods_map/components/empty_state', title: 'No commit touched two of these units', text: "In #{t.days} days every commit touched at most one of the selected units." %>
         <% end %>
@@ -76,7 +77,7 @@
         <%= render 'woods_map/components/table', label: 'Commits', min_width: '760px', grouped: true,
                    columns: [{ label: 'when', width: '88px', cell_class: 'nw' }, { label: 'sha', width: '96px', cell_class: 'nw mut' }, { label: 'author', width: '150px' }, { label: 'message', cell_class: 'id' }, { label: 'units', width: '240px' }],
                    caption: (since_generation ? "#{events.count { |e| since_commit?(ledger.generation_for(e.sha)) }} arrived after gen #{since_generation}, marked M" : nil),
-                   rows: events.map { |e| { classes: (since_commit?(ledger.generation_for(e.sha)) ? 'chg' : nil), cells: [safe_join([date_abbr(e.date), (since_commit?(ledger.generation_for(e.sha)) ? safe_join([' ', chip(:modified, "carried after gen #{since_generation}"), tag.span(" arrived after gen #{since_generation}", class: 'sr-only')]) : nil)].compact), tag.span(short_sha(e.sha), title: e.sha, id: "c-#{e.sha[0, 12]}"), author_link.call(e.author), e.message, safe_join(e.lanes.map { |i| unit_link(t.lanes[i].identifier, t.lanes[i].type) }, ', ')], detail: render('woods_map/components/detail', rows: [(e.description.present? ? ['description', tag.span(e.description, class: 'desc')] : nil), ['all units', safe_join(e.units.first(20).map { |id, type| unit_link(id, type) }, ', ')]].compact) } } %>
+                   rows: events.map { |e| extra = [e.arity - e.lanes.size, 0].max; { classes: (since_commit?(ledger.generation_for(e.sha)) ? 'chg' : nil), cells: [safe_join([date_abbr(e.date), (since_commit?(ledger.generation_for(e.sha)) ? safe_join([' ', chip(:modified, "carried after gen #{since_generation}"), tag.span(" arrived after gen #{since_generation}", class: 'sr-only')]) : nil)].compact), tag.span(short_sha(e.sha), title: e.sha, id: "c-#{e.sha[0, 12]}"), author_link.call(e.author), e.message, safe_join([safe_join(e.lanes.map { |i| unit_link(t.lanes[i].identifier, t.lanes[i].type) }, ', '), (extra.positive? ? tag.span(" +#{extra} other", class: 'mut') : nil)].compact)], detail: render('woods_map/components/detail', rows: [(e.description.present? ? ['description', tag.span(e.description, class: 'desc')] : nil), ["all units (#{e.arity})", safe_join(e.units.first(20).map { |id, type| unit_link(id, type) }, ', ')]].compact) } } %>
       </section>
     <% end %>
     <% unless t.table? && t.empty? %><%= render 'woods_map/shared/status', items: ["Last #{t.days} days", "gen #{@repository.generation_number}", (t.table? ? 'commit table' : 'no commit table')], keys: [[%w[/], 'search']] %><% end %>

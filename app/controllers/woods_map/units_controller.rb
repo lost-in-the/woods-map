@@ -174,23 +174,6 @@ module WoodsMap
       render :entry_lifecycle
     end
 
-    # The Passage's callback ladder: the model and event. Only a write the published action flow names
-    # is linked to the action (@ladder_linked); any other ladder is a related lifecycle.
-    def load_ladder
-      @ladder_model = @passage.ladder_model
-      @ladder = @ladder_model && lifecycle_for(@ladder_model)
-      @ladder_event = ladder_event(@ladder)
-      @ladder_linked = @ladder && WoodsMap::ActionWrite.published?(@repository, @passage, @ladder_model, @ladder_event)
-    end
-
-    # The ladder's event: ?event= when valid, else the one the action implies, else the first chain.
-    def ladder_event(ladder)
-      return nil unless ladder
-
-      requested = params[:event] if WoodsMap::Lifecycle::EVENTS.include?(params[:event])
-      requested || @passage.ladder_event || ladder.chains.keys.first || 'create'
-    end
-
     def schema_redirect_path
       since = { since: params[:since].presence }.compact
       woods_map.unit_schema_path(type: @page.type, identifier: @page.identifier, **since)

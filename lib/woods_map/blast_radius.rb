@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'digest'
 require 'set'
 
 module WoodsMap
@@ -9,10 +10,13 @@ module WoodsMap
   # propagation the impact report describes (E-3), over one generation and
   # no range.
   class BlastRadius
-    # One affected unit: how far, by which mechanism, from which unit, along which path.
-    Affected = Struct.new(:identifier, :type, :distance, :via, :from, :path, keyword_init: true)
+    # One affected unit: how far, by which mechanism, from which unit, along which shortest path,
+    # and how many distinct bounded paths reach it within the traversal depth.
+    Affected = Struct.new(:identifier, :type, :distance, :via, :from, :path, :path_count, keyword_init: true)
 
     MAX_DEPTH = 3
+    # Upper bound on per-unit path counting within MAX_DEPTH (avoids blow-up on dense hubs).
+    MAX_PATHS = 99
     # Affected rows one page of the impact list shows; the pager reaches the rest.
     LIST_PER_PAGE = 300
     # The "show" control: which unit types a view hides.
@@ -143,11 +147,12 @@ module WoodsMap
 
     # @return [String] a flowchart of the paths, focus to affected, with the mechanism on each edge
     def mermaid
+      ids = mermaid_node_ids
       lines = ['flowchart LR']
-      involved.uniq.each { |id| lines << "  #{node_id(id)}[\"#{id}\"]" }
-      affected.each { |a| lines << "  #{node_id(a.from)} -- #{a.via} --> #{node_id(a.identifier)}" }
+      involved.uniq.each { |id| lines << "  #{ids[id]}[\"#{id}\"]" }
+      affected.each { |a| lines << "  #{ids[a.from]} -- #{a.via} --> #{ids[a.identifier]}" }
       lines << '  classDef focus stroke-width:3px' if focus.any?
-      focus.each { |id| lines << "  class #{node_id(id)} focus" }
+      focus.each { |id| lines << "  class #{ids[id]} focus" }
       lines.join("\n")
     end
 
@@ -157,33 +162,51 @@ module WoodsMap
       Array(value).flat_map { |v| v.to_s.split(',') }.map(&:strip).reject(&:empty?).uniq
     end
 
-    # Breadth first over the reverse edges, one path per unit, the focus never re-entered.
+    # Breadth first over the reverse edges, keeping the shortest path per typed
+    # unit and counting distinct simple routes level-synchronously up to {@depth},
+    # never re-entering focus or mutating the active frontier's counts in place.
     def collect
-      seen = focus.to_set
-      queue = focus.map { |id| [id, 0, []] }
-      found = []
-      until queue.empty?
-        id, distance, path = queue.shift
-        next if distance >= @depth
-
-        expand(id, path, seen).each do |affected|
-          affected.distance = distance + 1
-          found << affected
-          queue << [affected.identifier, distance + 1, affected.path]
-        end
-      end
-      found
+      state = { focus_set: focus.to_set, total: Hash.new(0), by_key: {} }
+      level_paths = focus.to_h { |id| [[id, type_of(id)], 1] }
+      frontier = focus.map { |id| [id, type_of(id), 0, []] }
+      @depth.times { frontier, level_paths = step_level(frontier, level_paths, state) }
+      state[:by_key].each { |key, affected| affected.path_count = [state[:total].fetch(key, 1), MAX_PATHS].min }
+      state[:by_key].values
     end
 
-    # The dependents of one unit not seen before, each with its path so far.
-    def expand(identifier, path, seen)
-      Array(@graph.dig('reverse_via', identifier)).filter_map do |edge|
-        source = edge['source'].to_s
-        next unless seen.add?(source)
+    def step_level(frontier, level_paths, state)
+      next_frontier = []
+      next_paths = Hash.new(0)
+      frontier.each { |node| step_edges(node, level_paths.fetch(node[0, 2], 1), state, next_paths, next_frontier) }
+      next_paths.each { |key, count| state[:total][key] = [state[:total][key] + count, MAX_PATHS].min }
+      [next_frontier, next_paths]
+    end
 
-        Affected.new(identifier: source, type: edge['source_type'].to_s, via: edge['via'].to_s, from: identifier,
-                     path: path + [[identifier, edge['via'].to_s, source]])
+    def step_edges(node, add, state, next_paths, next_frontier)
+      seen = Set.new
+      Array(@graph.dig('reverse_via', node[0])).each do |edge|
+        key = [edge['source'].to_s, (edge['source_type'] || type_of(edge['source'].to_s)).to_s]
+        next if skip_edge?(node, key, state[:focus_set]) || !seen.add?(key)
+
+        next_paths[key] = [next_paths[key] + add, MAX_PATHS].min
+        record_affected(node, key, edge, state, next_frontier) unless state[:by_key].key?(key)
       end
+    end
+
+    def record_affected(node, key, edge, state, next_frontier)
+      record = build_affected(node, key, edge)
+      state[:by_key][key] = record
+      next_frontier << [key[0], key[1], record.distance, record.path]
+    end
+
+    def skip_edge?(node, key, focus_set)
+      key == node[0, 2] || focus_set.include?(key[0]) ||
+        node[3].any? { |from, _via, to| from == key[0] || to == key[0] }
+    end
+
+    def build_affected(node, key, edge)
+      Affected.new(identifier: key[0], type: key[1], via: edge['via'].to_s, from: node[0],
+                   distance: node[2] + 1, path: node[3] + [[node[0], edge['via'].to_s, key[0]]], path_count: 1)
     end
 
     def keep?(affected)
@@ -193,8 +216,15 @@ module WoodsMap
       HIDDEN.fetch(@show, []).exclude?(affected.type)
     end
 
-    def node_id(identifier)
-      identifier.gsub(/[^A-Za-z0-9_]/, '_')
+    def mermaid_node_ids
+      unique = involved.uniq
+      grouped = unique.group_by { |id| sanitize_node_id(id) }
+      unique.index_with do |id|
+        base = sanitize_node_id(id)
+        grouped[base].size > 1 ? "#{base}_#{Digest::SHA256.hexdigest(id)[0, 6]}" : base
+      end
     end
+
+    def sanitize_node_id(identifier) = identifier.gsub(/[^A-Za-z0-9_]/, '_').presence || 'n'
   end
 end

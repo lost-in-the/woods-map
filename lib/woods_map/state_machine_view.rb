@@ -61,11 +61,11 @@ module WoodsMap
     # @param identifier [String] the model's identifier
     # @return [Array<StateMachineView>]
     def self.for_model(repository, identifier)
-      Array(repository.graph.dig('reverse_via', identifier))
-        .select { |edge| edge['via'].to_s == 'state_machine' && edge['source_type'].to_s == 'state_machine' }
-        .filter_map { |edge| repository.unit(edge['source'].to_s, type: 'state_machine') }
-        .uniq { |unit| unit['identifier'] }
-        .map { |unit| new(unit) }
+      repository.reverse_edges_to(identifier)
+                .select { |edge| edge['via'].to_s == 'state_machine' && edge['source_type'].to_s == 'state_machine' }
+                .filter_map { |edge| repository.unit(edge['source'].to_s, type: 'state_machine') }
+                .uniq { |unit| unit['identifier'] }
+                .map { |unit| new(unit) }
     end
 
     # @param unit [Hash] a state_machine unit

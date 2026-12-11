@@ -81,6 +81,11 @@ module WoodsMap
     #   (DEPLOYMENT.md §8). 0 sends none.
     attr_accessor :guide_heartbeat_seconds
 
+    # @return [Integer, nil] maximum concurrent SSE guide streams in this
+    #   process, protecting host Puma thread pools from starvation (#202).
+    #   Nil or 0 disables the cap.
+    attr_accessor :guide_max_concurrent_streams
+
     # @return [Integer] tokens one browser session may spend, all answers together
     attr_accessor :guide_token_budget
 
@@ -269,6 +274,7 @@ module WoodsMap
       @guide_mcp_idle_seconds = 600
       @guide_mcp_wait_seconds = 10
       @guide_heartbeat_seconds = 15
+      @guide_max_concurrent_streams = 2
       @guide_token_budget = 60_000
       @guide_tool_calls = 12
       @guide_turns = 10
