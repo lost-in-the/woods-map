@@ -11,6 +11,12 @@
       "url": "http://127.0.0.1:18480/woods/units/model/User/graph"
     },
     "keyboardSelection": {
+      "stage": {
+        "left": 357,
+        "top": 277,
+        "width": 1058,
+        "height": 560
+      },
       "nodes": [
         {
           "id": "n_0f4c75d17635d6c514e8f3527bf019a18d031ed188a7315979afc16c83ed9c42",
@@ -274,6 +280,12 @@
     ],
     "activePicker": "edge-pick-e_7a08140447279715c8c38428c7adaf7980f99643e7093bdd34bdb577421b08ba",
     "initial": {
+      "stage": {
+        "left": 357,
+        "top": 277,
+        "width": 1058,
+        "height": 560
+      },
       "nodes": [
         {
           "id": "n_0f4c75d17635d6c514e8f3527bf019a18d031ed188a7315979afc16c83ed9c42",
@@ -541,10 +553,6 @@
         "violations": [],
         "incomplete": [
           {
-            "id": "aria-prohibited-attr",
-            "nodes": 1
-          },
-          {
             "id": "color-contrast",
             "nodes": 37
           }
@@ -555,10 +563,6 @@
         "version": "4.14.1",
         "violations": [],
         "incomplete": [
-          {
-            "id": "aria-prohibited-attr",
-            "nodes": 1
-          },
           {
             "id": "color-contrast",
             "nodes": 37
@@ -596,6 +600,12 @@
       "url": "http://127.0.0.1:18480/woods/units/model/User/graph"
     },
     "keyboardSelection": {
+      "stage": {
+        "left": 357,
+        "top": 329.046875,
+        "width": 578,
+        "height": 560
+      },
       "nodes": [
         {
           "id": "n_0f4c75d17635d6c514e8f3527bf019a18d031ed188a7315979afc16c83ed9c42",
@@ -859,6 +869,12 @@
     ],
     "activePicker": "edge-pick-e_7a08140447279715c8c38428c7adaf7980f99643e7093bdd34bdb577421b08ba",
     "initial": {
+      "stage": {
+        "left": 357,
+        "top": 329.046875,
+        "width": 578,
+        "height": 560
+      },
       "nodes": [
         {
           "id": "n_0f4c75d17635d6c514e8f3527bf019a18d031ed188a7315979afc16c83ed9c42",
@@ -1126,10 +1142,6 @@
         "violations": [],
         "incomplete": [
           {
-            "id": "aria-prohibited-attr",
-            "nodes": 1
-          },
-          {
             "id": "color-contrast",
             "nodes": 60
           }
@@ -1140,10 +1152,6 @@
         "version": "4.14.1",
         "violations": [],
         "incomplete": [
-          {
-            "id": "aria-prohibited-attr",
-            "nodes": 1
-          },
           {
             "id": "color-contrast",
             "nodes": 59
@@ -1181,6 +1189,12 @@
       "url": "http://127.0.0.1:18480/woods/units/model/User/graph"
     },
     "keyboardSelection": {
+      "stage": {
+        "left": 81,
+        "top": 369.046875,
+        "width": 542,
+        "height": 560
+      },
       "nodes": [
         {
           "id": "n_0f4c75d17635d6c514e8f3527bf019a18d031ed188a7315979afc16c83ed9c42",
@@ -1444,6 +1458,12 @@
     ],
     "activePicker": "edge-pick-e_7a08140447279715c8c38428c7adaf7980f99643e7093bdd34bdb577421b08ba",
     "initial": {
+      "stage": {
+        "left": 81,
+        "top": 369.046875,
+        "width": 542,
+        "height": 560
+      },
       "nodes": [
         {
           "id": "n_0f4c75d17635d6c514e8f3527bf019a18d031ed188a7315979afc16c83ed9c42",
@@ -1711,10 +1731,6 @@
         "violations": [],
         "incomplete": [
           {
-            "id": "aria-prohibited-attr",
-            "nodes": 1
-          },
-          {
             "id": "color-contrast",
             "nodes": 51
           }
@@ -1725,10 +1741,6 @@
         "version": "4.14.1",
         "violations": [],
         "incomplete": [
-          {
-            "id": "aria-prohibited-attr",
-            "nodes": 1
-          },
           {
             "id": "color-contrast",
             "nodes": 50
@@ -1766,6 +1778,12 @@
       "url": "http://127.0.0.1:18480/woods/units/model/User/graph"
     },
     "keyboardSelection": {
+      "stage": {
+        "left": 0,
+        "top": 456.28125,
+        "width": 390,
+        "height": 392
+      },
       "nodes": [
         {
           "id": "n_0f4c75d17635d6c514e8f3527bf019a18d031ed188a7315979afc16c83ed9c42",
@@ -2029,6 +2047,12 @@
     ],
     "activePicker": "edge-pick-e_7a08140447279715c8c38428c7adaf7980f99643e7093bdd34bdb577421b08ba",
     "initial": {
+      "stage": {
+        "left": 0,
+        "top": 456.28125,
+        "width": 390,
+        "height": 392
+      },
       "nodes": [
         {
           "id": "n_0f4c75d17635d6c514e8f3527bf019a18d031ed188a7315979afc16c83ed9c42",
@@ -2296,10 +2320,6 @@
         "violations": [],
         "incomplete": [
           {
-            "id": "aria-prohibited-attr",
-            "nodes": 1
-          },
-          {
             "id": "color-contrast",
             "nodes": 38
           }
@@ -2310,10 +2330,6 @@
         "version": "4.14.1",
         "violations": [],
         "incomplete": [
-          {
-            "id": "aria-prohibited-attr",
-            "nodes": 1
-          },
           {
             "id": "color-contrast",
             "nodes": 36

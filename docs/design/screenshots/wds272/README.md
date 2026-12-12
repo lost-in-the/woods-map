@@ -1,6 +1,6 @@
 # WDS-272 mounted graph evidence
 
-Actual Graph tab on the normally extracted `woods-testbed` rails-8.0 blog, generation2.
+Actual Graph tab on the normally extracted `woods-testbed` rails-8.0 blog, generation 2.
 No injected index states. B6-Graph / D-32 / existing #208.
 
 - Size + individually selected typed relationship: [1440](size-owned-edge-1440.png), [960](size-owned-edge-960.png), [640](size-owned-edge-640.png), [390](size-owned-edge-390.png).
@@ -8,32 +8,37 @@ No injected index states. B6-Graph / D-32 / existing #208.
 - [Exact source hashes, loaded versions, PNG dimensions/hashes and limitations](provenance.json).
 - [Actual keyboard, frame and per-state axe results](acceptance.json).
 
-All eight PNGs are native DPR1, 1000px high, captured after fonts loaded and individually inspected.
+All eight PNGs were refreshed after review6308762815's correction, native DPR1, 1000px high, after fonts loaded, and individually inspected at100%.
 Mounted JS/CSS response SHA256 matches the reviewed local source, not merely a branch label.
-Map base `c8dcf7ce66b419d245040e64620d3f5d5194d144` plus source hashes in the receipt identifies the precommit candidate.
-Woods at capture `552f3fe495b1d237e6cc6c36a449221737837531`; testbed `97a1b394565020411be184ee972ef82627ecb9f8`.
-Ruby3.4.10, mounted Rails8.0.0, Map0.1.0, Woods2.2.1.alpha; actual sibling gem paths verified by Rails runner.
+Map parent `8ce13305149556971b98dbb6abdd949984d1b299` plus source hashes in the receipt identifies this precommit feedback candidate.
+Woods runtime at capture `1545c66fc62f163cd97f273cd3c3556e711e827f`; generation2 was extracted at `552f3fe495b1d237e6cc6c36a449221737837531`; testbed `97a1b394565020411be184ee972ef82627ecb9f8`.
+Ruby3.4.10, mounted Rails8.0.0, Map0.1.0, Woods2.2.1.alpha; sibling gem paths verified in the native lane.
 Task-local testbed Console-removal initializer adaptation remains outside this PR.
 
 ## Exercised behavior
 
 Native keyboard ArrowRight selects a node; `e` opens incident-edge choices, ArrowDown then Enter selects an exact typed edge, and Escape returns focus to the canvas.
-Type/Weight/Size keep exact node positions, outer dimensions, zoom, pan, selected node and lit edge.
+Type/Weight/Size retain the exact document-space canvas rectangle, node positions, dimensions, zoom, pan, selected node and lit edge at all four widths.
 Focus centres the selected card and restores the exact previous frame when toggled off.
-At four widths there were no page/console errors or document horizontal overflow.
-The shallow extracted testbed publishes no commit window, so Churn is unavailable here, not invented.
-Churn, long card fitting and composed changed/timeline marks have separate explicitly synthetic Chromium regression coverage.
+There were no page/console errors or document horizontal overflow. Selected cards and picker text are legible.
+Intentional canvas pan/focus clips other nodes and incident labels. The phone picker's second row is below the captured viewport/bottom navigation; normal page scrolling is needed. These images do not prove every control is simultaneously visible.
+The shallow extracted testbed publishes no commit window: mounted Churn is unavailable, not invented.
+Churn, global namespace collisions, fractional Focus A→B restoration, actual quadratic-loop hit geometry and coarse-pointer44px controls have separate explicitly synthetic Chromium coverage.
+
+Parent acceptance:
+- Full native suite: **1648 examples, 0 failures, 6 pending**, seed53540. Pending cases require macOS JavaScriptCore.
+- Focused Chromium browser suite: **38 examples, 0 failures**, seed37164.
+- Full RuboCop: **487 files, 0 offenses**.
+- Independent desired-contract probe: **25/25 pass**. Fresh independent review: **12/12 assertion groups pass**, including old-CSS/controller negative controls.
+- Initial342px parent probe failed because the updated runner already supplied the label that the parent injected again. The corrected harness requires exactly one Lens label, matching the shipped view; independent mutation checks still reproduce the original layout defect with old CSS. No runtime code was changed to satisfy that duplicate-label fixture.
+- Three initially overlong/multi-expectation RSpec examples were split without dropping assertions; the subsequent full suite and lint above pass.
 
 ## Acceptance still held
 
-Axe4.14.1, WCAG2A/AA/2.1AA and best-practice tags: eight picker-open/closed scans report zero violations.
-Two incomplete rules remain: `aria-prohibited-attr` (existing `.gcanvas-hud` has an aria-label without a role) and `color-contrast` (includes obscured/scrolled content and symbolic controls).
-Their manual closure is unverified. Zero automated violations is **not** accessibility certification or a waiver.
-Full raw scans are retained in the task-local `map-final-axe/` evidence directory; compact per-width results are in acceptance.json.
-The canonical systemic audit exits1: the same30 missing PrintRun fixture routes produce404;39 successful snapshots match the baseline exactly, with zero layout regressions.
-This is not a complete green69-case audit. PR stays draft pending closure or explicit maintainer decision on required evidence.
-
-Local suite:1645 examples,0failures,6pending (macOS-only JavaScriptCore), seed10943.
-Full RuboCop:487files,0offenses. Independent review found no scoped source blocker and validated the boundary-aware test oracle with mutations.
-Intentional canvas pan/focus clips other nodes; native screenshots do not show every legend/status row on every viewport.
-No physical-device, human usability, runtime callback/execution or performance certification is claimed.
+Axe4.14.1, WCAG2A/AA/2.1AA and best-practice tags: eight picker-open/closed scans report zero automated violations.
+The HUD role correction removes `aria-prohibited-attr` from these refreshed scans. **`color-contrast` remains incomplete**, including obscured/scrolled content and symbolic controls.
+Manual contrast closure remains unverified. Zero automated violations is not accessibility certification or a waiver.
+Full raw scans remain task-local in `map-final-axe/`; compact per-width results are in acceptance.json.
+The fresh canonical audit still exits1: the same30 absent PrintRun routes produce404;39 successful snapshots match baseline exactly, with zero layout regressions. This is not a green69-case systemic audit.
+PR remains draft pending required evidence closure or an explicit maintainer decision. New exact-head hosted CI and outside re-review remain separate gates.
+No physical-device, human usability, runtime execution/callback or performance certification is claimed.

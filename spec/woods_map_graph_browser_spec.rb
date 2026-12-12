@@ -185,12 +185,27 @@ RSpec.describe WoodsMap do
   it 'switches fixed-frame metric lenses without changing outer geometry and keeps missing metrics unknown' do
     expect(drawing['lenses']).to include(
       'available' => %w[type pagerank churn loc], 'smallAvailable' => %w[type pagerank],
-      'fixedFrame' => true, 'typeLensPreserved' => true, 'themeSwitched' => true,
+      'fixedFrame' => true, 'domStageInvariant' => true, 'typeBoundaryDashed' => true,
+      'typeLensPreserved' => true, 'themeSwitched' => true, 'churnUnknownBoundaryDashed' => true,
       'locFocusUnknownNeutral' => true, 'locChangedKnownMetric' => true, 'locTimelineKnownMetric' => true,
-      'churnUnknown' => true, 'churnKnownZero' => true, 'clearedUnknownOnType' => true
+      'sizeKeyVisible' => true, 'churnUnknown' => true, 'churnKnownZero' => true, 'clearedUnknownOnType' => true
     )
+  end
+
+  it 'renders Weight unknown styles and names source-file LOC' do
+    expect(drawing.dig('lenses', 'weightStyles')).to eq(
+      'knownFillDistinct' => true, 'knownBoundarySolid' => true, 'nullUnknownDashed' => true
+    )
+    expect(drawing.dig('lenses', 'sizeStatus')).to include('source-file nonblank LOC')
+    expect(drawing.dig('lenses', 'sizeNote')).to include('source-file nonblank LOC')
+  end
+
+  it 'qualifies published-window Churn without discarding valid zeros' do
+    expect(drawing.dig('lenses', 'churnZeroStatus')).to include('0 commits in published window', 'history availability')
     expect(drawing.dig('lenses', 'churnStatus')).to include('not recorded in this commit window')
-    expect(drawing.dig('lenses', 'churnNote')).to include('Position = layout only', 'not dead code or runtime coverage')
+    expect(drawing.dig('lenses', 'churnNote')).to include(
+      'Position = layout only', 'published window', 'history availability', 'not dead code or runtime coverage'
+    )
   end
 
   it 'enforces metric fill precedence over focus, changed and timeline cues across themes' do
@@ -216,8 +231,10 @@ RSpec.describe WoodsMap do
   end
 
   it 'abbreviates long namespaces while preserving the leaf, disambiguating collisions and exposing full text' do
-    expect(drawing['abbreviation']).to eq('preservesLeaf' => true, 'disambiguatesCollision' => true,
-                                          'exposesFullStatus' => true)
+    expect(drawing['abbreviation']).to eq(
+      'preservesLeaf' => true, 'disambiguatesCollision' => true, 'exposesFullStatus' => true,
+      'globalCrossGroupUnique' => true, 'globalLockedCollisionUnique' => true
+    )
   end
 
   it 'gives parallel, overlapping and colliding-type edges owned picker buttons with distinct names' do
@@ -226,9 +243,20 @@ RSpec.describe WoodsMap do
       'closedAfterEscape' => true, 'openedByKey' => true,
       'collisionDistinctNames' => true, 'collisionDeterministicIds' => true,
       'collisionStatusesDistinct' => true, 'collisionLit' => true,
-      'keyboardMovedToSecond' => true, 'lensPreservedEdge' => true
+      'exclusivePressedStates' => true, 'keyboardMovedToSecond' => true,
+      'lensPreservedEdge' => true, 'nodeFocusClearsEdgeState' => true
     )
     expect(drawing.dig('edgePicking', 'selectedStatus')).to include('has_many', 'Post (model)')
+  end
+
+  it 'samples actual self-loop arcs and preserves fine and coarse picker targets' do
+    expect(drawing.dig('edgePicking', 'selfLoopProximity')).to eq(
+      'sampledCurve' => true, 'hitsRenderedArc' => true, 'excludesOffArcChord' => true,
+      'fineRejects12' => true, 'coarseHits12' => true
+    )
+    expect(drawing.dig('edgePicking', 'coarseCascade')).to eq(
+      'finePreserved' => true, 'coarseOverridesNarrowAndClose' => true
+    )
   end
 
   it 'focuses short, long-namespace and metadata-heavy cards within 390px bounds and restores the prior view' do
@@ -236,7 +264,8 @@ RSpec.describe WoodsMap do
       'boundedScale' => true, 'fitsViewport' => true, 'togglesBack' => true,
       'wideScaleFits342' => true, 'metaCardFits390WithLabels' => true,
       'pathCardFits390WithLabels' => true, 'incidentEdgesAccessible' => true,
-      'returnedToPrevious' => true
+      'returnedToPrevious' => true, 'restoredAfterSelectionChange' => true,
+      'newSessionRecordsB' => true
     )
   end
 

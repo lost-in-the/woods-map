@@ -59,9 +59,9 @@ function mount(id, extra = {}) {
   body.innerHTML = `
 <div data-graph-target="positions" hidden><button type="button">reset positions</button></div>
 <div class="dia graph" hidden><div class="dh"><b>Neighbourhood</b><span class="gfacts"></span><span class="tools"><button class="tool" type="button" aria-pressed="false">flowchart</button></span></div>
-<div class="graph-lens-bar" hidden><span class="seg graph-lens-seg"></span><span class="graph-lens-key" hidden></span></div>
+<div class="graph-lens-bar" hidden><span class="graph-lens-label">Lens</span><span class="seg graph-lens-seg"></span><span class="graph-lens-key" hidden><span class="glens-scale" aria-hidden="true"><i class="sw glens" data-step="0"></i><i class="sw glens" data-step="1"></i><i class="sw glens" data-step="2"></i><i class="sw glens" data-step="3"></i></span><span class="glens-text"><span data-lens-key="pagerank">Weight: low to high</span><span data-lens-key="churn" aria-hidden="true">Published-window commits: low to high</span><span data-lens-key="loc" aria-hidden="true">Source-file nonblank LOC: low to high</span></span><span class="glens-sep" aria-hidden="true">·</span><i class="sw glens-unknown" aria-hidden="true"></i><span class="glens-text"><span data-lens-key="pagerank">Not indexed</span><span data-lens-key="churn" aria-hidden="true">Not recorded</span><span data-lens-key="loc" aria-hidden="true">Not indexed</span></span></span></div>
 <div class="gcanvas-stage"><div class="gcanvas" tabindex="0" role="application" aria-label="Neighbourhood"></div><button class="hud-focus" type="button" aria-pressed="false">Focus</button></div>
-<div class="graph-edge-picker" role="region" aria-label="Edge picker" hidden><b class="ep-title"></b><div class="ep-list"></div></div>
+<div class="graph-edge-picker" role="region" aria-label="Edge picker" hidden><div class="edge-picker-head"><b class="ep-title"></b><button class="tool" type="button">Close</button></div><div class="ep-list"></div></div>
 <p class="gstatus" role="status"></p><div class="legend"><div class="lg-meta"><span class="lg-note"></span></div></div></div>
 <p class="cap refusal" role="status" hidden></p>
 <div class="fallback"><pre>flowchart LR</pre></div>
@@ -86,6 +86,7 @@ function mount(id, extra = {}) {
     edgePickerListTarget: q(".ep-list"), hasEdgePickerListTarget: true,
     focusZoomTarget: q(".hud-focus"), hasFocusZoomTarget: true
   }, extra)
+  controller.edgePickerTarget.addEventListener("keydown", (event) => controller.onEdgePickerKey(event))
   controller.connect()
   return controller
 }
@@ -471,8 +472,12 @@ timeline.cleared = timed.cy.nodes(".tl").length
     }
   }
   const typeFillsBefore = expectedStateFills(lensed)
+  const typeBoundaryDashed =
+    lensed.cy.getElementById("n_3").style("border-style") === "dashed" &&
+    lensed.cy.getElementById("n_2").style("border-style") === "solid"
+  const typeNode0Fill = rgbNorm(lensed, lensed.cy.getElementById("n_0").style("background-color"))
   const typeLensPreservedBefore =
-    rgbNorm(lensed, lensed.cy.getElementById("n_0").style("background-color")) === typeFillsBefore.focusFill &&
+    typeNode0Fill === typeFillsBefore.focusFill &&
     rgbNorm(lensed, lensed.cy.getElementById("n_3").style("background-color")) === typeFillsBefore.changedFill &&
     rgbNorm(lensed, lensed.cy.getElementById("n_4").style("background-color")) === typeFillsBefore.changedFill
   const beforeLens = JSON.stringify(snapFrame())
@@ -481,7 +486,14 @@ timeline.cleared = timed.cy.nodes(".tl").length
   const churnDarkStyles = checkMetricStyles(lensed)
   const churnUnknown = lensed.cy.getElementById("n_2").hasClass("metric-unknown")
   const churnKnownZero = !lensed.cy.getElementById("n_1").hasClass("metric-unknown")
+  const churnUnknownBoundaryDashed =
+    lensed.cy.getElementById("n_3").hasClass("metric-unknown") &&
+    lensed.cy.getElementById("n_3").style("border-style") === "dashed" &&
+    lensed.cy.getElementById("n_3").data("label").includes("+7 hidden")
   const churnNote = lensed.legendNoteTarget.textContent
+  lensed.select("n_1")
+  const churnZeroStatus = lensed.statusTarget.textContent
+  lensed.select("n_6")
   document.body.dataset.theme = "light"
   lensed.restyle()
   const churnLightStyles = checkMetricStyles(lensed)
@@ -500,16 +512,54 @@ timeline.cleared = timed.cy.nodes(".tl").length
     rgbNorm(lensed, lensed.cy.getElementById("n_3").style("background-color")) === rgbNorm(lensed, lensed.cy.getElementById("n_3").data("fill")) &&
     rgbNorm(lensed, lensed.cy.getElementById("n_3").style("background-color")) !== locFills.changedFill &&
     rgbNorm(lensed, lensed.cy.getElementById("n_3").style("border-color")) === locFills.mod &&
-    lensed.cy.getElementById("n_3").style("border-width") === "2.5px"
+    lensed.cy.getElementById("n_3").style("border-width") === "2.5px" &&
+    lensed.cy.getElementById("n_3").style("border-style") === "solid" &&
+    lensed.cy.getElementById("n_3").data("label").includes("+7 hidden")
   const locTimelineKnownMetric =
     rgbNorm(lensed, lensed.cy.getElementById("n_4").style("background-color")) === rgbNorm(lensed, lensed.cy.getElementById("n_4").data("fill")) &&
     rgbNorm(lensed, lensed.cy.getElementById("n_4").style("background-color")) !== locFills.changedFill &&
     rgbNorm(lensed, lensed.cy.getElementById("n_4").style("border-color")) === locFills.mod &&
-    lensed.cy.getElementById("n_4").style("border-width") === "2.5px"
+    lensed.cy.getElementById("n_4").style("border-width") === "2.5px" &&
+    lensed.cy.getElementById("n_4").style("border-style") === "solid"
+  const sizeNote = lensed.legendNoteTarget.textContent
+  const sizeKeySpan = lensed.lensKeyTarget.querySelector('[data-lens-key="loc"]')
+  const sizeKeyVisible = Boolean(sizeKeySpan) && getComputedStyle(sizeKeySpan).visibility === "visible" && sizeKeySpan.textContent.includes("Source-file nonblank LOC")
+  lensed.select("n_3")
+  const sizeStatus = lensed.statusTarget.textContent
+  lensed.select("n_6")
   lensed.setLens("pagerank")
   const afterPagerank = JSON.stringify(snapFrame())
+  const weightFills = expectedStateFills(lensed)
+  const weightStyles = {
+    knownFillDistinct:
+      rgbNorm(lensed, lensed.cy.getElementById("n_0").style("background-color")) === rgbNorm(lensed, lensed.cy.getElementById("n_0").data("fill")) &&
+      rgbNorm(lensed, lensed.cy.getElementById("n_0").style("background-color")) !== typeNode0Fill &&
+      rgbNorm(lensed, lensed.cy.getElementById("n_0").style("background-color")) !== weightFills.panel &&
+      lensed.cy.getElementById("n_0").style("border-style") === "solid" &&
+      !lensed.cy.getElementById("n_0").hasClass("metric-unknown"),
+    knownBoundarySolid:
+      !lensed.cy.getElementById("n_3").hasClass("metric-unknown") &&
+      lensed.cy.getElementById("n_3").style("border-style") === "solid" &&
+      lensed.cy.getElementById("n_3").data("label").includes("+7 hidden"),
+    nullUnknownDashed:
+      lensed.cy.getElementById("n_2").hasClass("metric-unknown") &&
+      rgbNorm(lensed, lensed.cy.getElementById("n_2").style("background-color")) === weightFills.panel &&
+      lensed.cy.getElementById("n_2").style("border-style") === "dashed"
+  }
   lensed.setLens("type")
   const afterType = JSON.stringify(snapFrame())
+  // DOM canvas stage rect invariance across all lens switches at narrow and normal panel widths.
+  const domStageInvariant = [342, 390, 450, 500, 550, 640, 800].every((w) => {
+    lensed.panelTarget.style.width = `${w}px`
+    lensed.setLens("type", { announce: false })
+    const base = lensed.canvasTarget.getBoundingClientRect()
+    return ["pagerank", "churn", "loc", "type"].every((lens) => {
+      lensed.setLens(lens, { announce: false })
+      const cur = lensed.canvasTarget.getBoundingClientRect()
+      return cur.top === base.top && cur.height === base.height && cur.width === base.width
+    })
+  })
+  lensed.panelTarget.style.width = ""
   const typeLensRestored =
     rgbNorm(lensed, lensed.cy.getElementById("n_0").style("background-color")) === typeFillsBefore.focusFill &&
     rgbNorm(lensed, lensed.cy.getElementById("n_3").style("background-color")) === typeFillsBefore.changedFill &&
@@ -536,8 +586,8 @@ timeline.cleared = timed.cy.nodes(".tl").length
     const fillOk = metric
       ? (withMark.bg === expectedBg && withMark.bg === withoutMark.bg && withMark.bg !== f.changedFill && (unknown || withMark.bg !== f.panel))
       : (withMark.bg === f.changedFill && withoutMark.bg === rgbNorm(ctrl, node.data("fill")) && withMark.bg !== withoutMark.bg)
-    // Extraction-boundary marks stay dashed even when the metric is known or Type is active.
-    const styleExpected = unknown || node.hasClass("boundary") ? "dashed" : "solid"
+    // Type keeps dashed boundary outlines; metric lenses reserve dashes for unknown values.
+    const styleExpected = metric ? (unknown ? "dashed" : "solid") : (node.hasClass("boundary") ? "dashed" : "solid")
     return {
       cueDistinct: withMark.border === f.mod && withoutMark.border === f.select && withMark.border !== withoutMark.border,
       selectionPreserved: withMark.overlayColor === f.select && withMark.overlayOpacity > 0 &&
@@ -584,17 +634,25 @@ timeline.cleared = timed.cy.nodes(".tl").length
     available: lensed.availableLenses,
     smallAvailable: routed.availableLenses,
     fixedFrame: beforeLens === afterChurn && beforeLens === afterLoc && beforeLens === afterPagerank && beforeLens === afterType,
+    domStageInvariant,
+    typeBoundaryDashed,
     typeLensPreserved: typeLensPreservedBefore && typeLensRestored,
+    weightStyles,
     churnDark: churnDarkStyles,
     churnLight: churnLightStyles,
+    churnUnknownBoundaryDashed,
     selectedMarked,
     selectedMarkedFixedFrame,
     themeSwitched,
     locFocusUnknownNeutral,
     locChangedKnownMetric,
     locTimelineKnownMetric,
+    sizeStatus,
+    sizeNote,
+    sizeKeyVisible,
     churnUnknown,
     churnKnownZero,
+    churnZeroStatus,
     churnStatus,
     churnNote,
     clearedUnknownOnType: lensed.cy.nodes(".metric-unknown").length === 0 && lensed.cy.nodes(".metric-lens").length === 0
@@ -619,10 +677,19 @@ timeline.cleared = timed.cy.nodes(".tl").length
   const short3 = abbrev.shortLabels.get("n_3")
   const short4 = abbrev.shortLabels.get("n_4")
   abbrev.select("n_2")
+  const crossNames = ["Alpha", "Charlie"].flatMap((a) => ["Beta" + "x".repeat(50), "Bravo" + "x".repeat(50)].map((b) => `${a}::${b}::Leaf`))
+  const crossResolved = [...View.abbreviateLabels(crossNames.map((identifier, i) => ({ data: { id: `cg_${i}`, identifier, type: "model" } }))).values()]
+  const lockedResolved = View.abbreviateLabels([
+    { data: { id: "u_0", identifier: "Foo::…::Leaf", type: "model" } },
+    { data: { id: "u_1", identifier: `Foo::${"x".repeat(50)}::Leaf`, type: "model" } },
+    { data: { id: "u_2", identifier: `Foz::${"x".repeat(50)}::Leaf`, type: "model" } }
+  ])
   const abbreviation = {
     preservesLeaf: short1.endsWith("InvoicesController") && short2.endsWith("Invoice") && short3.endsWith("Invoice") && short4.endsWith("summary_report_view.html.erb"),
     disambiguatesCollision: short2 !== short3 && short2.includes("Billing") && short3.includes("Banking"),
-    exposesFullStatus: abbrev.statusTarget.textContent.includes("Enterprise::Billing::Submodule::VeryLongIntermediateName::Invoice")
+    exposesFullStatus: abbrev.statusTarget.textContent.includes("Enterprise::Billing::Submodule::VeryLongIntermediateName::Invoice"),
+    globalCrossGroupUnique: crossResolved.length === 4 && new Set(crossResolved).size === 4 && crossResolved.every((l) => l.length <= 44),
+    globalLockedCollisionUnique: lockedResolved.get("u_0") === "Foo::…::Leaf" && new Set(lockedResolved.values()).size === 3
   }
 
   // Owned reachable parallel/overlapping edge picking: tapping a parallel edge
@@ -636,8 +703,9 @@ timeline.cleared = timed.cy.nodes(".tl").length
   routed.selectEdge(pickedButtons[0])
   const selectedLit = routed.cy.edges(".lit").map((e) => e.id())
   const selectedStatus = routed.statusTarget.textContent
-  routed.onEdgePickerKey(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }))
-  const closedAfterEscape = routed.edgePickerTarget.hidden && routed.selectedEdgeId === null
+  routed.edgePickerListTarget.querySelector("button").focus()
+  press(document.activeElement, "Escape")
+  const closedAfterEscape = routed.edgePickerTarget.hidden && routed.selectedEdgeId === null && document.activeElement === routed.canvasTarget
   routed.select("n_0")
   press(routed.canvasTarget, "e")
   const openedByKey = !routed.edgePickerTarget.hidden && routed.edgePickerListTarget.querySelectorAll("button").length > 0
@@ -660,6 +728,7 @@ timeline.cleared = timed.cy.nodes(".tl").length
     truncation: { truncated: false, node_limit: 300, edge_limit: 1000, total_nodes: 3, total_edges: 2, omitted_nodes: 0, omitted_edges: 0, boundaries: [] }
   }
   const colCtrl = mount("colliding-edges")
+  colCtrl.listTarget.querySelector("tbody").insertAdjacentHTML("beforeend", '<tr data-edge="ce_model"><td><a href="#m">m</a></td></tr>')
   colCtrl.draw(cytoscape, colliding)
   colCtrl.select("c_focus")
   press(colCtrl.canvasTarget, "e")
@@ -670,19 +739,84 @@ timeline.cleared = timed.cy.nodes(".tl").length
   colCtrl.pickEdge({ currentTarget: colBtns[0] })
   const firstPickStatus = colCtrl.statusTarget.textContent
   const firstPickLit = colCtrl.cy.edges(".lit").map((e) => e.id())
+  const firstPickPressed = colBtns.map((b) => b.getAttribute("aria-pressed")).join(",")
   colBtns[0].focus()
-  colCtrl.onEdgePickerKey(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }))
+  press(colBtns[0], "ArrowDown")
   const keyboardMovedToSecond = document.activeElement === colBtns[1]
   colCtrl.pickEdge({ currentTarget: colBtns[1] })
   const secondPickStatus = colCtrl.statusTarget.textContent
   const secondPickLit = colCtrl.cy.edges(".lit").map((e) => e.id())
+  const secondPickPressed = colBtns.map((b) => b.getAttribute("aria-pressed")).join(",")
   colCtrl.setLens("churn")
+  const lensPressed = colBtns.map((b) => b.getAttribute("aria-pressed")).join(",")
   const lensPreservedEdge =
     colCtrl.selectedEdgeId === "ce_model" &&
     colCtrl.cy.edges(".lit").map((e) => e.id()).join(",") === "ce_model" &&
-    colBtns[1].getAttribute("aria-pressed") === "true" &&
+    lensPressed === "false,true" &&
     colCtrl.statusTarget.textContent.includes("Shared (model)") &&
     colCtrl.statusTarget.textContent.includes("Churn lens active")
+  const focusedRowsBeforeCanvasFocus = colCtrl.listTarget.querySelectorAll("tr.focus").length
+  colBtns[1].focus()
+  colCtrl.canvasTarget.focus()
+  const nodeFocusClearsEdgeState =
+    focusedRowsBeforeCanvasFocus === 1 &&
+    colCtrl.selectedEdgeId === null &&
+    colBtns.every((b) => b.getAttribute("aria-pressed") === "false") &&
+    colCtrl.listTarget.querySelectorAll("tr.focus").length === 0 &&
+    document.activeElement === colCtrl.canvasTarget
+
+  // Actual rendered self-loop proximity on chained quadratic Bézier curve (fine 10px & coarse 16px).
+  const selfEdge = looped.cy.getElementById("e_self")
+  const otherLoopEdge = looped.cy.edges().filter((e) => e.id() !== "e_self")[0]
+  const selfPoly = looped.edgePolyline(selfEdge)
+  const selfMid = selfEdge.renderedMidpoint()
+  const selfSrc = selfEdge.renderedSourceEndpoint()
+  const selfTgt = selfEdge.renderedTargetEndpoint()
+  const chordMid = { x: (selfSrc.x + selfTgt.x) / 2, y: (selfSrc.y + selfTgt.y) / 2 }
+  const selfCtrls = selfEdge.renderedControlPoints()
+  const tanDx = selfCtrls[1].x - selfCtrls[0].x
+  const tanDy = selfCtrls[1].y - selfCtrls[0].y
+  let normDx = -tanDy
+  let normDy = tanDx
+  if (normDx * (selfMid.x - chordMid.x) + normDy * (selfMid.y - chordMid.y) < 0) {
+    normDx = -normDx
+    normDy = -normDy
+  }
+  const normLen = Math.hypot(normDx, normDy) || 1
+  const offset12 = { x: selfMid.x + (normDx / normLen) * 12, y: selfMid.y + (normDy / normLen) * 12 }
+  const origMatchMedia = window.matchMedia
+  let loopFineRejects12 = false
+  let loopCoarseHits12 = false
+  try {
+    window.matchMedia = () => ({ matches: false })
+    loopFineRejects12 = !looped.edgesNearTap(otherLoopEdge, offset12).some((e) => e.id === "e_self")
+    window.matchMedia = () => ({ matches: true })
+    loopCoarseHits12 = looped.edgesNearTap(otherLoopEdge, offset12).some((e) => e.id === "e_self")
+  } finally {
+    window.matchMedia = origMatchMedia
+  }
+  const selfLoopProximity = {
+    sampledCurve: selfPoly.length > 2,
+    hitsRenderedArc: looped.edgesNearTap(otherLoopEdge, selfMid).some((e) => e.id === "e_self"),
+    excludesOffArcChord: !looped.edgesNearTap(otherLoopEdge, chordMid).some((e) => e.id === "e_self"),
+    fineRejects12: loopFineRejects12,
+    coarseHits12: loopCoarseHits12
+  }
+
+  // Coarse pointer CSS cascade check: coarse 44px rule for picker items and Close sits after narrow container rules;
+  // fine pointer keeps compact sizing.
+  const fineItemMinH = getComputedStyle(colBtns[0]).minHeight
+  const fineCloseH = colCtrl.edgePickerTarget.querySelector(".edge-picker-head .tool").getBoundingClientRect().height
+  const cssRules = Array.from(document.styleSheets).flatMap((sheet) => {
+    try { return Array.from(sheet.cssRules || []) } catch (_e) { return [] }
+  })
+  const narrowPickerIdx = cssRules.findIndex((r) => /max-width:\s*639px/.test(r.cssText || "") && r.cssText.includes(".edge-pick-item"))
+  const coarsePickerIdx = cssRules.findIndex((r) => /pointer:\s*coarse/.test(r.cssText || "") && r.cssText.includes(".edge-pick-item") && r.cssText.includes(".edge-picker-head .tool") && r.cssText.includes("44px"))
+  const coarseCascade = {
+    finePreserved: fineItemMinH === "28px" && fineCloseH < 44,
+    coarseOverridesNarrowAndClose: narrowPickerIdx >= 0 && coarsePickerIdx > narrowPickerIdx
+  }
+
   const edgePicking = {
     pickerShown: pickedButtons.length === 2,
     buttons: pickedButtons,
@@ -698,8 +832,12 @@ timeline.cleared = timed.cy.nodes(".tl").length
       firstPickStatus.includes("Focus (model)") && firstPickStatus.includes("Shared (job)") &&
       secondPickStatus.includes("Focus (model)") && secondPickStatus.includes("Shared (model)"),
     collisionLit: firstPickLit.join(",") === "ce_job" && secondPickLit.join(",") === "ce_model",
+    exclusivePressedStates: firstPickPressed === "true,false" && secondPickPressed === "false,true" && lensPressed === "false,true",
     keyboardMovedToSecond,
-    lensPreservedEdge
+    lensPreservedEdge,
+    nodeFocusClearsEdgeState,
+    selfLoopProximity,
+    coarseCascade
   }
 
   // Width-bounded focus magnification on 390px canvas (D-32): short names cap
@@ -729,7 +867,7 @@ timeline.cleared = timed.cy.nodes(".tl").length
   narrowWide.canvasTarget.style.width = "390px"
   narrowWide.draw(cytoscape, wideNarrowData)
   narrowWide.select("n_0")
-  narrowWide.cy.viewport({ zoom: 0.92, pan: { x: 45, y: 140 } })
+  narrowWide.cy.viewport({ zoom: 0.92, pan: { x: 45.125, y: 140.625 } })
   const prevView = { zoom: narrowWide.cy.zoom(), pan: { ...narrowWide.cy.pan() } }
   narrowWide.focusZoom()
   narrowWide.cy.renderer().render()
@@ -741,12 +879,28 @@ timeline.cleared = timed.cy.nodes(".tl").length
   narrowWide.focusZoom()
   const returnedToPrevious =
     narrowWide.focusZoomActive === false &&
-    Math.abs(narrowWide.cy.zoom() - prevView.zoom) < 0.01 &&
-    Math.abs(narrowWide.cy.pan().x - prevView.pan.x) < 1 &&
-    Math.abs(narrowWide.cy.pan().y - prevView.pan.y) < 1 &&
+    narrowWide.cy.zoom() === prevView.zoom &&
+    narrowWide.cy.pan().x === prevView.pan.x &&
+    narrowWide.cy.pan().y === prevView.pan.y &&
     narrowWide.cy.minZoom() === narrowWide.floor()
-  narrowWide.select("n_1")
+  // Active Focus session restores original exact viewport even after changing selection A -> B.
+  narrowWide.select("n_0")
+  narrowWide.cy.viewport({ zoom: 0.92, pan: { x: 45.125, y: 140.625 } })
   narrowWide.focusZoom()
+  narrowWide.select("n_1")
+  const pressedWhileSelectionChanged = narrowWide.focusZoomTarget.getAttribute("aria-pressed") === "true"
+  narrowWide.focusZoom()
+  const restoredAfterSelectionChange =
+    pressedWhileSelectionChanged &&
+    narrowWide.focusZoomActive === false &&
+    narrowWide.focusZoomTarget.getAttribute("aria-pressed") === "false" &&
+    narrowWide.focusZoomTargetId === null &&
+    narrowWide.cy.zoom() === 0.92 &&
+    narrowWide.cy.pan().x === 45.125 &&
+    narrowWide.cy.pan().y === 140.625 &&
+    narrowWide.cy.minZoom() === narrowWide.floor()
+  narrowWide.focusZoom()
+  const newSessionRecordsB = narrowWide.focusZoomActive === true && narrowWide.focusZoomTargetId === "n_1"
   const pathBox = narrowWide.cy.getElementById("n_1").renderedBoundingBox({ includeLabels: true, includeOverlays: false })
   narrowWide.focusZoom()
   const wideScale342 = View.focusScale(342, 500)
@@ -759,7 +913,9 @@ timeline.cleared = timed.cy.nodes(".tl").length
       metaBox.x1 >= 8 && (narrowWide.cy.width() - metaBox.x2) >= 8,
     pathCardFits390WithLabels: pathBox.x1 >= 0 && pathBox.x2 <= narrowWide.cy.width(),
     incidentEdgesAccessible,
-    returnedToPrevious
+    returnedToPrevious,
+    restoredAfterSelectionChange,
+    newSessionRecordsB
   }
 
   return {

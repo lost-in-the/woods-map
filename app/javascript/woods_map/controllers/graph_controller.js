@@ -58,12 +58,12 @@ export default class extends Controller {
       note: "Position = layout only · fill = PageRank weight (low to high, dashed = not indexed) · outlines keep focus/change/flow cues · identifier-scoped in this snapshot"
     },
     churn: {
-      key: "churn", label: "Churn", field: "commit_count", scale: "log", unit: "commits", missing: "not recorded in this commit window",
-      note: "Position = layout only · fill = commits in extracted window (low to high, dashed = not recorded) · outlines keep focus/change/flow cues · absence reflects this commit window only, not dead code or runtime coverage"
+      key: "churn", label: "Churn", field: "commit_count", scale: "log", unit: "commits in published window", missing: "not recorded in this commit window",
+      note: "Position = layout only · fill = commits in published window (low to high, dashed = not recorded) · outlines keep focus/change/flow cues · 0 reflects this published window only (does not by itself establish history availability or inactivity), not dead code or runtime coverage"
     },
     loc: {
-      key: "loc", label: "Size", field: "loc", scale: "log", unit: "loc", missing: "not indexed",
-      note: "Position = layout only · fill = lines of code (low to high, dashed = not indexed) · outlines keep focus/change/flow cues · reflects this snapshot only"
+      key: "loc", label: "Size", field: "loc", scale: "log", unit: "source-file nonblank LOC", missing: "not indexed",
+      note: "Position = layout only · fill = source-file nonblank LOC (low to high, dashed = not indexed; shared across units in the same file) · outlines keep focus/change/flow cues · reflects this snapshot only"
     }
   }
 
@@ -565,24 +565,54 @@ export default class extends Controller {
   // and disambiguates collisions across drawn nodes. Full identifiers stay in
   // node data, status announcements and the edge list.
   static abbreviateLabels(nodes, maxLength = 44) {
-    const initial = new Map()
+    const fullOf = (d) => String(d.label || d.identifier || "")
+    const resolved = new Map()
     const byShort = new Map()
     for (const { data } of nodes) {
-      const full = String(data.label || data.identifier || "")
-      const short = this.abbreviateOne(full, maxLength)
-      initial.set(data.id, short)
+      const short = this.abbreviateOne(fullOf(data), maxLength)
+      resolved.set(data.id, short)
       if (!byShort.has(short)) byShort.set(short, [])
       byShort.get(short).push(data)
     }
+    const lockedIds = new Set()
     for (const group of byShort.values()) {
-      if (group.length < 2) continue
-      const distinctFull = new Set(group.map((d) => String(d.label || d.identifier || "")))
-      if (distinctFull.size < 2) continue
-      for (const [id, resolved] of this.disambiguateGroup(group, maxLength)) {
-        initial.set(id, resolved)
+      const distinctFull = new Set(group.map(fullOf))
+      if (distinctFull.size < 2) {
+        for (const d of group) lockedIds.add(d.id)
       }
     }
-    return initial
+    for (const group of byShort.values()) {
+      const distinctFull = new Set(group.map(fullOf))
+      if (distinctFull.size < 2) continue
+      for (const [id, label] of this.disambiguateGroup(group, maxLength)) {
+        resolved.set(id, label)
+      }
+    }
+    // Global uniqueness pass: ensure no two nodes with distinct full identifiers
+    // share a resolved label, including cross-group collisions and collisions with
+    // originally unique labels.
+    for (let pass = 0; pass < 3; pass += 1) {
+      const byResolved = new Map()
+      for (const { data } of nodes) {
+        const label = resolved.get(data.id)
+        if (!byResolved.has(label)) byResolved.set(label, [])
+        byResolved.get(label).push(data)
+      }
+      const collisions = [...byResolved.entries()].filter(([, group]) => new Set(group.map(fullOf)).size >= 2)
+      if (!collisions.length) break
+      const taken = new Set(resolved.values())
+      for (const [label, group] of collisions) {
+        const locked = group.filter((d) => lockedIds.has(d.id))
+        const mutable = locked.length ? group.filter((d) => !lockedIds.has(d.id)) : group
+        const groupTaken = new Set(taken)
+        if (!locked.length) groupTaken.delete(label)
+        for (const [id, next] of this.disambiguateGroup(mutable, maxLength, groupTaken, resolved)) {
+          resolved.set(id, next)
+          taken.add(next)
+        }
+      }
+    }
+    return resolved
   }
 
   static abbreviateOne(full, maxLength = 44) {
@@ -623,10 +653,12 @@ export default class extends Controller {
     return `${full.slice(0, head)}…${full.slice(-tail)}`
   }
 
-  static disambiguateGroup(group, maxLength = 44) {
+  static disambiguateGroup(group, maxLength = 44, taken = null, current = null) {
     const resolved = new Map()
     const fullOf = (d) => String(d.label || d.identifier || "")
-    const sep = group.every((d) => fullOf(d).includes("::")) ? "::" : (group.every((d) => fullOf(d).includes("/")) ? "/" : null)
+    const sep = group.length > 1 && group.every((d) => fullOf(d).includes("::"))
+      ? "::"
+      : (group.length > 1 && group.every((d) => fullOf(d).includes("/")) ? "/" : null)
     if (sep) {
       const split = group.map((d) => ({ d, parts: fullOf(d).split(sep) }))
       const maxDepth = Math.max(...split.map((item) => item.parts.length))
@@ -651,15 +683,34 @@ export default class extends Controller {
         }
         const counts = new Map()
         for (const val of resolved.values()) counts.set(val, (counts.get(val) || 0) + 1)
-        if ([...counts.values()].every((c) => c === 1)) return resolved
+        const allDistinct = [...counts.values()].every((c) => c === 1)
+        const noneTaken = !taken || [...resolved.values()].every((val) => !taken.has(val))
+        if (allDistinct && noneTaken) return resolved
       }
     }
     const sorted = [...group].sort((a, b) => (fullOf(a) < fullOf(b) ? -1 : (fullOf(a) > fullOf(b) ? 1 : (a.id < b.id ? -1 : 1))))
-    const typesDiffer = new Set(sorted.map((d) => d.type_label || d.type)).size === sorted.length
+    const typesDiffer = sorted.length > 1 && new Set(sorted.map((d) => d.type_label || d.type)).size === sorted.length
+    const used = new Set()
+    const fitSuffix = (base, suffix) => (
+      base.length + suffix.length <= maxLength
+        ? `${base}${suffix}`
+        : `${base.slice(0, Math.max(8, maxLength - suffix.length - 1))}…${suffix}`
+    )
     sorted.forEach((d, idx) => {
-      const base = resolved.get(d.id) || this.abbreviateOne(fullOf(d), maxLength)
-      const suffix = typesDiffer ? ` (${d.type_label || d.type})` : ` #${idx + 1}`
-      resolved.set(d.id, base.length + suffix.length <= maxLength ? `${base}${suffix}` : `${base.slice(0, Math.max(8, maxLength - suffix.length - 1))}…${suffix}`)
+      const base = resolved.get(d.id) || current?.get(d.id) || this.abbreviateOne(fullOf(d), maxLength)
+      let candidate = null
+      if (typesDiffer) {
+        const typed = fitSuffix(base, ` (${d.type_label || d.type})`)
+        if (!taken?.has(typed) && !used.has(typed)) candidate = typed
+      }
+      let n = idx + 1
+      while (!candidate) {
+        const numbered = fitSuffix(base, ` #${n}`)
+        if (!taken?.has(numbered) && !used.has(numbered)) candidate = numbered
+        n += 1
+      }
+      used.add(candidate)
+      resolved.set(d.id, candidate)
     })
     return resolved
   }
@@ -687,6 +738,31 @@ export default class extends Controller {
     return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
   }
 
+  // Sample Cytoscape's chained quadratic Bézier curve (used by self-loops,
+  // bezier and multibezier edges) from its public rendered endpoints and
+  // control points. Intermediate join points sit halfway between consecutive
+  // control points, matching the vendored renderer's quadraticCurveTo loop.
+  static sampleQuadraticChain(src, controls, tgt, stepsPerSegment = 12) {
+    const pts = [src]
+    let start = src
+    for (let i = 0; i < controls.length; i += 1) {
+      const ctrl = controls[i]
+      const end = i + 1 < controls.length
+        ? { x: (ctrl.x + controls[i + 1].x) / 2, y: (ctrl.y + controls[i + 1].y) / 2 }
+        : tgt
+      for (let s = 1; s <= stepsPerSegment; s += 1) {
+        const t = s / stepsPerSegment
+        const u = 1 - t
+        pts.push({
+          x: u * u * start.x + 2 * u * t * ctrl.x + t * t * end.x,
+          y: u * u * start.y + 2 * u * t * ctrl.y + t * t * end.y
+        })
+      }
+      start = end
+    }
+    return pts
+  }
+
   stylesheet(font) {
     const t = this.tokens()
     const mod = this.rgb(t.mod), panel = this.rgb(t.panel)
@@ -708,7 +784,10 @@ export default class extends Controller {
       // selection hue, a heavier ring and a bold name.
       { selector: "node.focus", style: { "background-color": focusFill, "border-color": t.select, "border-width": 3, color: t.bright, "font-weight": "bold" } },
       { selector: "node.boundary", style: { "border-style": "dashed" } },
-      { selector: "node.metric-unknown", style: { "border-style": "dashed" } },
+      // In metric lenses only, dashes are reserved for unknown metrics; known
+      // boundary nodes switch to solid while keeping their +hidden label text.
+      { selector: "node.metric-lens.boundary", style: { "border-style": "solid" } },
+      { selector: "node.metric-unknown, node.metric-lens.boundary.metric-unknown", style: { "border-style": "dashed" } },
       { selector: "node.br1", style: { "border-color": t.hot, "border-width": 2.5 } },
       { selector: "node.br2", style: { "border-color": t.mod, "border-width": 2 } },
       { selector: "node.chg", style: { "background-color": changedFill, "border-color": t.mod, "border-width": 2.5, color: t.bright } },
@@ -979,14 +1058,7 @@ tintWindow(from, to) {
   // previous viewport.
   focusZoom() {
     if (!this.cy) return
-    const targetId = this.selectedId || this.focusId
-    const node = this.cy.getElementById(targetId)
-    if (!node.nonempty()) return
-    const cardBox = node.boundingBox({ includeLabels: true, includeOverlays: false })
-    const cardWidth = Math.max(node.outerWidth(), cardBox.w)
-    const scale = this.constructor.focusScale(this.cy.width(), cardWidth)
-    const alreadyFocused = this.focusZoomActive && this.focusZoomTargetId === targetId && Math.abs(this.cy.zoom() - scale) < 0.05
-    if (alreadyFocused) {
+    if (this.focusZoomActive) {
       const previous = this.previousViewport
       this.previousViewport = null
       this.focusZoomTargetId = null
@@ -1001,9 +1073,13 @@ tintWindow(from, to) {
       }
       return
     }
-    if (!this.focusZoomActive) {
-      this.previousViewport = { zoom: this.cy.zoom(), pan: { ...this.cy.pan() } }
-    }
+    const targetId = this.selectedId || this.focusId
+    const node = this.cy.getElementById(targetId)
+    if (!node.nonempty()) return
+    const cardBox = node.boundingBox({ includeLabels: true, includeOverlays: false })
+    const cardWidth = Math.max(node.outerWidth(), cardBox.w)
+    const scale = this.constructor.focusScale(this.cy.width(), cardWidth)
+    this.previousViewport = { zoom: this.cy.zoom(), pan: { ...this.cy.pan() } }
     this.cy.minZoom(Math.min(this.floor(), scale))
     this.cy.zoom({ level: scale, position: node.position() })
     this.cy.center(node)
@@ -1126,6 +1202,7 @@ tintWindow(from, to) {
     this.element.dataset.graphLens = lens
     this.cy.batch(() => this.applyLensColors(lens))
     this.syncLensUI()
+    if (this.payload?.truncation?.truncated) this.facts()
     if (!announce) return
     const spec = this.constructor.LENSES[lens]
     if (this.selectedEdgeId) {
@@ -1193,6 +1270,10 @@ tintWindow(from, to) {
     }
     if (this.hasLensKeyTarget) {
       this.lensKeyTarget.hidden = spec.key === "type"
+      this.lensKeyTarget.dataset.activeLens = spec.key
+      this.lensKeyTarget.querySelectorAll("[data-lens-key]").forEach((el) => {
+        el.setAttribute("aria-hidden", String(spec.key === "type" || el.dataset.lensKey !== spec.key))
+      })
     }
     const noteEl = this.hasLegendNoteTarget ? this.legendNoteTarget : this.panelTarget?.querySelector(".legend .lg-note")
     if (noteEl) noteEl.textContent = spec.note
@@ -1204,6 +1285,10 @@ tintWindow(from, to) {
     const v = d?.[spec.field]
     if (typeof v !== "number" || !Number.isFinite(v)) return `${spec.label.toLowerCase()}: ${spec.missing}`
     if (spec.key === "pagerank") return `weight ${v.toFixed(3)}`
+    if (spec.key === "churn") {
+      if (v === 0) return "churn: 0 commits in published window (does not establish history availability or inactivity)"
+      return `churn: ${v} ${v === 1 ? "commit" : "commits"} in published window`
+    }
     return `${spec.label.toLowerCase()}: ${v} ${spec.unit}`.trim()
   }
 
@@ -1254,17 +1339,31 @@ tintWindow(from, to) {
   }
 
   edgePolyline(edge) {
-    const pts = []
+    const finite = (pt) => pt && Number.isFinite(pt.x) && Number.isFinite(pt.y)
+    let src = null
+    let tgt = null
+    try { src = edge.renderedSourceEndpoint?.() } catch (_error) { /* omit before layout */ }
+    try { tgt = edge.renderedTargetEndpoint?.() } catch (_error) { /* omit before layout */ }
+    if (!finite(src) || !finite(tgt)) return []
+    const isLoop = Boolean(edge.isLoop?.())
+    let controls = null
     try {
-      const src = edge.renderedSourceEndpoint?.()
-      if (src && Number.isFinite(src.x) && Number.isFinite(src.y)) pts.push(src)
+      const raw = edge.renderedControlPoints?.()
+      if (Array.isArray(raw)) {
+        const valid = raw.filter(finite)
+        if (valid.length) controls = valid
+      }
+    } catch (_error) { /* not a bezier or loop edge */ }
+    if (controls) return this.constructor.sampleQuadraticChain(src, controls, tgt)
+    if (isLoop) return []
+    const pts = [src]
+    try {
       const segs = edge.renderedSegmentPoints?.()
       if (Array.isArray(segs)) {
-        for (const pt of segs) if (pt && Number.isFinite(pt.x) && Number.isFinite(pt.y)) pts.push(pt)
+        for (const pt of segs) if (finite(pt)) pts.push(pt)
       }
-      const tgt = edge.renderedTargetEndpoint?.()
-      if (tgt && Number.isFinite(tgt.x) && Number.isFinite(tgt.y)) pts.push(tgt)
-    } catch (_error) { /* Cytoscape may omit endpoints before first layout */ }
+    } catch (_error) { /* not a segments or taxi edge */ }
+    pts.push(tgt)
     return pts
   }
 
@@ -1388,14 +1487,23 @@ tintWindow(from, to) {
     this.statusTarget.textContent = details.filter(Boolean).join(", ")
   }
 
-  closeEdgePicker({ restoreFocus = true } = {}) {
-    const hadFocus = this.hasEdgePickerTarget && this.edgePickerTarget.contains(document.activeElement)
+  clearEdgeSelection() {
     this.selectedEdgeId = null
-    if (this.hasEdgePickerTarget) this.edgePickerTarget.hidden = true
-    if (this.hasEdgePickerListTarget) this.edgePickerListTarget.replaceChildren()
+    if (this.hasEdgePickerListTarget) {
+      this.edgePickerListTarget.querySelectorAll("button[data-edge-id]").forEach((button) => {
+        button.setAttribute("aria-pressed", "false")
+      })
+    }
     if (this.hasListTarget) {
       this.listTarget.querySelectorAll("tr[data-edge].focus").forEach((row) => row.classList.remove("focus"))
     }
+  }
+
+  closeEdgePicker({ restoreFocus = true } = {}) {
+    const hadFocus = this.hasEdgePickerTarget && this.edgePickerTarget.contains(document.activeElement)
+    this.clearEdgeSelection()
+    if (this.hasEdgePickerTarget) this.edgePickerTarget.hidden = true
+    if (this.hasEdgePickerListTarget) this.edgePickerListTarget.replaceChildren()
     this.restoreLighting()
     if (restoreFocus && hadFocus && this.hasCanvasTarget) this.canvasTarget.focus()
   }
@@ -1528,7 +1636,7 @@ tintWindow(from, to) {
     this.selectedId = id
     this.syncOpenCode(id)
     if (!announce) return
-    this.selectedEdgeId = null
+    this.clearEdgeSelection()
     node.addClass("sel")
     this.light(node)
     const extent = this.cy.extent()
@@ -1667,7 +1775,10 @@ tintWindow(from, to) {
       }
     }
     if (this.flowSteps?.length) facts.push(`flow ${this.flowValue.entry_point}, ${this.flowSteps.length} of ${this.flowValue.total || this.flowSteps.length} steps drawn`)
-    if (t.truncated) facts.push(`${t.omitted_nodes} more units and ${t.omitted_edges} edges hidden past the ${t.node_limit}-unit limit; dashed units have more`)
+    if (t.truncated) {
+      const boundaryHint = this.activeLens && this.activeLens !== "type" ? "+hidden units have more" : "dashed units have more"
+      facts.push(`${t.omitted_nodes} more units and ${t.omitted_edges} edges hidden past the ${t.node_limit}-unit limit; ${boundaryHint}`)
+    }
     const generation = this.payload.provenance?.generation
     if (this.hasGenerationValue && generation != null && generation !== this.generationValue) {
       facts.push(`drawn from gen ${generation}, newer than this page's gen ${this.generationValue}: reload`)

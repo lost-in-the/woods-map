@@ -87,15 +87,23 @@
           <span class="seg graph-lens-seg" role="group" aria-label="Metric lens" data-graph-target="lensButtons"></span>
           <span class="graph-lens-key" data-graph-target="lensKey" hidden>
             <span class="glens-scale" aria-hidden="true"><i class="sw glens" data-step="0"></i><i class="sw glens" data-step="1"></i><i class="sw glens" data-step="2"></i><i class="sw glens" data-step="3"></i></span>
-            <span>Low to high</span>
+            <span class="glens-text">
+              <span data-lens-key="pagerank">Weight: low to high</span>
+              <span data-lens-key="churn" aria-hidden="true">Published-window commits: low to high</span>
+              <span data-lens-key="loc" aria-hidden="true">Source-file nonblank LOC: low to high</span>
+            </span>
             <span class="glens-sep" aria-hidden="true">·</span>
             <i class="sw glens-unknown" aria-hidden="true"></i>
-            <span>Not indexed</span>
+            <span class="glens-text">
+              <span data-lens-key="pagerank">Not indexed</span>
+              <span data-lens-key="churn" aria-hidden="true">Not recorded</span>
+              <span data-lens-key="loc" aria-hidden="true">Not indexed</span>
+            </span>
           </span>
         </div>
         <div class="gcanvas-stage">
           <div class="gcanvas" tabindex="0" role="application" aria-roledescription="graph" aria-label="<%= graph_label %>" aria-describedby="graph-status" data-graph-target="canvas"></div>
-          <div class="gcanvas-hud" aria-label="Canvas controls">
+          <div class="gcanvas-hud" role="group" aria-label="Canvas controls">
             <span class="seg dia-zoom" role="group" aria-label="Zoom">
               <button type="button" aria-label="Zoom out" title="Zoom out (−)" data-action="graph#zoomOut">−</button>
               <button type="button" title="Fit graph in view (0)" data-action="graph#fit">Fit</button>

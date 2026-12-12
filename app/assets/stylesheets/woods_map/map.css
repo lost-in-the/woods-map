@@ -1627,9 +1627,6 @@ html.no-js .wm .amb-pop[hidden]{display:block}
   .wm .dia .dh .tools{margin-left:0;flex:1 1 100%;flex-shrink:1;min-width:0}
   .wm .dia .dh .tools .tool{min-height:36px}
 }
-@media (pointer:coarse){
-  .wm .dia-zoom button,.wm .gcanvas-hud .hud-focus,.wm .gcanvas-hud .hud-reset,.wm .graph-lens-seg button,.wm .edge-pick-item{min-height:44px;min-width:44px}
-}
 .wm .dia .dh .tools .tool[aria-pressed=true]{border-color:var(--select);background:var(--select-tint);color:var(--bright);font-weight:600}
 .wm .dia .dh .tools .tool[hidden]{display:none}
 .wm .dia .dh .tools .tool[data-copied]{border-color:var(--fresh);color:var(--fresh)}
@@ -1656,7 +1653,12 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .graph-lens-seg button + button{border-left:1px solid var(--rule2)}
 .wm .graph-lens-seg button[aria-pressed=true]{background:var(--select-tint);color:var(--bright);font-weight:600;box-shadow:inset 0 -2px 0 var(--select)}
 .wm .graph-lens-key{display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin-left:auto;font-size:var(--fs-11);color:var(--mut)}
-.wm .graph-lens-key[hidden]{display:none}
+.wm .graph-lens-key[hidden]{display:inline-flex;visibility:hidden;pointer-events:none}
+.wm .graph-lens-key .glens-text{display:inline-grid;align-items:center}
+.wm .graph-lens-key .glens-text > span{grid-area:1/1;visibility:hidden}
+.wm .graph-lens-key:not([hidden])[data-active-lens=pagerank] [data-lens-key=pagerank],
+.wm .graph-lens-key:not([hidden])[data-active-lens=churn] [data-lens-key=churn],
+.wm .graph-lens-key:not([hidden])[data-active-lens=loc] [data-lens-key=loc]{visibility:visible}
 .wm .graph-lens-key .glens-scale{display:inline-flex;align-items:center;gap:2px}
 .wm .graph-lens-key .sw{display:inline-block;width:12px;height:12px;border-radius:var(--r-chip);border:1px solid var(--rule2);box-sizing:border-box}
 .wm .graph-lens-key .sw.glens[data-step="0"]{background:color-mix(in srgb,var(--link) 12%,var(--panel));border-color:color-mix(in srgb,var(--link) 45%,var(--panel))}
@@ -1677,6 +1679,10 @@ html.no-js .wm .amb-pop[hidden]{display:block}
   .wm .graph-lens-key{margin-left:0}
   .wm .graph-lens-seg button{height:36px}
   .wm .edge-pick-item{min-height:36px;width:100%}
+}
+@media (pointer:coarse){
+  .wm .dia-zoom button,.wm .gcanvas-hud .hud-focus,.wm .gcanvas-hud .hud-reset,.wm .graph-lens-seg button,.wm .edge-pick-item,.wm .edge-picker-head .tool{min-height:44px;min-width:44px}
+  .wm .edge-picker-head .tool{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
 }
 .wm .comp-card .dia-zoom{border:1px solid var(--rule);border-radius:var(--r-ctl)}
 .wm #graph-flowchart:not([hidden]){margin-top:var(--s3)}
