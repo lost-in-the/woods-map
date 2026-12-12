@@ -1,0 +1,4 @@
+- Added fixed-frame metric lenses (`Type`, `Weight`, `Churn`, `Size`) to the Graph explorer when published snapshot facts exist, preserving node geometry, zoom, pan, selection and hit targets across switches while showing missing metrics as unknown rather than zero.
+- Added deterministic namespace/path abbreviation with collision disambiguation while preserving full identifiers in status announcements and the edge list.
+- Added an accessible owned-button edge picker (pointer tap on parallel/overlapping edges or `e` / `Escape` keyboard shortcuts) and a bounded `Focus` zoom control (`f` key) sized for narrow viewports.
+- Updated the Graph legend key to state that position is layout-only and that metric absence reflects the current extracted snapshot or commit window rather than dead code or runtime coverage.

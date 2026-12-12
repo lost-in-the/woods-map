@@ -140,6 +140,14 @@ button on each row narrows the window to that commit. Without a script, the comm
 list names the drawn units each commit touched. A unit's inlined concerns count
 through the concern's own node only. Without a commit table, the section says why.
 
+## Fixed-frame metric lenses, owned edge picking and bounded focus magnification (D-32, #208)
+
+- **Fixed-frame metric lenses.** The canvas offers `Type` plus deterministic index-derived lenses (`Weight` from `pagerank`, `Churn` from `commit_count`, `Size` from `loc`) only when at least one drawn unit publishes finite values for that metric. Switching lenses updates fill/border colours and the key in place without changing node positions, box sizes, zoom, pan, selection, or hit targets. Missing metrics stay unknown (`metric-unknown` dashed neutral border) and are announced as not indexed / not recorded—never coerced to zero.
+- **Deterministic labels and tie-breaks.** Column sweeps, trunk slots, pair labels, directional keyboard moves, and edge pickers use explicit deterministic tie-breaks. Long `::` and `/` identifiers abbreviate leading segments while preserving the distinguishing leaf, disambiguate collisions across drawn units, and keep the full identifier in node data, status announcements, and the list equivalent.
+- **Owned reachable edge picking.** Tapping a parallel pair or overlapping taxi trunk (or pressing `e` on a selected unit) opens an accessible edge picker where each candidate edge owns its own non-overlapping button (44px on coarse pointers), eliminating draw-order ambiguity. `Escape` closes the picker and returns focus to the canvas. Gratuitous leader lines are omitted; butterfly end-segment labels stay in place.
+- **Honest keys.** The legend states `Position = layout only`, describes the active metric encoding, and scopes absence to the current extracted snapshot or commit window (never dead code or runtime coverage).
+- **Bounded focus magnification.** The HUD `Focus` toggle (`f` key) centres the selected unit using its full card and label width. The upper scale is 1.45×; a wide card can require a smaller scale, including below the usual readable-zoom floor, to fit the canvas. Toggling off restores the exact previous zoom, pan and floor. This is not a 4× loupe.
+
 ## Not built
 
 - The timeline as vis-timeline. As on `/woods/history`, no unmodified ESM build fits

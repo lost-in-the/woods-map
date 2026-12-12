@@ -1,0 +1,108 @@
+{
+  "capturedAt": "2026-12-12T00:55:29.198Z",
+  "mapParent": "8ce13305149556971b98dbb6abdd949984d1b299",
+  "mapSourceSha256": {
+    "app/javascript/woods_map/controllers/graph_controller.js": "48ff068ed5b30af110d19eba5d12376a53720c1f0ca77574df6b80267434b1f0",
+    "app/assets/stylesheets/woods_map/map.css": "5ac4dbcbb69206b57ed1ece9cb2554d6f402a6b382d2f30a158fc72d37c76ded",
+    "app/views/woods_map/graphs/_explorer.html.erb": "6a68c3c2b4b31d805e50f1f9f5bfb3a91ef10c2c08c8e2e3d300ae2221b98cf0",
+    "lib/woods_map/graph_elements.rb": "38a23de53dd1928ce31b48fc7cf0e21337b5cbc891e3c8457893af9f8579b0c8",
+    "lib/woods_map/neighbourhood_response.rb": "8b953665e891a9749959057f5b817fc5f957c175a3f82cabc61f017c5d18a50c"
+  },
+  "servedAssets": [
+    {
+      "url": "http://127.0.0.1:18480/woods/assets/c4b478c682752593/woods_map/map.css",
+      "sha256": "5ac4dbcbb69206b57ed1ece9cb2554d6f402a6b382d2f30a158fc72d37c76ded"
+    },
+    {
+      "url": "http://127.0.0.1:18480/woods/assets/c4b478c682752593/woods_map/controllers/graph_controller.js",
+      "sha256": "48ff068ed5b30af110d19eba5d12376a53720c1f0ca77574df6b80267434b1f0"
+    }
+  ],
+  "woodsAtCapture": "1545c66fc62f163cd97f273cd3c3556e711e827f",
+  "extractedIndexWoodsRevision": "552f3fe495b1d237e6cc6c36a449221737837531",
+  "testbed": "97a1b394565020411be184ee972ef82627ecb9f8",
+  "runtime": {
+    "ruby": "3.4.10 x86_64-linux",
+    "rails": "8.0.0",
+    "woods": "2.2.1.alpha",
+    "woodsMap": "0.1.0",
+    "loadedWoodsPath": "/opt/data/workspace/suite-transfer-20261211/woods",
+    "loadedMapPath": "/opt/data/workspace/suite-transfer-20261211/woods-map"
+  },
+  "fixture": "rails-8.0 blog, normally extracted gen2; no injected states; shallow git, so Churn unavailable here and covered only by labeled synthetic regressions",
+  "pngs": [
+    {
+      "file": "size-focused-1440.png",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "3feb74faab8dafd77510b760f0c3f2469c21fd3eac025a060302aa52c15f92e0"
+    },
+    {
+      "file": "size-focused-390.png",
+      "width": 390,
+      "height": 1000,
+      "sha256": "aff08f36e2e369b5b77e51b9ccb094fb1281b99b922f4c5647b54fe0e4f98b7a"
+    },
+    {
+      "file": "size-focused-640.png",
+      "width": 640,
+      "height": 1000,
+      "sha256": "1fa29998b6bda79cb73e2462e302c76b60fcf4f40c24210f7a8bb4a818759931"
+    },
+    {
+      "file": "size-focused-960.png",
+      "width": 960,
+      "height": 1000,
+      "sha256": "c98a34718318ba0a2d3579ac5129cd45f3bd797ec2d4980fc077e8d1549e3973"
+    },
+    {
+      "file": "size-owned-edge-1440.png",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "f04120b35ffabf595fed803014c67cd10ff82d0284ccf2bd3e32ea4e511bca25"
+    },
+    {
+      "file": "size-owned-edge-390.png",
+      "width": 390,
+      "height": 1000,
+      "sha256": "f6e4a1a19d0bd90f2b183751f90cf9b9ee1c9a8e0ce8ccc0c1ec83346ecc1b8d"
+    },
+    {
+      "file": "size-owned-edge-640.png",
+      "width": 640,
+      "height": 1000,
+      "sha256": "c68d904a1a0484e3f981805d2e1ac025c278a8613e06a44977fe72fbd885e9d9"
+    },
+    {
+      "file": "size-owned-edge-960.png",
+      "width": 960,
+      "height": 1000,
+      "sha256": "7cf887dae84851b1417cf510c4636f67575cd86069e4bd591c7d477b368a1655"
+    }
+  ],
+  "axe": {
+    "version": "4.14.1",
+    "states": 8,
+    "violations": 0,
+    "incompleteRules": [
+      "color-contrast"
+    ],
+    "limits": "HUD role correction removes aria-prohibited-attr from these scans. Color contrast remains incomplete, including obscured/scrolled content and symbolic controls; no manual closure or accessibility certification."
+  },
+  "systemicAudit": {
+    "exit": 1,
+    "cases": 69,
+    "captured": 39,
+    "missingFixtureHttp404": 30,
+    "baselineLayoutRegressions": 0,
+    "limit": "Fresh canonical audit: PrintRun/PrintRunsController routes absent from small fixture. Not a complete green systemic audit."
+  },
+  "sourceReview": "sa-0-38b5d7f5: no scoped blocker; independently checked12 groups and negative controls restoring old CSS/controller; legitimate single-label fixture correction verified",
+  "tests": {
+    "suite": "1648 examples, 0 failures, 6 pending; seed53540; pending macOS JavaScriptCore only",
+    "browser": "38 browser examples included in full suite",
+    "lint": "487 files, no offenses",
+    "external": "25 desired-contract cases pass; single-Lens-label harness matches current runner and shipped view; original342px duplicate-label failure preserved in history, not a product fix"
+  },
+  "visualReview": "All eight refreshed native captures inspected at100%. Selected card and picker text legible; intentional canvas pan clips other nodes; phone picker second row is below viewport/bottom nav and requires normal page scrolling. No screenshot scaling/sharpening. No physical-device or human usability certification."
+}
