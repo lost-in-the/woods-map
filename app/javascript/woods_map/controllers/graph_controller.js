@@ -156,6 +156,7 @@ export default class extends Controller {
     if (data?.schema_version !== 1) throw new Error("the neighbourhood response has an unknown schema version")
     this.payload = data
     this.panelTarget.hidden = false
+    this.mountExport(true)
     this.show(false)
     if (this.hasPositionsTarget) this.positionsTarget.hidden = false
 
@@ -853,6 +854,27 @@ tintWindow(from, to) {
     }
   }
 
+  // Keep one shared Export menu across no-JS/failed fallback and interactive states.
+  mountExport(interactive) {
+    const menu = this.exportMenu()
+    if (!menu) return
+    if (interactive) {
+      const tools = this.panelTarget?.querySelector(".dh .tools")
+      if (!tools) return
+      const before = this.hasFlowchartTarget && tools.contains(this.flowchartTarget) ? this.flowchartTarget : null
+      tools.insertBefore(menu, before)
+    } else {
+      const tools = this.fallbackTarget?.querySelector(".dh .tools")
+      if (!tools) return
+      tools.insertBefore(menu, tools.querySelector('[data-diagram-target="toggle"]'))
+    }
+  }
+
+  exportMenu() {
+    return this.panelTarget?.querySelector("details.dia-export") ||
+      this.fallbackTarget?.querySelector("details.dia-export") || null
+  }
+
   key(event) {
     if (!this.cy || event.metaKey || event.ctrlKey || event.altKey) return
     const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
@@ -1092,6 +1114,9 @@ tintWindow(from, to) {
   fail(error) {
     this.cy?.destroy()
     this.cy = null
+    this.mountExport(false)
+    this.panelTarget.classList.remove("is-mermaid-view")
+    if (this.hasFlowchartTarget) this.flowchartTarget.setAttribute("aria-pressed", "false")
     this.panelTarget.hidden = true
     if (this.hasPositionsTarget) this.positionsTarget.hidden = true
     this.fallbackTarget.hidden = false

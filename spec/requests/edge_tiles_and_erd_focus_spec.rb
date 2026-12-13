@@ -78,4 +78,24 @@ RSpec.describe 'Edge tile overflow disclosures and ERD focus (woods-map#180, #18
                    .find { |tr| tr.text.include?('FK without association') }
     expect(facts_row.text).not_to include('user_id')
   end
+
+  it 'renders one visible Export menu with .mmd download in the graph fallback without JS' do
+    get '/woods/units/model/User/graph'
+    doc = response.parsed_body
+
+    expect(response).to have_http_status(:ok)
+    expect(doc.css('details.dia-export').size).to eq(1)
+    expect(doc.css('[data-graph-target="panel"][hidden] details.dia-export').size).to eq(0)
+    expect(doc.at_css('#graph-flowchart details.dia-export a[data-mermaid-url][download]')).not_to be_nil
+  end
+
+  it 'renders one visible Export menu with .mmd download in the pinned Trail graph fallback without JS' do
+    get '/woods/trail', params: { pin: %w[model:User model:Micropost] }
+    host = response.parsed_body.at_css('section[aria-labelledby="trail-graph"]')
+
+    expect(response).to have_http_status(:ok)
+    expect(host.css('details.dia-export').size).to eq(1)
+    expect(host.css('[data-graph-target="panel"][hidden] details.dia-export').size).to eq(0)
+    expect(host.at_css('#trail-graph-flowchart details.dia-export a[data-mermaid-url][download]')).not_to be_nil
+  end
 end

@@ -1,0 +1,1 @@
+- Keep incoming foreign-key evidence qualified by database, count bounded simple typed impact routes independently of traversal order, and preserve one reachable Graph Export menu across enhancement and fallback states.

@@ -20,11 +20,12 @@ module WoodsMap
     # @param table [Hash, nil]
     # @return [SchemaView]
     def self.for(repository, unit, table: nil)
+      projection = SchemaFkIdentity.for(repository)
       lookup = ->(name) { repository.unit("table:#{name}", type: 'database_table') }
       new(unit, table: table, model: SchemaFacts.owning_model_for(repository, unit),
                 graph_analysis: repository.graph_analysis, tables: repository.model_tables,
                 repository: repository, table_lookup: lookup,
-                all_incoming_fks: SchemaFacts.incoming_fks_for(repository))
+                all_incoming_fks: projection.incoming_fks, fk_projection: projection)
     end
 
     # @param unit [Hash] a model or database_table unit
@@ -37,19 +38,20 @@ module WoodsMap
     # @param repository [Repository, nil] when given, the ER text comes from Woods' builder (woods#826)
     # @param table_lookup [#call, nil] table name => its database_table unit,
     #   read now for the far side of has_many and has_one
-    # @param all_incoming_fks [Array<Erd::Relation>] enforced DB FKs across the schema
+    # @param all_incoming_fks [Array<SchemaFkIdentity::QualifiedFk, Erd::Relation>] enforced DB FKs
+    # @param fk_projection [SchemaFkIdentity::Projection, nil] qualified repository projection
     def initialize(unit, table: nil, model: nil, graph_analysis: {}, tables: {}, repository: nil, # rubocop:disable Metrics/ParameterLists
-                   table_lookup: nil, all_incoming_fks: [])
+                   table_lookup: nil, all_incoming_fks: [], fk_projection: nil)
       @unit = unit
       @repository = repository
       @tables = tables
       @metadata = unit['metadata'] || {}
-      @table = table
       @model = model
       @table_metadata = metadata_of(table || (table_unit? ? unit : nil))
       @assoc_metadata = metadata_of(model || (table_unit? ? nil : unit))
       @analysis = graph_analysis
       @all_incoming_fks = all_incoming_fks
+      @fk_projection = fk_projection
       @incoming = IncomingForeignKeys.new(table_name, table_lookup, incoming_associations.map { |a| target_table(a) })
     end
 
@@ -71,14 +73,10 @@ module WoodsMap
     end
 
     # @return [Array<Association>]
-    def associations
-      Array(@assoc_metadata['associations']).map { |a| build_association(a) }
-    end
+    def associations = Array(@assoc_metadata['associations']).map { |a| build_association(a) }
 
     # @return [Array<Column>]
-    def columns
-      Array(@metadata['columns'].presence || @table_metadata['columns']).map { |c| build_column(c) }
-    end
+    def columns = Array(@metadata['columns'].presence || @table_metadata['columns']).map { |c| build_column(c) }
 
     # @return [Boolean] whether the unit publishes its callbacks, so an empty writer list is a finding
     def callbacks_published? = @metadata['callbacks'].is_a?(Array)
@@ -92,7 +90,8 @@ module WoodsMap
 
       SchemaFacts.new(table_name: table_name, assoc_metadata: @assoc_metadata, foreign_keys: foreign_keys,
                       analysis: @analysis, unmodelled_table: table_unit? && @model.nil?,
-                      database: @metadata['database'], all_incoming_fks: @all_incoming_fks, tables: @tables).rows
+                      database: target_database, all_incoming_fks: @all_incoming_fks, tables: @tables,
+                      fk_projection: @fk_projection).rows
     end
 
     # Mermaid erDiagram text for this table and one hop of associations. The
@@ -125,6 +124,8 @@ module WoodsMap
     private
 
     def metadata_of(record) = record&.dig('metadata') || {}
+
+    def target_database = @metadata['database'].presence || (table_unit? ? nil : @table_metadata['database'].presence)
 
     def build_association(assoc)
       fk = assoc['through'] ? nil : assoc['foreign_key']

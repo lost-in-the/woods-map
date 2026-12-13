@@ -1,0 +1,111 @@
+{
+  "imageCount": 12,
+  "jsHash": "7a17bd7932db3dcfcb2c6d9fc8ec172c52c8131f0a84c0c08287ca685afc334f",
+  "cssHash": "a1050643820a390c448cde88b6c12376174d2faecb2195a4a6f4b1616d71db58",
+  "rows": [
+    {
+      "width": 1440,
+      "nativeEnhanced": {
+        "pointHit": true,
+        "viewportWidth": 1440,
+        "pointerDownload": "trail-pinned-graph.mmd",
+        "keyboardCopyFocus": true,
+        "keyboardDownload": "trail-pinned-graph.mmd"
+      },
+      "nativeFailed": {
+        "pointHit": true,
+        "viewportWidth": 1440,
+        "pointerDownload": "trail-pinned-graph.mmd",
+        "keyboardCopyFocus": true,
+        "keyboardDownload": "trail-pinned-graph.mmd"
+      },
+      "screenshots": 3,
+      "automatedAxeViolations": 0,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 27
+        }
+      ],
+      "errors": []
+    },
+    {
+      "width": 960,
+      "nativeEnhanced": {
+        "pointHit": true,
+        "viewportWidth": 960,
+        "pointerDownload": "trail-pinned-graph.mmd",
+        "keyboardCopyFocus": true,
+        "keyboardDownload": "trail-pinned-graph.mmd"
+      },
+      "nativeFailed": {
+        "pointHit": true,
+        "viewportWidth": 960,
+        "pointerDownload": "trail-pinned-graph.mmd",
+        "keyboardCopyFocus": true,
+        "keyboardDownload": "trail-pinned-graph.mmd"
+      },
+      "screenshots": 3,
+      "automatedAxeViolations": 0,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 33
+        }
+      ],
+      "errors": []
+    },
+    {
+      "width": 640,
+      "nativeEnhanced": {
+        "pointHit": true,
+        "viewportWidth": 640,
+        "pointerDownload": "trail-pinned-graph.mmd",
+        "keyboardCopyFocus": true,
+        "keyboardDownload": "trail-pinned-graph.mmd"
+      },
+      "nativeFailed": {
+        "pointHit": true,
+        "viewportWidth": 640,
+        "pointerDownload": "trail-pinned-graph.mmd",
+        "keyboardCopyFocus": true,
+        "keyboardDownload": "trail-pinned-graph.mmd"
+      },
+      "screenshots": 3,
+      "automatedAxeViolations": 0,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 31
+        }
+      ],
+      "errors": []
+    },
+    {
+      "width": 390,
+      "nativeEnhanced": {
+        "pointHit": true,
+        "viewportWidth": 390,
+        "pointerDownload": "trail-pinned-graph.mmd",
+        "keyboardCopyFocus": true,
+        "keyboardDownload": "trail-pinned-graph.mmd"
+      },
+      "nativeFailed": {
+        "pointHit": true,
+        "viewportWidth": 390,
+        "pointerDownload": "trail-pinned-graph.mmd",
+        "keyboardCopyFocus": true,
+        "keyboardDownload": "trail-pinned-graph.mmd"
+      },
+      "screenshots": 3,
+      "automatedAxeViolations": 0,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 32
+        }
+      ],
+      "errors": []
+    }
+  ]
+}

@@ -79,10 +79,22 @@ RSpec.describe 'Thread-safety, single-flight caching, and Guide SSE limits (#202
     it 'rejects a stream with 429 when guide_max_concurrent_streams is reached' do
       WoodsMap.configuration.guide_enabled = true
       WoodsMap.configuration.guide_max_concurrent_streams = 1
-      allow(WoodsMap::GuideStreamsController).to receive(:acquire_stream_slot).and_return(false)
+      WoodsMap.configuration.guide_chat_factory = -> { raise 'Denied streams must not open a chat' }
+      allow(WoodsMap::GuideStreamsController).to receive(:acquire_stream_slot).with(1).and_return(false)
 
       get '/woods/guide/questions/0123456789abcdef/stream'
       expect(response).to have_http_status(:too_many_requests)
+      expect(WoodsMap::GuideStreamsController).to have_received(:acquire_stream_slot).with(1)
+    end
+
+    it 'refuses an unavailable Guide before attempting to acquire a stream slot' do
+      WoodsMap.configuration.guide_enabled = true
+      allow(WoodsMap::Guide).to receive(:ruby_supported?).and_return(false)
+      allow(WoodsMap::GuideStreamsController).to receive(:acquire_stream_slot)
+
+      get '/woods/guide/questions/0123456789abcdef/stream'
+      expect(response).to have_http_status(:not_found)
+      expect(WoodsMap::GuideStreamsController).not_to have_received(:acquire_stream_slot)
     end
   end
 end

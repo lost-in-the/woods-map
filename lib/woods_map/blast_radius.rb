@@ -162,46 +162,43 @@ module WoodsMap
       Array(value).flat_map { |v| v.to_s.split(',') }.map(&:strip).reject(&:empty?).uniq
     end
 
-    # Breadth first over the reverse edges, keeping the shortest path per typed
-    # unit and counting distinct simple routes level-synchronously up to {@depth},
-    # never re-entering focus or mutating the active frontier's counts in place.
+    # Breadth first over the reverse edges for shortest distance and witness
+    # per typed unit, paired with {BlastPathCounter} for exact bounded simple
+    # typed route counts up to {@depth} independent of neighbour order.
     def collect
-      state = { focus_set: focus.to_set, total: Hash.new(0), by_key: {} }
-      level_paths = focus.to_h { |id| [[id, type_of(id)], 1] }
+      focus_set = focus.to_set
+      by_key = {}
       frontier = focus.map { |id| [id, type_of(id), 0, []] }
-      @depth.times { frontier, level_paths = step_level(frontier, level_paths, state) }
-      state[:by_key].each { |key, affected| affected.path_count = [state[:total].fetch(key, 1), MAX_PATHS].min }
-      state[:by_key].values
+      @depth.times { frontier = step_level(frontier, focus_set, by_key) }
+      counts = BlastPathCounter.new(@graph, focus: focus, depth: @depth, cap: MAX_PATHS).counts
+      by_key.each { |key, affected| affected.path_count = counts.fetch(key, 1) }
+      by_key.values
     end
 
-    def step_level(frontier, level_paths, state)
+    def step_level(frontier, focus_set, by_key)
       next_frontier = []
-      next_paths = Hash.new(0)
-      frontier.each { |node| step_edges(node, level_paths.fetch(node[0, 2], 1), state, next_paths, next_frontier) }
-      next_paths.each { |key, count| state[:total][key] = [state[:total][key] + count, MAX_PATHS].min }
-      [next_frontier, next_paths]
+      frontier.each { |node| step_edges(node, focus_set, by_key, next_frontier) }
+      next_frontier
     end
 
-    def step_edges(node, add, state, next_paths, next_frontier)
+    def step_edges(node, focus_set, by_key, next_frontier)
       seen = Set.new
       Array(@graph.dig('reverse_via', node[0])).each do |edge|
         key = [edge['source'].to_s, (edge['source_type'] || type_of(edge['source'].to_s)).to_s]
-        next if skip_edge?(node, key, state[:focus_set]) || !seen.add?(key)
+        next if skip_edge?(node, key, focus_set) || !seen.add?(key) || by_key.key?(key)
 
-        next_paths[key] = [next_paths[key] + add, MAX_PATHS].min
-        record_affected(node, key, edge, state, next_frontier) unless state[:by_key].key?(key)
+        record_affected(node, key, edge, by_key, next_frontier)
       end
     end
 
-    def record_affected(node, key, edge, state, next_frontier)
+    def record_affected(node, key, edge, by_key, next_frontier)
       record = build_affected(node, key, edge)
-      state[:by_key][key] = record
+      by_key[key] = record
       next_frontier << [key[0], key[1], record.distance, record.path]
     end
 
     def skip_edge?(node, key, focus_set)
-      key == node[0, 2] || focus_set.include?(key[0]) ||
-        node[3].any? { |from, _via, to| from == key[0] || to == key[0] }
+      key == node[0, 2] || focus_set.include?(key[0])
     end
 
     def build_affected(node, key, edge)

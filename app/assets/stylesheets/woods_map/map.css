@@ -1709,7 +1709,6 @@ html.no-js .wm .amb-pop[hidden]{display:block}
   .wm .main > .sec .dia .dh .tools{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:var(--s2);margin-top:var(--s1)}
   .wm .main > .sec .dia .dh .tools::-webkit-scrollbar{display:none}
   .wm .main > .sec .dia .dh .tools > *{flex:none;white-space:nowrap}
-  .wm .main > .sec .dia .dh .tools:has(.dia-export[open]){overflow:visible}
   .wm .main > .sec .dia .dw{padding:var(--s3) var(--s4)}
   .wm .main > .sec .dia .legend{padding:var(--s2) var(--s4)}
   .wm .main > .sec.gtimeline .scrub{padding:var(--s3) var(--s4)}
@@ -1791,6 +1790,10 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .dia{overflow:visible}
 .wm .dia > .dh{border-top-left-radius:var(--r-frame);border-top-right-radius:var(--r-frame)}
 .wm .dia > :last-child{border-bottom-left-radius:var(--r-frame);border-bottom-right-radius:var(--r-frame)}
+.wm .dia .dh:has(.dia-export[open]){position:relative;z-index:6;overflow:visible}
+@container wm (min-width:640px){
+  .wm .dia .dh .tools:has(.dia-export[open]){overflow:visible}
+}
 .wm .dia .dh .tools .dia-export{position:relative;display:inline-flex}
 .wm .dia .dh .tools .dia-export > summary{list-style:none}
 .wm .dia .dh .tools .dia-export > summary::-webkit-details-marker{display:none}
@@ -1800,7 +1803,8 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .dia .dh .tools .dia-export-menu .tool:hover{border-color:var(--rule);background:var(--hover)}
 .wm .dia .dh .tools .dia-export-menu .lyr{padding:2px var(--s2);white-space:normal}
 @container wm (max-width:639px){
-  .wm .dia .dh .tools .dia-export-menu{left:0;right:auto}
+  .wm .dia .dh .tools .dia-export{position:static}
+  .wm .dia .dh .tools .dia-export-menu{right:var(--s4);left:auto;max-width:calc(100% - 2 * var(--s4));box-sizing:border-box}
   .wm .dia > .dh,.wm .dia > :last-child{border-radius:0}
 }
 

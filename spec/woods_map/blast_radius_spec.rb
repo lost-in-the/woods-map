@@ -88,6 +88,28 @@ RSpec.describe WoodsMap::BlastRadius do
         'C' => [{ 'source' => 'A', 'source_type' => 'model', 'via' => 'has_many' }] }
     end
 
+    def edge(source, type: 'model', via: 'belongs_to')
+      { 'source' => source, 'source_type' => type, 'via' => via }
+    end
+
+    # Independent brute-force simple typed path enumerator for small test graphs.
+    def enumerate_simple_paths(reverse_via:, depth:, focus: ['Focus'])
+      counts = Hash.new(0)
+      focus.each { |id| walk_simple_paths(reverse_via, focus.to_set, [[id, 'model']], depth, counts) }
+      counts.transform_values { |c| [c, described_class::MAX_PATHS].min }
+    end
+
+    def walk_simple_paths(reverse_via, focus_set, visited, remaining, counts)
+      return if remaining.zero?
+
+      Array(reverse_via[visited.last[0]]).map { |e| [e['source'], e['source_type'] || 'model'] }.uniq.each do |nxt|
+        next if focus_set.include?(nxt[0]) || visited.include?(nxt)
+
+        counts[nxt] += 1
+        walk_simple_paths(reverse_via, focus_set, visited + [nxt], remaining - 1, counts)
+      end
+    end
+
     it 'counts paths level-synchronously without mid-frontier mutation or cyclic return inflation' do
       nodes = %w[Focus A B C].index_with { { 'type' => 'model' } }
       counts = lambda do |depth|
@@ -96,7 +118,57 @@ RSpec.describe WoodsMap::BlastRadius do
       end
       expect(counts.call(1)).to eq('A' => 1, 'B' => 1)
       expect(counts.call(2)).to eq('A' => 2, 'B' => 2, 'C' => 1)
-      expect(counts.call(3)['A']).to eq(2)
+      expect(counts.call(3)).to eq('A' => 2, 'B' => 2, 'C' => 2)
+    end
+
+    it 'propagates unequal-length DAG arrivals while keeping shortest distance and witness' do
+      nodes = %w[Focus A B C].index_with { { 'type' => 'model' } }
+      edges = { 'Focus' => [edge('A'), edge('B')], 'A' => [edge('B')], 'B' => [edge('C')] }
+      rows = stub_radius(nodes: nodes, reverse_via: edges, depth: 3).affected
+      by_id = rows.index_by(&:identifier)
+
+      expect(rows.to_h { |a| [a.identifier, a.path_count] }).to eq('A' => 1, 'B' => 2, 'C' => 2)
+      expect([by_id['C'].distance, by_id['C'].from]).to eq([2, 'B'])
+    end
+
+    it 'counts alternate-intermediate cycles identically regardless of focus neighbour order' do
+      nodes = %w[Focus A B C].index_with { { 'type' => 'model' } }
+      ab_edges = { 'Focus' => [edge('A'), edge('B')], 'A' => [edge('C')], 'B' => [edge('C')], 'C' => [edge('A')] }
+      ba_edges = ab_edges.merge('Focus' => [edge('B'), edge('A')])
+      expected = enumerate_simple_paths(reverse_via: ab_edges, depth: 3).transform_keys(&:first)
+
+      ab_counts = stub_radius(nodes: nodes, reverse_via: ab_edges, depth: 3).affected
+                                                                            .to_h { |a| [a.identifier, a.path_count] }
+      ba_counts = stub_radius(nodes: nodes, reverse_via: ba_edges, depth: 3).affected
+                                                                            .to_h { |a| [a.identifier, a.path_count] }
+      expect(expected).to eq('A' => 2, 'B' => 1, 'C' => 2)
+      expect(ab_counts).to eq(expected)
+      expect(ba_counts).to eq(expected)
+    end
+
+    it 'counts distinct typed homonym routes, dedupes parallel edges, and excludes focus reentry or self-loops' do
+      nodes = { 'Focus' => { 'type' => 'model' }, 'X' => { 'type' => 'database_view' }, 'Y' => { 'type' => 'model' } }
+      edges = {
+        'Focus' => [edge('X', type: 'database_view'), edge('X', type: 'factory', via: 'a'),
+                    edge('X', type: 'factory', via: 'b')],
+        'X' => [edge('Y'), edge('Focus'), edge('X', type: 'factory')]
+      }
+      rows = stub_radius(nodes: nodes, reverse_via: edges, depth: 3).affected
+                                                                    .to_h { |a| [[a.identifier, a.type], a.path_count] }
+
+      expect(rows).to eq(%w[X database_view] => 1, %w[X factory] => 2, %w[Y model] => 3)
+    end
+
+    it 'combines direct and longer paths and caps path_count at MAX_PATHS' do
+      mids = (1..100).map { |i| "Mid#{i}" }
+      nodes = (%w[Focus Target] + mids).index_with { { 'type' => 'model' } }
+      edges = { 'Focus' => [edge('Target')] + mids.map { |m| edge(m) } }
+      mids.each { |m| edges[m] = [edge('Target')] }
+      depth1 = stub_radius(nodes: nodes, reverse_via: edges, depth: 1).affected.find { |a| a.identifier == 'Target' }
+      depth2 = stub_radius(nodes: nodes, reverse_via: edges, depth: 2).affected.find { |a| a.identifier == 'Target' }
+
+      expect([depth1.distance, depth1.path_count]).to eq([1, 1])
+      expect([depth2.distance, depth2.path_count]).to eq([1, described_class::MAX_PATHS])
     end
 
     it 'keeps typed homonyms distinct in affected and avoids Mermaid node_id collisions (X35)' do

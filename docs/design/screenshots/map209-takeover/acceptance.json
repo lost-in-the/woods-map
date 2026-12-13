@@ -1,0 +1,566 @@
+{
+  "jsHash": "7a17bd7932db3dcfcb2c6d9fc8ec172c52c8131f0a84c0c08287ca685afc334f",
+  "cssHash": "a1050643820a390c448cde88b6c12376174d2faecb2195a4a6f4b1616d71db58",
+  "rows": [
+    {
+      "width": 1440,
+      "evidence": "real mounted retained Rails8 testbed gen2; native DPR1; explicit forced503 for failure state",
+      "states": {
+        "noJS": {
+          "total": 1,
+          "visible": 1,
+          "enhanced": false,
+          "graphError": null,
+          "pins": [
+            "model:Post",
+            "job:NotifySubscribersJob",
+            "mailer:MailingListMailer"
+          ],
+          "dpr": 1,
+          "fonts": "loaded",
+          "overflow": false
+        },
+        "enhanced": {
+          "total": 1,
+          "visible": 1,
+          "enhanced": true,
+          "graphError": null,
+          "pins": [
+            "model:Post",
+            "job:NotifySubscribersJob",
+            "mailer:MailingListMailer"
+          ],
+          "dpr": 1,
+          "fonts": "loaded",
+          "overflow": false
+        },
+        "mermaid": {
+          "total": 1,
+          "visible": 1,
+          "enhanced": true,
+          "graphError": null,
+          "pins": [
+            "model:Post",
+            "job:NotifySubscribersJob",
+            "mailer:MailingListMailer"
+          ],
+          "dpr": 1,
+          "fonts": "loaded",
+          "overflow": false
+        },
+        "returned": {
+          "total": 1,
+          "visible": 1,
+          "enhanced": true,
+          "graphError": null,
+          "pins": [
+            "model:Post",
+            "job:NotifySubscribersJob",
+            "mailer:MailingListMailer"
+          ],
+          "dpr": 1,
+          "fonts": "loaded",
+          "overflow": false
+        },
+        "forcedFailure": {
+          "total": 1,
+          "visible": 1,
+          "enhanced": false,
+          "graphError": "error",
+          "pins": [
+            "model:Post",
+            "job:NotifySubscribersJob",
+            "mailer:MailingListMailer"
+          ],
+          "dpr": 1,
+          "fonts": "loaded",
+          "overflow": false
+        }
+      },
+      "assets": [
+        {
+          "url": "http://127.0.0.1:18480/woods/assets/f6ef24e2074c1f5f/woods_map/map.css",
+          "sha256": "a1050643820a390c448cde88b6c12376174d2faecb2195a4a6f4b1616d71db58"
+        },
+        {
+          "url": "http://127.0.0.1:18480/woods/assets/f6ef24e2074c1f5f/woods_map/controllers/graph_controller.js",
+          "sha256": "7a17bd7932db3dcfcb2c6d9fc8ec172c52c8131f0a84c0c08287ca685afc334f"
+        }
+      ],
+      "screenshots": [
+        {
+          "file": "pinned-nojs-1440.png",
+          "width": 1440,
+          "height": 1000,
+          "sha256": "66b685e00021c8440218ac8112500d22d3a7f3bb1d0d791301ffac387c580b84"
+        },
+        {
+          "file": "pinned-enhanced-1440.png",
+          "width": 1440,
+          "height": 1000,
+          "sha256": "6003005b61a9a3f6d4881cdcd46c1ce60e27eaac77e0fa095e0148cff8a014ac"
+        },
+        {
+          "file": "pinned-failed-1440.png",
+          "width": 1440,
+          "height": 1000,
+          "sha256": "89d89796715e156e1865c30d12278725bc91198c554aee2db0d65c60653545f7"
+        }
+      ],
+      "errors": [],
+      "copy": {
+        "controller": "shipped copy controller; clipboard sink mocked",
+        "matchesInline": true
+      },
+      "download": {
+        "url": "/woods/trail.mmd?pin%5B%5D=model%3APost&pin%5B%5D=job%3ANotifySubscribersJob&pin%5B%5D=mailer%3AMailingListMailer&view=graph",
+        "status": 200,
+        "textBytes": 389
+      },
+      "nativeEnhanced": {
+        "pointHit": true,
+        "viewportWidth": 1440,
+        "pointerDownload": "trail-pinned-graph.mmd",
+        "keyboardCopyFocus": true,
+        "keyboardDownload": "trail-pinned-graph.mmd"
+      },
+      "nativeFailed": {
+        "pointHit": true,
+        "viewportWidth": 1440,
+        "pointerDownload": "trail-pinned-graph.mmd",
+        "keyboardCopyFocus": true,
+        "keyboardDownload": "trail-pinned-graph.mmd"
+      },
+      "axe": {
+        "version": "4.14.1",
+        "violations": [],
+        "incomplete": [
+          {
+            "id": "color-contrast",
+            "nodes": 27
+          }
+        ]
+      }
+    },
+    {
+      "width": 960,
+      "evidence": "real mounted retained Rails8 testbed gen2; native DPR1; explicit forced503 for failure state",
+      "states": {
+        "noJS": {
+          "total": 1,
+          "visible": 1,
+          "enhanced": false,
+          "graphError": null,
+          "pins": [
+            "model:Post",
+            "job:NotifySubscribersJob",
+            "mailer:MailingListMailer"
+          ],
+          "dpr": 1,
+          "fonts": "loaded",
+          "overflow": false
+        },
+        "enhanced": {
+          "total": 1,
+          "visible": 1,
+          "enhanced": true,
+          "graphError": null,
+          "pins": [
+            "model:Post",
+            "job:NotifySubscribersJob",
+            "mailer:MailingListMailer"
+          ],
+          "dpr": 1,
+          "fonts": "loaded",
+          "overflow": false
+        },
+        "mermaid": {
+          "total": 1,
+          "visible": 1,
+          "enhanced": true,
+          "graphError": null,
+          "pins": [
+            "model:Post",
+            "job:NotifySubscribersJob",
+            "mailer:MailingListMailer"
+          ],
+          "dpr": 1,
+          "fonts": "loaded",
+          "overflow": false
+        },
+        "returned": {
+          "total": 1,
+          "visible": 1,
+          "enhanced": true,
+          "graphError": null,
+          "pins": [
+            "model:Post",
+            "job:NotifySubscribersJob",
+            "mailer:MailingListMailer"
+          ],
+          "dpr": 1,
+          "fonts": "loaded",
+          "overflow": false
+        },
+        "forcedFailure": {
+          "total": 1,
+          "visible": 1,
+          "enhanced": false,
+          "graphError": "error",
+          "pins": [
+            "model:Post",
+            "job:NotifySubscribersJob",
+            "mailer:MailingListMailer"
+          ],
+          "dpr": 1,
+          "fonts": "loaded",
+          "overflow": false
+        }
+      },
+      "assets": [
+        {
+          "url": "http://127.0.0.1:18480/woods/assets/f6ef24e2074c1f5f/woods_map/map.css",
+          "sha256": "a1050643820a390c448cde88b6c12376174d2faecb2195a4a6f4b1616d71db58"
+        },
+        {
+          "url": "http://127.0.0.1:18480/woods/assets/f6ef24e2074c1f5f/woods_map/controllers/graph_controller.js",
+          "sha256": "7a17bd7932db3dcfcb2c6d9fc8ec172c52c8131f0a84c0c08287ca685afc334f"
+        }
+      ],
+      "screenshots": [
+        {
+          "file": "pinned-nojs-960.png",
+          "width": 960,
+          "height": 1000,
+          "sha256": "90d1d8ccbedab912bf7555585046e0ad5c801188e5d1707fa562bc4fe5254369"
+        },
+        {
+          "file": "pinned-enhanced-960.png",
+          "width": 960,
+          "height": 1000,
+          "sha256": "9cf29acc35088d0d04eb5810deb5bc8f9055556bd74b3a4336b470acdb0cee4f"
+        },
+        {
+          "file": "pinned-failed-960.png",
+          "width": 960,
+          "height": 1000,
+          "sha256": "fff3561805428d7bc6907b2348d4d8be6598777e500051ffd30999e35bde18be"
+        }
+      ],
+      "errors": [],
+      "copy": {
+        "controller": "shipped copy controller; clipboard sink mocked",
+        "matchesInline": true
+      },
+      "download": {
+        "url": "/woods/trail.mmd?pin%5B%5D=model%3APost&pin%5B%5D=job%3ANotifySubscribersJob&pin%5B%5D=mailer%3AMailingListMailer&view=graph",
+        "status": 200,
+        "textBytes": 389
+      },
+      "nativeEnhanced": {
+        "pointHit": true,
+        "viewportWidth": 960,
+        "pointerDownload": "trail-pinned-graph.mmd",
+        "keyboardCopyFocus": true,
+        "keyboardDownload": "trail-pinned-graph.mmd"
+      },
+      "nativeFailed": {
+        "pointHit": true,
+        "viewportWidth": 960,
+        "pointerDownload": "trail-pinned-graph.mmd",
+        "keyboardCopyFocus": true,
+        "keyboardDownload": "trail-pinned-graph.mmd"
+      },
+      "axe": {
+        "version": "4.14.1",
+        "violations": [],
+        "incomplete": [
+          {
+            "id": "color-contrast",
+            "nodes": 33
+          }
+        ]
+      }
+    },
+    {
+      "width": 640,
+      "evidence": "real mounted retained Rails8 testbed gen2; native DPR1; explicit forced503 for failure state",
+      "states": {
+        "noJS": {
+          "total": 1,
+          "visible": 1,
+          "enhanced": false,
+          "graphError": null,
+          "pins": [
+            "model:Post",
+            "job:NotifySubscribersJob",
+            "mailer:MailingListMailer"
+          ],
+          "dpr": 1,
+          "fonts": "loaded",
+          "overflow": false
+        },
+        "enhanced": {
+          "total": 1,
+          "visible": 1,
+          "enhanced": true,
+          "graphError": null,
+          "pins": [
+            "model:Post",
+            "job:NotifySubscribersJob",
+            "mailer:MailingListMailer"
+          ],
+          "dpr": 1,
+          "fonts": "loaded",
+          "overflow": false
+        },
+        "mermaid": {
+          "total": 1,
+          "visible": 1,
+          "enhanced": true,
+          "graphError": null,
+          "pins": [
+            "model:Post",
+            "job:NotifySubscribersJob",
+            "mailer:MailingListMailer"
+          ],
+          "dpr": 1,
+          "fonts": "loaded",
+          "overflow": false
+        },
+        "returned": {
+          "total": 1,
+          "visible": 1,
+          "enhanced": true,
+          "graphError": null,
+          "pins": [
+            "model:Post",
+            "job:NotifySubscribersJob",
+            "mailer:MailingListMailer"
+          ],
+          "dpr": 1,
+          "fonts": "loaded",
+          "overflow": false
+        },
+        "forcedFailure": {
+          "total": 1,
+          "visible": 1,
+          "enhanced": false,
+          "graphError": "error",
+          "pins": [
+            "model:Post",
+            "job:NotifySubscribersJob",
+            "mailer:MailingListMailer"
+          ],
+          "dpr": 1,
+          "fonts": "loaded",
+          "overflow": false
+        }
+      },
+      "assets": [
+        {
+          "url": "http://127.0.0.1:18480/woods/assets/f6ef24e2074c1f5f/woods_map/map.css",
+          "sha256": "a1050643820a390c448cde88b6c12376174d2faecb2195a4a6f4b1616d71db58"
+        },
+        {
+          "url": "http://127.0.0.1:18480/woods/assets/f6ef24e2074c1f5f/woods_map/controllers/graph_controller.js",
+          "sha256": "7a17bd7932db3dcfcb2c6d9fc8ec172c52c8131f0a84c0c08287ca685afc334f"
+        }
+      ],
+      "screenshots": [
+        {
+          "file": "pinned-nojs-640.png",
+          "width": 640,
+          "height": 1000,
+          "sha256": "c1fd093e5ee71f5001fe8426fa93e7b754ee4475aa22e6247dfaa6cdc0438913"
+        },
+        {
+          "file": "pinned-enhanced-640.png",
+          "width": 640,
+          "height": 1000,
+          "sha256": "44b058ab1a61a3b750ef94555113d93eeddcc3b6fab2584d509fee90799e4683"
+        },
+        {
+          "file": "pinned-failed-640.png",
+          "width": 640,
+          "height": 1000,
+          "sha256": "20757379a742563beaaff559f4409f5c2a98f9add57f1ce703804a4d5a1239d1"
+        }
+      ],
+      "errors": [],
+      "copy": {
+        "controller": "shipped copy controller; clipboard sink mocked",
+        "matchesInline": true
+      },
+      "download": {
+        "url": "/woods/trail.mmd?pin%5B%5D=model%3APost&pin%5B%5D=job%3ANotifySubscribersJob&pin%5B%5D=mailer%3AMailingListMailer&view=graph",
+        "status": 200,
+        "textBytes": 389
+      },
+      "nativeEnhanced": {
+        "pointHit": true,
+        "viewportWidth": 640,
+        "pointerDownload": "trail-pinned-graph.mmd",
+        "keyboardCopyFocus": true,
+        "keyboardDownload": "trail-pinned-graph.mmd"
+      },
+      "nativeFailed": {
+        "pointHit": true,
+        "viewportWidth": 640,
+        "pointerDownload": "trail-pinned-graph.mmd",
+        "keyboardCopyFocus": true,
+        "keyboardDownload": "trail-pinned-graph.mmd"
+      },
+      "axe": {
+        "version": "4.14.1",
+        "violations": [],
+        "incomplete": [
+          {
+            "id": "color-contrast",
+            "nodes": 31
+          }
+        ]
+      }
+    },
+    {
+      "width": 390,
+      "evidence": "real mounted retained Rails8 testbed gen2; native DPR1; explicit forced503 for failure state",
+      "states": {
+        "noJS": {
+          "total": 1,
+          "visible": 1,
+          "enhanced": false,
+          "graphError": null,
+          "pins": [
+            "model:Post",
+            "job:NotifySubscribersJob",
+            "mailer:MailingListMailer"
+          ],
+          "dpr": 1,
+          "fonts": "loaded",
+          "overflow": false
+        },
+        "enhanced": {
+          "total": 1,
+          "visible": 1,
+          "enhanced": true,
+          "graphError": null,
+          "pins": [
+            "model:Post",
+            "job:NotifySubscribersJob",
+            "mailer:MailingListMailer"
+          ],
+          "dpr": 1,
+          "fonts": "loaded",
+          "overflow": false
+        },
+        "mermaid": {
+          "total": 1,
+          "visible": 1,
+          "enhanced": true,
+          "graphError": null,
+          "pins": [
+            "model:Post",
+            "job:NotifySubscribersJob",
+            "mailer:MailingListMailer"
+          ],
+          "dpr": 1,
+          "fonts": "loaded",
+          "overflow": false
+        },
+        "returned": {
+          "total": 1,
+          "visible": 1,
+          "enhanced": true,
+          "graphError": null,
+          "pins": [
+            "model:Post",
+            "job:NotifySubscribersJob",
+            "mailer:MailingListMailer"
+          ],
+          "dpr": 1,
+          "fonts": "loaded",
+          "overflow": false
+        },
+        "forcedFailure": {
+          "total": 1,
+          "visible": 1,
+          "enhanced": false,
+          "graphError": "error",
+          "pins": [
+            "model:Post",
+            "job:NotifySubscribersJob",
+            "mailer:MailingListMailer"
+          ],
+          "dpr": 1,
+          "fonts": "loaded",
+          "overflow": false
+        }
+      },
+      "assets": [
+        {
+          "url": "http://127.0.0.1:18480/woods/assets/f6ef24e2074c1f5f/woods_map/map.css",
+          "sha256": "a1050643820a390c448cde88b6c12376174d2faecb2195a4a6f4b1616d71db58"
+        },
+        {
+          "url": "http://127.0.0.1:18480/woods/assets/f6ef24e2074c1f5f/woods_map/controllers/graph_controller.js",
+          "sha256": "7a17bd7932db3dcfcb2c6d9fc8ec172c52c8131f0a84c0c08287ca685afc334f"
+        }
+      ],
+      "screenshots": [
+        {
+          "file": "pinned-nojs-390.png",
+          "width": 390,
+          "height": 1000,
+          "sha256": "ee7078018d6e296a862fedc73deb128bd3e724aa3809cbb4d98e26bbef7c5f5a"
+        },
+        {
+          "file": "pinned-enhanced-390.png",
+          "width": 390,
+          "height": 1000,
+          "sha256": "e3ed64eb8089fbd9fb189e28d7f4f992667aec9809c92bf49bad1bd18f23b6df"
+        },
+        {
+          "file": "pinned-failed-390.png",
+          "width": 390,
+          "height": 1000,
+          "sha256": "7312cf5b18a2ddeacc7377ddf727542e8bd9e0df91583b17c77fa942df3f89b3"
+        }
+      ],
+      "errors": [],
+      "copy": {
+        "controller": "shipped copy controller; clipboard sink mocked",
+        "matchesInline": true
+      },
+      "download": {
+        "url": "/woods/trail.mmd?pin%5B%5D=model%3APost&pin%5B%5D=job%3ANotifySubscribersJob&pin%5B%5D=mailer%3AMailingListMailer&view=graph",
+        "status": 200,
+        "textBytes": 389
+      },
+      "nativeEnhanced": {
+        "pointHit": true,
+        "viewportWidth": 390,
+        "pointerDownload": "trail-pinned-graph.mmd",
+        "keyboardCopyFocus": true,
+        "keyboardDownload": "trail-pinned-graph.mmd"
+      },
+      "nativeFailed": {
+        "pointHit": true,
+        "viewportWidth": 390,
+        "pointerDownload": "trail-pinned-graph.mmd",
+        "keyboardCopyFocus": true,
+        "keyboardDownload": "trail-pinned-graph.mmd"
+      },
+      "axe": {
+        "version": "4.14.1",
+        "violations": [],
+        "incomplete": [
+          {
+            "id": "color-contrast",
+            "nodes": 32
+          }
+        ]
+      }
+    }
+  ]
+}
