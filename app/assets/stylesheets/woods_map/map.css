@@ -113,7 +113,9 @@ html.js .wm .tbl.grouped tr.sub:not(.open){display:none}
 .wm .share{position:relative}
 .wm .share > summary{list-style:none}
 .wm .share > summary::-webkit-details-marker{display:none}
-.wm .share-panel{position:absolute;right:0;top:calc(100% + var(--s2));z-index:8;width:min(380px,calc(100cqw - 2 * var(--s5)));max-height:calc(100dvh - var(--bar-h,48px) - 80px - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;padding:var(--s3) var(--s4);background:var(--panel);border:1px solid var(--rule2);border-radius:var(--r-ctl);box-shadow:0 2px 8px rgba(0,0,0,.35);display:grid;gap:var(--s2);color:var(--text);font-size:var(--fs-12)}
+.wm .share-panel{position:absolute;right:0;top:calc(100% + var(--s2));z-index:8;width:min(380px,calc(100cqw - 2 * var(--s5)));max-height:calc(100dvh - var(--bar-h,48px) - 80px - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;scroll-padding-top:56px;box-sizing:border-box;padding:var(--s3) var(--s4);background:var(--panel);border:1px solid var(--rule2);border-radius:var(--r-ctl);box-shadow:0 2px 8px rgba(0,0,0,.35);display:grid;gap:var(--s2);color:var(--text);font-size:var(--fs-12)}
+.wm .share-panel .sh-head{position:sticky;top:0;z-index:2;margin:calc(-1 * var(--s3)) calc(-1 * var(--s4)) 0;padding:var(--s2) var(--s4);display:flex;align-items:center;justify-content:space-between;gap:var(--s2);background:var(--raised);border-bottom:1px solid var(--rule)}
+.wm .share-panel .sh-close{margin-left:auto;min-height:28px;padding:0 var(--s2);display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
 .wm .share-panel .sh-row,.wm .share-panel .sh-dia{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s4);align-items:center}
 .wm .share-panel .sh-row .tool{margin-left:auto}
 .wm .share-panel .sh-dia[hidden]{display:none}
@@ -136,6 +138,8 @@ html.js .wm .tbl.grouped tr.sub:not(.open){display:none}
 /* Why a diagram has no PR comment copy (woods-map#76): a sentence on its own line, wrapped in the panel. */
 .wm .share-panel .sh-dia .lyr{white-space:normal;margin-left:0;flex-basis:100%}
 @container wm (max-width:959px){ .wm .share-panel{right:auto;left:0} }
+@container wm (max-width:639px){ .wm .share-panel .sh-close{min-height:44px;min-width:44px} }
+@media (pointer:coarse){ .wm .share-panel .sh-close{min-height:44px;min-width:44px} }
 
 /* The Content-Security-Policy (M8) refuses style attributes, so what views once wrote inline is a
    class here. Geometry that varies takes a bounded class: tree level, step depth, table minimum. */

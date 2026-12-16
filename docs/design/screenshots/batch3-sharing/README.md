@@ -1,48 +1,54 @@
-# feat(share): preview handoff scope and manual copy fallback
+# Sharing preview and mobile touch-close correction
 
-## Bounded change
+The Share overlay now has an explicitly named Close button in a persistent header. At390px and coarse-pointer widths its target is at least44×44px. Closing synchronously clears the manual-copy fallback and closes the disclosure; reopening shows a fresh preview. Existing URL, generation, private-note, Back-state and source-range contracts are unchanged. No producer, note retention or shared tab changes.
 
-Preview the exact shared URL, scope and snapshot semantics; exclude private notes and browser Back state; preserve pagination and mediated-warning filters; distinguish line anchors from inclusive ranges; and offer a visible selectable fallback when clipboard access is denied.
+## Actual mounted touch journey
 
-## Runtime and inputs
+- Same isolated freshly extracted testbed and pinned producer as [provenance](provenance.json): Ruby3.4.10/Rails8.0.0; owning specs Rails8.1.4.1.
+- Native Chromium touchscreen events at **390×900 and390×280**, plus mouse control1440×900: open → deny clipboard → select exact fallback → hit-tested Close → closed/fallback removed → hit-tested reopen → fresh preview/no stale fallback. Explicit Close also remains hit-testable at panel scroll end. No locator click auto-scroll is used for those activations.
+- The exact desired-contract probe fails at published base2a54b292 in all three cases because an explicit touch exit is absent; all three corrected cases pass. See [red control](touch-close-red-control.json).
+- Independent source-only corrective review found no blocker in this small delta; not formal GitHub approval or whole-ticket acceptance.
 
-- Fresh isolated mounted Woods Testbed at `97a1b394565020411be184ee972ef82627ecb9f8`, Ruby 3.4.10, Rails 8.0.0.
-- Unchanged clean producer `3e8454ce29e9ff8ce88dfbe57363f85139a0b2ec`. Native path/Ruby overlay and isolated retired-initializer migration are recorded in [provenance](provenance.json) and [adaptation](testbed-adaptation.diff). No seeds, providers or application access-control changes.
-- Owning regression lane: Rails 8.1.4.1, same producer and qualified bundle with test dependencies enabled.
-- Capture-time runtime files are fingerprinted in provenance; screenshots predate the signed code commit and are linked to the unchanged runtime bytes, not just a branch label.
+## Validation
 
-## Actual validation
-
-- Final serial full run: **1659 examples, one schema byte-parity failure, six macOS-only JavaScriptCore pending**. The exact failure and five schema witnesses independently reproduce on unchanged base with the same producer. This full run is not green.
-- Selected parent serial regressions: **28 examples, zero failures or pending**.
+- Final serial full suite: **1661 examples, one independently reproduced baseline schema-parity failure, six macOS-only pending**. Full suite is not green. All earlier suite file paths are retained.
+- Selected parent serial: **29 examples, zero failures/pending**; [full receipt](touch-close-full-summary.json), [selected receipt](touch-close-serial-summary.json).
 - Full lint: **489 files, zero offenses**.
-- **16 native unscaled PNGs**, device scale factor1, four requested widths1440/960/640/390, height900, verified PNG dimensions and SHA256.
-- Automatic axe 4.14.1: **zero violations, 16 incomplete result groups**. [Incomplete checks](axe-incomplete.json) remain manual work; zero automatic violations is not complete accessibility acceptance.
-- Mounted page exceptions: zero. Body/root overflow observations: `[]`.
+- **28 native PNGs**: refreshed four-width preview/denied-copy/range/unretained states plus12 focused open/denied/dismissed/reopened captures, including390×280. Dimensions/SHA verified, device scale1. Served CSS/JavaScript bytes match frozen source.
+- Axe4.14.1: zero automatic violations, 28 incomplete result groups retained in [manual checks](axe-incomplete.json). Physical device, AT, native zoom and manual contrast acceptance remain open.
+- Paired systemic69cases per arm: identical structural snapshots; same three baseline History warnings retained. Not a clean audit or pixel equivalence claim.
 
-## Limits and retained evidence
+## Boundaries
 
-No new Markdown/JSON report or note-retention behavior. The explicit Trail handoff-summary opt-in remains separate. Parent browser regressions reproduce and correct short-viewport fallback clipping and sticky tabs covering the preview. Clipboard denial is deliberately instrumented and labelled. At 390px the mounted post-fallback summary pointer-close path was intercepted by the overlay; the native Escape close/reopen path was used instead. No full pointer, physical-device or assistive-technology acceptance is claimed.
+This correction supersedes the earlier disclosed mobile Escape-only exit limitation. Original failing/interrupted full runs remain in the earlier evidence summaries. Prior overflow, fresh populated Git, controlled delta/test evidence and combined integration limits remain open. The old snapshot/relationship comparison panel and other implementation branches are unchanged. No whole-ticket closure, merge or release.
 
-Paired route-input-adapted systemic69-case audits preserve the original empty-History shortcut warnings. Raw audit absent-fixture404s and original full-run failures remain recorded, not reclassified as passing. Earlier integration, overflow, populated Git and manual accessibility limitations remain open. These isolated branches have not received combined integration qualification. Draft for independent visual review only; no whole-ticket completion, merge or release.
+## Native images
 
-## Native captures
-
-- [share-preview · 1440px](share-preview-1440.png)
-- [denied-copy-fallback · 1440px](denied-copy-fallback-1440.png)
-- [explicit-range · 1440px](explicit-range-1440.png)
-- [unretained-trail-preview · 1440px](unretained-trail-preview-1440.png)
-- [share-preview · 960px](share-preview-960.png)
-- [denied-copy-fallback · 960px](denied-copy-fallback-960.png)
-- [explicit-range · 960px](explicit-range-960.png)
-- [unretained-trail-preview · 960px](unretained-trail-preview-960.png)
-- [share-preview · 640px](share-preview-640.png)
-- [denied-copy-fallback · 640px](denied-copy-fallback-640.png)
-- [explicit-range · 640px](explicit-range-640.png)
-- [unretained-trail-preview · 640px](unretained-trail-preview-640.png)
-- [share-preview · 390px](share-preview-390.png)
-- [denied-copy-fallback · 390px](denied-copy-fallback-390.png)
-- [explicit-range · 390px](explicit-range-390.png)
-- [unretained-trail-preview · 390px](unretained-trail-preview-390.png)
-
-[Browser evidence](browser-evidence.json) · [Provenance and source hashes](provenance.json) · [Final full result](parent-final-full-summary.json) · [Original full result](parent-full-summary.json) · [Full lint](parent-lint-summary.json)
+- [share-preview · 1440×900](share-preview-1440.png)
+- [denied-copy-fallback · 1440×900](denied-copy-fallback-1440.png)
+- [explicit-range · 1440×900](explicit-range-1440.png)
+- [unretained-trail-preview · 1440×900](unretained-trail-preview-1440.png)
+- [share-preview · 960×900](share-preview-960.png)
+- [denied-copy-fallback · 960×900](denied-copy-fallback-960.png)
+- [explicit-range · 960×900](explicit-range-960.png)
+- [unretained-trail-preview · 960×900](unretained-trail-preview-960.png)
+- [share-preview · 640×900](share-preview-640.png)
+- [denied-copy-fallback · 640×900](denied-copy-fallback-640.png)
+- [explicit-range · 640×900](explicit-range-640.png)
+- [unretained-trail-preview · 640×900](unretained-trail-preview-640.png)
+- [share-preview · 390×900](share-preview-390.png)
+- [denied-copy-fallback · 390×900](denied-copy-fallback-390.png)
+- [explicit-range · 390×900](explicit-range-390.png)
+- [unretained-trail-preview · 390×900](unretained-trail-preview-390.png)
+- [touch-open · 390×900](touch-open-390x900.png)
+- [touch-denied-copy · 390×900](touch-denied-copy-390x900.png)
+- [touch-dismissed · 390×900](touch-dismissed-390x900.png)
+- [touch-reopened · 390×900](touch-reopened-390x900.png)
+- [touch-open · 390×280](touch-open-390x280.png)
+- [touch-denied-copy · 390×280](touch-denied-copy-390x280.png)
+- [touch-dismissed · 390×280](touch-dismissed-390x280.png)
+- [touch-reopened · 390×280](touch-reopened-390x280.png)
+- [touch-open · 1440×900](touch-open-1440x900.png)
+- [touch-denied-copy · 1440×900](touch-denied-copy-1440x900.png)
+- [touch-dismissed · 1440×900](touch-dismissed-1440x900.png)
+- [touch-reopened · 1440×900](touch-reopened-1440x900.png)

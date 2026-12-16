@@ -11,7 +11,11 @@ export default class extends Controller {
 
   connect() {
     this.base = this.urlTarget.textContent.trim()
-    this.onOutside = (event) => { if (this.element.open && !this.element.contains(event.target)) this.element.open = false }
+    this.onOutside = (event) => {
+      if (!this.element.open || this.element.contains(event.target)) return
+      this.clearFallbacks()
+      this.element.open = false
+    }
     document.addEventListener("click", this.onOutside)
   }
 
@@ -20,10 +24,8 @@ export default class extends Controller {
   }
 
   toggle() {
-    if (!this.element.open) {
-      this.element.querySelectorAll(".sh-fallback").forEach((node) => node.remove())
-      return
-    }
+    this.clearFallbacks()
+    if (!this.element.open) return
     const { hash, label } = this.parseLineHash(window.location.hash)
     const url = this.base.split("#")[0] + hash
     this.urlTarget.textContent = url
@@ -61,12 +63,23 @@ export default class extends Controller {
     return Number.isSafeInteger(value) && value >= 1 ? value : null
   }
 
+  clearFallbacks() {
+    this.element.querySelectorAll(".sh-fallback").forEach((node) => node.remove())
+  }
+
+  close(event) {
+    if (event) {
+      event.preventDefault()
+      event.stopPropagation()
+    }
+    this.clearFallbacks()
+    this.element.open = false
+    this.element.querySelector("summary")?.focus()
+  }
+
   key(event) {
     if (event.key !== "Escape" || !this.element.open) return
-    event.preventDefault()
-    event.stopPropagation()
-    this.element.open = false
-    this.element.querySelector("summary").focus()
+    this.close(event)
   }
 
   // One row per diagram export on the page (components/mermaid_tools): copy

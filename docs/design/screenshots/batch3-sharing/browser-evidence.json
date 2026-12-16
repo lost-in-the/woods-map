@@ -1,7 +1,740 @@
 {
-  "lane": "sharing",
   "browser": "158.0.8127.107",
   "axe": "4.14.1",
+  "cases": [
+    {
+      "width": 1440,
+      "state": "share-preview",
+      "filename": "share-preview-1440.png",
+      "geometry": {
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440
+        },
+        "body": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "sha256": "89df6db6369bd2bb314d39e2f14118e66f9e18a18e3c6605be16771890fe4f81"
+      },
+      "violations": []
+    },
+    {
+      "width": 1440,
+      "state": "denied-copy-fallback",
+      "filename": "denied-copy-fallback-1440.png",
+      "geometry": {
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440
+        },
+        "body": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "sha256": "aba824eec2710158159f3a16eacdd336f14dd44d046f3e0a122f407f46debcde"
+      },
+      "violations": []
+    },
+    {
+      "width": 1440,
+      "state": "explicit-range",
+      "filename": "explicit-range-1440.png",
+      "geometry": {
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440
+        },
+        "body": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "sha256": "88953d5c4f3f38bce6b3261f3d92d1dc63123ee75e649450b6a11c97c26c7973"
+      },
+      "violations": []
+    },
+    {
+      "width": 1440,
+      "state": "unretained-trail-preview",
+      "filename": "unretained-trail-preview-1440.png",
+      "geometry": {
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440
+        },
+        "body": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "sha256": "2b3bbf957dbbba857208aac5d4f6b1bb9c374b12804e6492a4fe682b331d04be"
+      },
+      "violations": []
+    },
+    {
+      "width": 960,
+      "state": "share-preview",
+      "filename": "share-preview-960.png",
+      "geometry": {
+        "viewport": {
+          "width": 960,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 960,
+          "scrollWidth": 960
+        },
+        "body": {
+          "clientWidth": 960,
+          "scrollWidth": 960
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 960,
+        "height": 900,
+        "sha256": "2a9607f74aaed7179582077b3903c0a5c1a97e0fb1b07a986991e54a9bc5e8db"
+      },
+      "violations": []
+    },
+    {
+      "width": 960,
+      "state": "denied-copy-fallback",
+      "filename": "denied-copy-fallback-960.png",
+      "geometry": {
+        "viewport": {
+          "width": 960,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 960,
+          "scrollWidth": 960
+        },
+        "body": {
+          "clientWidth": 960,
+          "scrollWidth": 960
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 960,
+        "height": 900,
+        "sha256": "2c47239290a7db21a5e7b6e9b38f483dac336c638977381ecdf5c71e8100ef42"
+      },
+      "violations": []
+    },
+    {
+      "width": 960,
+      "state": "explicit-range",
+      "filename": "explicit-range-960.png",
+      "geometry": {
+        "viewport": {
+          "width": 960,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 960,
+          "scrollWidth": 960
+        },
+        "body": {
+          "clientWidth": 960,
+          "scrollWidth": 960
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 960,
+        "height": 900,
+        "sha256": "f9b0f50b68946d62872f32ecbca6e4e69f560e1edb218d7e95b06f35d513a746"
+      },
+      "violations": []
+    },
+    {
+      "width": 960,
+      "state": "unretained-trail-preview",
+      "filename": "unretained-trail-preview-960.png",
+      "geometry": {
+        "viewport": {
+          "width": 960,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 960,
+          "scrollWidth": 960
+        },
+        "body": {
+          "clientWidth": 960,
+          "scrollWidth": 960
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 960,
+        "height": 900,
+        "sha256": "71a58985f33492db81be26b239c2b489a974298f9f451df75304c12f322ce662"
+      },
+      "violations": []
+    },
+    {
+      "width": 640,
+      "state": "share-preview",
+      "filename": "share-preview-640.png",
+      "geometry": {
+        "viewport": {
+          "width": 640,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 640,
+          "scrollWidth": 640
+        },
+        "body": {
+          "clientWidth": 640,
+          "scrollWidth": 640
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 640,
+        "height": 900,
+        "sha256": "347d472be4b30b7f1c889de59226452ee2ddecaa18725621be68b1e1c695d454"
+      },
+      "violations": []
+    },
+    {
+      "width": 640,
+      "state": "denied-copy-fallback",
+      "filename": "denied-copy-fallback-640.png",
+      "geometry": {
+        "viewport": {
+          "width": 640,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 640,
+          "scrollWidth": 640
+        },
+        "body": {
+          "clientWidth": 640,
+          "scrollWidth": 640
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 640,
+        "height": 900,
+        "sha256": "35fa74b88e786013eefc4fe16884902937638e33716231b3443f4aae28071e7f"
+      },
+      "violations": []
+    },
+    {
+      "width": 640,
+      "state": "explicit-range",
+      "filename": "explicit-range-640.png",
+      "geometry": {
+        "viewport": {
+          "width": 640,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 640,
+          "scrollWidth": 640
+        },
+        "body": {
+          "clientWidth": 640,
+          "scrollWidth": 640
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 640,
+        "height": 900,
+        "sha256": "e8be943c7bb1c4fd7ff1606ef47205807e2e2f530b9037ddebd3231d923d5e06"
+      },
+      "violations": []
+    },
+    {
+      "width": 640,
+      "state": "unretained-trail-preview",
+      "filename": "unretained-trail-preview-640.png",
+      "geometry": {
+        "viewport": {
+          "width": 640,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 640,
+          "scrollWidth": 640
+        },
+        "body": {
+          "clientWidth": 640,
+          "scrollWidth": 640
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 640,
+        "height": 900,
+        "sha256": "dc0f0c96f91e1e06e7217bee941cb16822cf1f59e394d76c45bbed27fbd17719"
+      },
+      "violations": []
+    },
+    {
+      "width": 390,
+      "state": "share-preview",
+      "filename": "share-preview-390.png",
+      "geometry": {
+        "viewport": {
+          "width": 390,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 390,
+          "scrollWidth": 390
+        },
+        "body": {
+          "clientWidth": 390,
+          "scrollWidth": 390
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 390,
+        "height": 900,
+        "sha256": "29866eba923e8ace54671f8fdabc6ea63ef67f9aece941fef6f3eca523c87846"
+      },
+      "violations": []
+    },
+    {
+      "width": 390,
+      "state": "denied-copy-fallback",
+      "filename": "denied-copy-fallback-390.png",
+      "geometry": {
+        "viewport": {
+          "width": 390,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 390,
+          "scrollWidth": 390
+        },
+        "body": {
+          "clientWidth": 390,
+          "scrollWidth": 390
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 390,
+        "height": 900,
+        "sha256": "5d755317bc6a3578270e3b1f5c01860e17397efd90fe6ff5748e57f1a4421b0c"
+      },
+      "violations": []
+    },
+    {
+      "width": 390,
+      "state": "explicit-range",
+      "filename": "explicit-range-390.png",
+      "geometry": {
+        "viewport": {
+          "width": 390,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 390,
+          "scrollWidth": 390
+        },
+        "body": {
+          "clientWidth": 390,
+          "scrollWidth": 390
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 390,
+        "height": 900,
+        "sha256": "d273abf11ad97d63eff82d6974eeaf1250126f6fe795081cf6f6422501c7e583"
+      },
+      "violations": []
+    },
+    {
+      "width": 390,
+      "state": "unretained-trail-preview",
+      "filename": "unretained-trail-preview-390.png",
+      "geometry": {
+        "viewport": {
+          "width": 390,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 390,
+          "scrollWidth": 390
+        },
+        "body": {
+          "clientWidth": 390,
+          "scrollWidth": 390
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 390,
+        "height": 900,
+        "sha256": "42f99f229fa39e9e3ead4766cdb7d16890f5708fd767b0465244076ba80cf547"
+      },
+      "violations": []
+    },
+    {
+      "state": "touch-open",
+      "filename": "touch-open-390x900.png",
+      "width": 390,
+      "height": 900,
+      "geometry": {
+        "viewport": {
+          "width": 390,
+          "height": 900,
+          "dsf": 1
+        },
+        "body": {
+          "scrollWidth": 390
+        },
+        "root": {
+          "scrollWidth": 390
+        }
+      },
+      "png": {
+        "width": 390,
+        "height": 900,
+        "sha256": "5d11365fdb7a421f2f960bb53163c71c676f5866900859b87530c6cb0cb09683"
+      },
+      "violations": []
+    },
+    {
+      "state": "touch-denied-copy",
+      "filename": "touch-denied-copy-390x900.png",
+      "width": 390,
+      "height": 900,
+      "geometry": {
+        "viewport": {
+          "width": 390,
+          "height": 900,
+          "dsf": 1
+        },
+        "body": {
+          "scrollWidth": 390
+        },
+        "root": {
+          "scrollWidth": 390
+        }
+      },
+      "png": {
+        "width": 390,
+        "height": 900,
+        "sha256": "3691ed15c8c44b2ab5a8a7d5d5516eb0de8540ed106cfbac5d94085373d69238"
+      },
+      "violations": []
+    },
+    {
+      "state": "touch-dismissed",
+      "filename": "touch-dismissed-390x900.png",
+      "width": 390,
+      "height": 900,
+      "geometry": {
+        "viewport": {
+          "width": 390,
+          "height": 900,
+          "dsf": 1
+        },
+        "body": {
+          "scrollWidth": 390
+        },
+        "root": {
+          "scrollWidth": 390
+        }
+      },
+      "png": {
+        "width": 390,
+        "height": 900,
+        "sha256": "2d562961aa4f33a0d11d36c57d96cb595e26c9807b4f17c3771143be7bee70d7"
+      },
+      "violations": []
+    },
+    {
+      "state": "touch-reopened",
+      "filename": "touch-reopened-390x900.png",
+      "width": 390,
+      "height": 900,
+      "geometry": {
+        "viewport": {
+          "width": 390,
+          "height": 900,
+          "dsf": 1
+        },
+        "body": {
+          "scrollWidth": 390
+        },
+        "root": {
+          "scrollWidth": 390
+        }
+      },
+      "png": {
+        "width": 390,
+        "height": 900,
+        "sha256": "88dadfa035cbe7311b1c3d5e688c78b32354cb339ea73d57379dece5e5c670bc"
+      },
+      "violations": []
+    },
+    {
+      "state": "touch-open",
+      "filename": "touch-open-390x280.png",
+      "width": 390,
+      "height": 280,
+      "geometry": {
+        "viewport": {
+          "width": 390,
+          "height": 280,
+          "dsf": 1
+        },
+        "body": {
+          "scrollWidth": 390
+        },
+        "root": {
+          "scrollWidth": 390
+        }
+      },
+      "png": {
+        "width": 390,
+        "height": 280,
+        "sha256": "0e23051ab95d5e6dffbffed767c92b9e270f037e19b5c47e3a5f19ea52d4fbe4"
+      },
+      "violations": []
+    },
+    {
+      "state": "touch-denied-copy",
+      "filename": "touch-denied-copy-390x280.png",
+      "width": 390,
+      "height": 280,
+      "geometry": {
+        "viewport": {
+          "width": 390,
+          "height": 280,
+          "dsf": 1
+        },
+        "body": {
+          "scrollWidth": 390
+        },
+        "root": {
+          "scrollWidth": 390
+        }
+      },
+      "png": {
+        "width": 390,
+        "height": 280,
+        "sha256": "69a2c16c94541d73e7afeba3d77e2de94885cb8c1f8984f3e38b2be68c631a1c"
+      },
+      "violations": []
+    },
+    {
+      "state": "touch-dismissed",
+      "filename": "touch-dismissed-390x280.png",
+      "width": 390,
+      "height": 280,
+      "geometry": {
+        "viewport": {
+          "width": 390,
+          "height": 280,
+          "dsf": 1
+        },
+        "body": {
+          "scrollWidth": 390
+        },
+        "root": {
+          "scrollWidth": 390
+        }
+      },
+      "png": {
+        "width": 390,
+        "height": 280,
+        "sha256": "dd88c89a5544056db92a1eea6a210b8e7d20a4756acce24d839af7be9e89a4cf"
+      },
+      "violations": []
+    },
+    {
+      "state": "touch-reopened",
+      "filename": "touch-reopened-390x280.png",
+      "width": 390,
+      "height": 280,
+      "geometry": {
+        "viewport": {
+          "width": 390,
+          "height": 280,
+          "dsf": 1
+        },
+        "body": {
+          "scrollWidth": 390
+        },
+        "root": {
+          "scrollWidth": 390
+        }
+      },
+      "png": {
+        "width": 390,
+        "height": 280,
+        "sha256": "61b6df0ea850e817906d533b3a4f3b9a579dab8c6150df29694394b6a96f30db"
+      },
+      "violations": []
+    },
+    {
+      "state": "touch-open",
+      "filename": "touch-open-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "geometry": {
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "dsf": 1
+        },
+        "body": {
+          "scrollWidth": 1440
+        },
+        "root": {
+          "scrollWidth": 1440
+        }
+      },
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "sha256": "6293a83c0ef77977a71a2d1bdf9670890c6e42853205a74e0f1cb25ca50eae09"
+      },
+      "violations": []
+    },
+    {
+      "state": "touch-denied-copy",
+      "filename": "touch-denied-copy-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "geometry": {
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "dsf": 1
+        },
+        "body": {
+          "scrollWidth": 1440
+        },
+        "root": {
+          "scrollWidth": 1440
+        }
+      },
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "sha256": "53bc62b67d74aa86361241dc6a3329f575f1d4d71125d06bc7ba2dc0e2f452fa"
+      },
+      "violations": []
+    },
+    {
+      "state": "touch-dismissed",
+      "filename": "touch-dismissed-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "geometry": {
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "dsf": 1
+        },
+        "body": {
+          "scrollWidth": 1440
+        },
+        "root": {
+          "scrollWidth": 1440
+        }
+      },
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "sha256": "f7567fb5217d1a94edf5a9b558234fd964899c838d05c81e397eda9b558df299"
+      },
+      "violations": []
+    },
+    {
+      "state": "touch-reopened",
+      "filename": "touch-reopened-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "geometry": {
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "dsf": 1
+        },
+        "body": {
+          "scrollWidth": 1440
+        },
+        "root": {
+          "scrollWidth": 1440
+        }
+      },
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "sha256": "7b458dee1d0270dadc614a440aec8507bec941c7a9f1647d8c448c351f9d7193"
+      },
+      "violations": []
+    }
+  ],
   "interactions": [
     {
       "width": 1440,
@@ -36,439 +769,184 @@
       "passed": true
     }
   ],
-  "errors": [],
-  "cases": [
+  "touch_round_trips": [
     {
-      "width": 1440,
-      "state": "share-preview",
-      "filename": "share-preview-1440.png",
-      "geometry": {
-        "viewport": {
-          "width": 1440,
-          "height": 900,
-          "dsf": 1
+      "width": 390,
+      "height": 900,
+      "touch": true,
+      "checks": [
+        {
+          "label": "open Share",
+          "x": 50.71875,
+          "y": 133.1875,
+          "width": 69.4375,
+          "height": 46,
+          "inside": true,
+          "hit": true
         },
-        "root": {
-          "clientWidth": 1440,
-          "scrollWidth": 1440
+        {
+          "label": "copy URL",
+          "x": 322.359375,
+          "y": 138.5,
+          "width": 69.28125,
+          "height": 25,
+          "inside": true,
+          "hit": true
         },
-        "body": {
-          "clientWidth": 1440,
-          "scrollWidth": 1440
+        {
+          "label": "Close Share after denied copy",
+          "x": 332.8984375,
+          "y": 99,
+          "width": 48.203125,
+          "height": 44,
+          "inside": true,
+          "hit": true
         },
-        "fonts": "loaded"
-      },
-      "png": {
-        "width": 1440,
-        "height": 900,
-        "sha256": "f622f7026f2d90edd307ee53d1df0549eb5871c94881971f41b88314be62f6b9"
-      },
-      "violations": []
-    },
-    {
-      "width": 1440,
-      "state": "denied-copy-fallback",
-      "filename": "denied-copy-fallback-1440.png",
-      "geometry": {
-        "viewport": {
-          "width": 1440,
-          "height": 900,
-          "dsf": 1
+        {
+          "label": "reopen Share",
+          "x": 50.71875,
+          "y": 133.1875,
+          "width": 69.4375,
+          "height": 46,
+          "inside": true,
+          "hit": true
         },
-        "root": {
-          "clientWidth": 1440,
-          "scrollWidth": 1440
-        },
-        "body": {
-          "clientWidth": 1440,
-          "scrollWidth": 1440
-        },
-        "fonts": "loaded"
-      },
-      "png": {
-        "width": 1440,
-        "height": 900,
-        "sha256": "f55fda84f5f2470a6d68b8688a1d813f28f813844916d08bc68f12c7bd3aba94"
-      },
-      "violations": []
-    },
-    {
-      "width": 1440,
-      "state": "explicit-range",
-      "filename": "explicit-range-1440.png",
-      "geometry": {
-        "viewport": {
-          "width": 1440,
-          "height": 900,
-          "dsf": 1
-        },
-        "root": {
-          "clientWidth": 1440,
-          "scrollWidth": 1440
-        },
-        "body": {
-          "clientWidth": 1440,
-          "scrollWidth": 1440
-        },
-        "fonts": "loaded"
-      },
-      "png": {
-        "width": 1440,
-        "height": 900,
-        "sha256": "7c8f16ac0d8d2793ddc353ed42287c697dd77c2bfffe9ab0061b6f4cbb66273f"
-      },
-      "violations": []
-    },
-    {
-      "width": 1440,
-      "state": "unretained-trail-preview",
-      "filename": "unretained-trail-preview-1440.png",
-      "geometry": {
-        "viewport": {
-          "width": 1440,
-          "height": 900,
-          "dsf": 1
-        },
-        "root": {
-          "clientWidth": 1440,
-          "scrollWidth": 1440
-        },
-        "body": {
-          "clientWidth": 1440,
-          "scrollWidth": 1440
-        },
-        "fonts": "loaded"
-      },
-      "png": {
-        "width": 1440,
-        "height": 900,
-        "sha256": "9a1d8e0b6d03028832efb452805806b8d2fb09b4632c4a9ec3fbf7d493da63bc"
-      },
-      "violations": []
-    },
-    {
-      "width": 960,
-      "state": "share-preview",
-      "filename": "share-preview-960.png",
-      "geometry": {
-        "viewport": {
-          "width": 960,
-          "height": 900,
-          "dsf": 1
-        },
-        "root": {
-          "clientWidth": 960,
-          "scrollWidth": 960
-        },
-        "body": {
-          "clientWidth": 960,
-          "scrollWidth": 960
-        },
-        "fonts": "loaded"
-      },
-      "png": {
-        "width": 960,
-        "height": 900,
-        "sha256": "ab9817d41271da8a6ee3e3f9c679af03c4c4bec6efa9e41928250a9021005291"
-      },
-      "violations": []
-    },
-    {
-      "width": 960,
-      "state": "denied-copy-fallback",
-      "filename": "denied-copy-fallback-960.png",
-      "geometry": {
-        "viewport": {
-          "width": 960,
-          "height": 900,
-          "dsf": 1
-        },
-        "root": {
-          "clientWidth": 960,
-          "scrollWidth": 960
-        },
-        "body": {
-          "clientWidth": 960,
-          "scrollWidth": 960
-        },
-        "fonts": "loaded"
-      },
-      "png": {
-        "width": 960,
-        "height": 900,
-        "sha256": "b8e73a5ea01a190764e81f3dc445716e8341ee6bb8468840135d441222e1bedb"
-      },
-      "violations": []
-    },
-    {
-      "width": 960,
-      "state": "explicit-range",
-      "filename": "explicit-range-960.png",
-      "geometry": {
-        "viewport": {
-          "width": 960,
-          "height": 900,
-          "dsf": 1
-        },
-        "root": {
-          "clientWidth": 960,
-          "scrollWidth": 960
-        },
-        "body": {
-          "clientWidth": 960,
-          "scrollWidth": 960
-        },
-        "fonts": "loaded"
-      },
-      "png": {
-        "width": 960,
-        "height": 900,
-        "sha256": "2eadd52075b0d3ecc57b1b764c93a0f61ff3d4a4abad1adb6902f984a035d3f3"
-      },
-      "violations": []
-    },
-    {
-      "width": 960,
-      "state": "unretained-trail-preview",
-      "filename": "unretained-trail-preview-960.png",
-      "geometry": {
-        "viewport": {
-          "width": 960,
-          "height": 900,
-          "dsf": 1
-        },
-        "root": {
-          "clientWidth": 960,
-          "scrollWidth": 960
-        },
-        "body": {
-          "clientWidth": 960,
-          "scrollWidth": 960
-        },
-        "fonts": "loaded"
-      },
-      "png": {
-        "width": 960,
-        "height": 900,
-        "sha256": "0857b3472a69a2e134fe447cea6d67654936c0a0950425b02890f65db9f37191"
-      },
-      "violations": []
-    },
-    {
-      "width": 640,
-      "state": "share-preview",
-      "filename": "share-preview-640.png",
-      "geometry": {
-        "viewport": {
-          "width": 640,
-          "height": 900,
-          "dsf": 1
-        },
-        "root": {
-          "clientWidth": 640,
-          "scrollWidth": 640
-        },
-        "body": {
-          "clientWidth": 640,
-          "scrollWidth": 640
-        },
-        "fonts": "loaded"
-      },
-      "png": {
-        "width": 640,
-        "height": 900,
-        "sha256": "86dd54c38a8bc17c363a9a05278d4a42b763867c5def668dd9a5759b47bbe15c"
-      },
-      "violations": []
-    },
-    {
-      "width": 640,
-      "state": "denied-copy-fallback",
-      "filename": "denied-copy-fallback-640.png",
-      "geometry": {
-        "viewport": {
-          "width": 640,
-          "height": 900,
-          "dsf": 1
-        },
-        "root": {
-          "clientWidth": 640,
-          "scrollWidth": 640
-        },
-        "body": {
-          "clientWidth": 640,
-          "scrollWidth": 640
-        },
-        "fonts": "loaded"
-      },
-      "png": {
-        "width": 640,
-        "height": 900,
-        "sha256": "c64fe8b4b11adb5a8a9bb81fe0343c63fdd4a96dcafe2e15aa2baaed115d8c54"
-      },
-      "violations": []
-    },
-    {
-      "width": 640,
-      "state": "explicit-range",
-      "filename": "explicit-range-640.png",
-      "geometry": {
-        "viewport": {
-          "width": 640,
-          "height": 900,
-          "dsf": 1
-        },
-        "root": {
-          "clientWidth": 640,
-          "scrollWidth": 640
-        },
-        "body": {
-          "clientWidth": 640,
-          "scrollWidth": 640
-        },
-        "fonts": "loaded"
-      },
-      "png": {
-        "width": 640,
-        "height": 900,
-        "sha256": "e5f5715c5e291084e594d40af8c52ed552db54669b4b219a37fa89be54ff6714"
-      },
-      "violations": []
-    },
-    {
-      "width": 640,
-      "state": "unretained-trail-preview",
-      "filename": "unretained-trail-preview-640.png",
-      "geometry": {
-        "viewport": {
-          "width": 640,
-          "height": 900,
-          "dsf": 1
-        },
-        "root": {
-          "clientWidth": 640,
-          "scrollWidth": 640
-        },
-        "body": {
-          "clientWidth": 640,
-          "scrollWidth": 640
-        },
-        "fonts": "loaded"
-      },
-      "png": {
-        "width": 640,
-        "height": 900,
-        "sha256": "4e9f5f93afb95f3d3014b330ba7645d65c8b79e5204813f9d568d4ad4dc77183"
-      },
-      "violations": []
+        {
+          "label": "Close Share at panel scroll end",
+          "x": 332.8984375,
+          "y": 99,
+          "width": 48.203125,
+          "height": 44,
+          "inside": true,
+          "hit": true
+        }
+      ],
+      "screenshots": [
+        "open-390x900.png",
+        "denied-copy-390x900.png",
+        "dismissed-390x900.png",
+        "reopened-390x900.png"
+      ],
+      "passed": true
     },
     {
       "width": 390,
-      "state": "share-preview",
-      "filename": "share-preview-390.png",
-      "geometry": {
-        "viewport": {
-          "width": 390,
-          "height": 900,
-          "dsf": 1
+      "height": 280,
+      "touch": true,
+      "checks": [
+        {
+          "label": "open Share",
+          "x": 50.71875,
+          "y": 133.1875,
+          "width": 69.4375,
+          "height": 46,
+          "inside": true,
+          "hit": true
         },
-        "root": {
-          "clientWidth": 390,
-          "scrollWidth": 390
+        {
+          "label": "copy URL",
+          "x": 322.359375,
+          "y": 138.5,
+          "width": 69.28125,
+          "height": 25,
+          "inside": true,
+          "hit": true
         },
-        "body": {
-          "clientWidth": 390,
-          "scrollWidth": 390
+        {
+          "label": "Close Share after denied copy",
+          "x": 332.8984375,
+          "y": 99,
+          "width": 48.203125,
+          "height": 44,
+          "inside": true,
+          "hit": true
         },
-        "fonts": "loaded"
-      },
-      "png": {
-        "width": 390,
-        "height": 900,
-        "sha256": "08160a9bd50c3778fb39bbc4ff658a08040bfc7786d3b75c4e67b49376998d04"
-      },
-      "violations": []
+        {
+          "label": "reopen Share",
+          "x": 50.71875,
+          "y": 133.1875,
+          "width": 69.4375,
+          "height": 46,
+          "inside": true,
+          "hit": true
+        },
+        {
+          "label": "Close Share at panel scroll end",
+          "x": 332.8984375,
+          "y": 99,
+          "width": 48.203125,
+          "height": 44,
+          "inside": true,
+          "hit": true
+        }
+      ],
+      "screenshots": [
+        "open-390x280.png",
+        "denied-copy-390x280.png",
+        "dismissed-390x280.png",
+        "reopened-390x280.png"
+      ],
+      "passed": true
     },
     {
-      "width": 390,
-      "state": "denied-copy-fallback",
-      "filename": "denied-copy-fallback-390.png",
-      "geometry": {
-        "viewport": {
-          "width": 390,
-          "height": 900,
-          "dsf": 1
+      "width": 1440,
+      "height": 900,
+      "touch": false,
+      "checks": [
+        {
+          "label": "open Share",
+          "x": 1195.71875,
+          "y": 85.5,
+          "width": 77.4375,
+          "height": 32,
+          "inside": true,
+          "hit": true
         },
-        "root": {
-          "clientWidth": 390,
-          "scrollWidth": 390
+        {
+          "label": "copy URL",
+          "x": 1182.796875,
+          "y": 176,
+          "width": 69.28125,
+          "height": 25,
+          "inside": true,
+          "hit": true
         },
-        "body": {
-          "clientWidth": 390,
-          "scrollWidth": 390
+        {
+          "label": "Close Share after denied copy",
+          "x": 1193.3359375,
+          "y": 144.5,
+          "width": 48.203125,
+          "height": 28,
+          "inside": true,
+          "hit": true
         },
-        "fonts": "loaded"
-      },
-      "png": {
-        "width": 390,
-        "height": 900,
-        "sha256": "2ed24bd4a9e576a8a194ecc1c3a48f9723ae4b597ba014cbe5fb66ff4a05f6f3"
-      },
-      "violations": []
-    },
-    {
-      "width": 390,
-      "state": "explicit-range",
-      "filename": "explicit-range-390.png",
-      "geometry": {
-        "viewport": {
-          "width": 390,
-          "height": 900,
-          "dsf": 1
+        {
+          "label": "reopen Share",
+          "x": 1195.71875,
+          "y": 85.5,
+          "width": 77.4375,
+          "height": 32,
+          "inside": true,
+          "hit": true
         },
-        "root": {
-          "clientWidth": 390,
-          "scrollWidth": 390
-        },
-        "body": {
-          "clientWidth": 390,
-          "scrollWidth": 390
-        },
-        "fonts": "loaded"
-      },
-      "png": {
-        "width": 390,
-        "height": 900,
-        "sha256": "4c2ba53d98a29aeea50d42478fdc66c65c0bfbdefdcff25c41080a6ba97786dd"
-      },
-      "violations": []
-    },
-    {
-      "width": 390,
-      "state": "unretained-trail-preview",
-      "filename": "unretained-trail-preview-390.png",
-      "geometry": {
-        "viewport": {
-          "width": 390,
-          "height": 900,
-          "dsf": 1
-        },
-        "root": {
-          "clientWidth": 390,
-          "scrollWidth": 390
-        },
-        "body": {
-          "clientWidth": 390,
-          "scrollWidth": 390
-        },
-        "fonts": "loaded"
-      },
-      "png": {
-        "width": 390,
-        "height": 900,
-        "sha256": "c036c4b0aa28a416a015094c3eb8d73f1edd54ea9e8ef75810924f8aaf39ba49"
-      },
-      "violations": []
+        {
+          "label": "Close Share at panel scroll end",
+          "x": 1193.3359375,
+          "y": 144.5,
+          "width": 48.203125,
+          "height": 28,
+          "inside": true,
+          "hit": true
+        }
+      ],
+      "screenshots": [
+        "open-1440x900.png",
+        "denied-copy-1440x900.png",
+        "dismissed-1440x900.png",
+        "reopened-1440x900.png"
+      ],
+      "passed": true
     }
-  ]
+  ],
+  "errors": []
 }

@@ -166,3 +166,7 @@ Parent follow-up refreshed on the same merged runtime revision: emulated native 
 ## feat(share): preview handoff scope and manual copy fallback
 
 [Four-width native captures, provenance and limitations](batch3-sharing/README.md).
+
+## Share mobile touch-close correction
+
+[Refreshed native touch/short-viewport captures, provenance and receipts](batch3-sharing/README.md).

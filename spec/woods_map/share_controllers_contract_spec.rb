@@ -18,6 +18,10 @@ RSpec.describe 'Share and copy controller contracts', type: :request do
     it 'cleans up any open manual copy fallback when the Share menu closes' do
       expect(share_js).to include('.sh-fallback')
     end
+
+    it 'provides an explicit close action that dismisses details, clears fallbacks, and returns focus' do
+      expect(share_js).to include('close(event)', 'clearFallbacks()', 'this.element.open = false')
+    end
   end
 
   describe 'copy_controller.js' do
@@ -29,8 +33,9 @@ RSpec.describe 'Share and copy controller contracts', type: :request do
   end
 
   describe 'map.css' do
-    it 'styles the manual copy fallback in place using product tokens' do
+    it 'styles the manual copy fallback and sticky touch-close header in place using product tokens' do
       expect(map_css).to include('.wm .sh-fallback', '.wm .sh-fallback-text', '.wm .sh-fallback-floating')
+      expect(map_css).to include('.wm .share-panel .sh-head', '.wm .share-panel .sh-close', 'min-height:44px')
     end
   end
 end

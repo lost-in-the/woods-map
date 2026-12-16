@@ -1,0 +1,20 @@
+{
+  "base_head": "2a54b29284550eee07effde0576f4b4f6c83d26c",
+  "cases": [
+    {
+      "width": 390,
+      "height": 900,
+      "failure": "AssertionError [ERR_ASSERTION]: explicit Close Share touch control must exist\n\n0 !== 1\n\n    at file:///opt/data/profiles/coordinator/cache/scratch/share-touch-browser.mjs:17:81"
+    },
+    {
+      "width": 390,
+      "height": 280,
+      "failure": "AssertionError [ERR_ASSERTION]: explicit Close Share touch control must exist\n\n0 !== 1\n\n    at file:///opt/data/profiles/coordinator/cache/scratch/share-touch-browser.mjs:17:81"
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "failure": "AssertionError [ERR_ASSERTION]: explicit Close Share touch control must exist\n\n0 !== 1\n\n    at file:///opt/data/profiles/coordinator/cache/scratch/share-touch-browser.mjs:17:81"
+    }
+  ]
+}

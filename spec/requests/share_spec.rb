@@ -109,4 +109,14 @@ RSpec.describe 'The Share menu', type: :request do
     expect(url).to include('cpage=2', 'apage=3', 'lens=changed')
     expect(url).not_to include('return_to')
   end
+
+  it 'renders an explicit accessible Close button inside the Share panel for touch dismissal' do
+    get '/woods/units/model/User/schema'
+
+    close = menu.at_css('.share-panel .sh-head button.sh-close')
+    expect([close&.text&.strip, close&.[]('type'), close&.[]('aria-label')]).to eq(
+      ['Close', 'button', 'Close share menu']
+    )
+    expect([close['data-action'], close.attributes.key?('data-needs-js')]).to eq(['share#close', true])
+  end
 end

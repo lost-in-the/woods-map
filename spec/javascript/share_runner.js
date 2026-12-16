@@ -39,6 +39,8 @@ async function runShareRegression() {
     const keys = make('keys', doc.body)
     details.addEventListener('toggle', () => share.toggle())
     details.addEventListener('keydown', event => share.key(event))
+    const shareClose = details.querySelector('[data-action="share#close"]')
+    if (shareClose) shareClose.addEventListener('click', event => share.close(event))
     share.connect(); keys.connect()
     const check = (ok, reason) => { if (!ok) failures.push({ width, reason }) }
     const wait = ms => new Promise(resolve => win.setTimeout(resolve, ms))
@@ -168,9 +170,49 @@ async function runShareRegression() {
       fieldRect.top >= panelRect.top - 1 && fieldRect.bottom <= panelRect.bottom + 1 && fieldRect.bottom <= win.innerHeight,
       `denied clipboard fallback textarea is visible in short viewport (${Math.round(fieldRect.top)}..${Math.round(fieldRect.bottom)} vs panel ${Math.round(panelRect.top)}..${Math.round(panelRect.bottom)}, vh ${win.innerHeight})`
     )
-    shortField.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+
+    // Explicit touch/pointer Close button stays reachable (center-point hit-test) even when scrolled
+    // after denied copy in a short 280px viewport, closes details, clears stale fallback, and reopens cleanly.
+    check(Boolean(shareClose && shareClose.getAttribute('aria-label') === 'Close share menu'), 'explicit accessible Close button is rendered inside Share panel')
+    if (shareClose) {
+      const closeRect = shareClose.getBoundingClientRect()
+      if (width === 390) {
+        check(closeRect.height >= 44 && closeRect.width >= 44, `390px Close touch target is >= 44px (${Math.round(closeRect.width)}x${Math.round(closeRect.height)})`)
+      }
+      const hitShort = doc.elementFromPoint(closeRect.left + closeRect.width / 2, closeRect.top + closeRect.height / 2)
+      check(shareClose === hitShort || shareClose.contains(hitShort), 'short-viewport Close button is hit-testable at its center after denied copy')
+      shareClose.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true }))
+      await wait(40)
+      check(!details.open && !details.querySelector('.sh-fallback') && doc.activeElement === summary, 'short-viewport Close dismisses details, clears fallback, and returns focus to Share')
+
+      // Reopen via pointer with an updated hash and verify fresh preview with no stale fallback.
+      win.location.hash = '#L5'
+      summary.click(); await wait(40)
+      check(details.open && details.querySelector('.sh-url').textContent.endsWith('/schema#L5') && !details.querySelector('.sh-fallback'), 'reopening after short-viewport Close shows updated preview with no stale fallback')
+    }
     frame.style.height = '700px'
     await wait(30)
+
+    // Normal 700px height (390px phone and desktop positive control): deny clipboard, close via
+    // pointer hit-tested Close button, verify closed/fallback cleared, reopen and verify fresh preview.
+    if (shareClose) {
+      await copyUrlCtrl.copy(); await wait(60)
+      const normalFallback = details.querySelector('.share-panel .sh-fallback textarea.sh-fallback-text')
+      check(Boolean(normalFallback && normalFallback.value.endsWith('/schema#L5')), 'denied clipboard renders exact fallback before normal-height Close')
+      const normalCloseRect = shareClose.getBoundingClientRect()
+      if (width === 390) {
+        check(normalCloseRect.height >= 44 && normalCloseRect.width >= 44, `390px normal-height Close touch target is >= 44px (${Math.round(normalCloseRect.width)}x${Math.round(normalCloseRect.height)})`)
+      }
+      const hitNormal = doc.elementFromPoint(normalCloseRect.left + normalCloseRect.width / 2, normalCloseRect.top + normalCloseRect.height / 2)
+      check(shareClose === hitNormal || shareClose.contains(hitNormal), 'normal-height Close button is hit-testable at its center after denied copy')
+      shareClose.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true }))
+      await wait(40)
+      check(!details.open && !details.querySelector('.sh-fallback') && doc.activeElement === summary, 'normal-height Close dismisses details, clears fallback, and returns focus to Share')
+
+      win.location.hash = '#L3'
+      summary.click(); await wait(40)
+      check(details.open && details.querySelector('.sh-url').textContent.endsWith('/schema#L3') && !details.querySelector('.sh-fallback'), 'reopening after normal-height Close shows updated preview with no stale fallback')
+    }
 
     // Standalone raw Ruby source copy with denied clipboard renders floating fallback with raw Ruby only.
     const rawRuby = 'def full_name\n  [first_name, last_name].join(" ")\nend'
@@ -195,7 +237,7 @@ async function runShareRegression() {
     if (origClipboard) Object.defineProperty(win.navigator, 'clipboard', origClipboard)
     else delete win.navigator.clipboard
 
-    copies[0].focus()
+    details.querySelector('[data-share-target="diagrams"] button')?.focus()
     details.querySelector('.share-panel').dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
     check(!details.open && doc.activeElement === summary, 'Escape closes and returns focus to Share')
 

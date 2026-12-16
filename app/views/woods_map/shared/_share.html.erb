@@ -10,6 +10,10 @@
 <details class="share" data-controller="share" data-action="toggle->share#toggle keydown->share#key">
   <summary class="btn">Share ▾</summary>
   <div class="share-panel" role="group" aria-label="Share this view">
+    <div class="sh-head">
+      <span class="eyebrow">Share this view</span>
+      <button class="tool sh-close" type="button" aria-label="Close share menu" data-share-target="close" data-action="share#close" data-needs-js>Close</button>
+    </div>
     <div class="sh-row">
       <span class="eyebrow">focus URL</span>
       <button class="tool" type="button" data-controller="copy" data-copy-text-value="<%= url %>" data-share-target="copyUrl" data-action="copy#copy" data-needs-js>⎘ copy URL</button>
