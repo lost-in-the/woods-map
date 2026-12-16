@@ -75,6 +75,13 @@ RSpec.describe 'Entry lifecycle', type: :request do
     expect(response.media_type).to eq('text/plain')
   end
 
+  it 'names the unmatched template variable without claiming the mailer assigns nothing' do
+    html = page_for('/woods/units/mailer/MailingListMailer/lifecycle')
+    text = html.css('table[aria-label="Operations of MailingListMailer#new_post"]').text.squish
+    expect(text).to include('has no recorded assignment for @preferences')
+    expect(text).not_to include('assigns none')
+  end
+
   it 'counts the entry points on the tab' do
     html = page_for('/woods/units/mailer/MailingListMailer')
     expect(html.at_css('a[href="/woods/units/mailer/MailingListMailer/lifecycle"]').text).to include('1')

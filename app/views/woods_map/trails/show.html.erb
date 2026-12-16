@@ -92,6 +92,10 @@
         <div class="gap-top3"><%= link_to("Pin all #{lc.identities.size} #{'unit'.pluralize(lc.identities.size)} from this trail", trail_board_path(board.to_query(pins: (board.pins + lc.identities.map { |i, t| WoodsMap::TrailBoard::Pin.new(identifier: i, type: t) }).uniq(&:to_param).first(WoodsMap::TrailBoard::MAX_PINS))), class: 'btn') %></div>
       </section>
     <% end %>
+    <% if lc && lc.entry.include?('#') && @repository.graph_node(lc.entry.split('#').first, type: 'controller') %>
+      <% response_step = lc.steps.find { |s| s.label == lc.entry } %>
+      <%= render 'woods_map/trails/response_branches', entry: lc.entry, source: lc.sources[lc.entry], operations: response_step&.operations, file: response_step&.file_path %>
+    <% end %>
     <%= render 'woods_map/trails/walkthrough', walkthrough: @walkthrough, gen: gen %>
     <section class="sec" aria-labelledby="trail-pins">
       <header><h2 class="t2" id="trail-pins">Pinboard <%= count_tag("#{board.pins.size} of #{WoodsMap::TrailBoard::MAX_PINS}") %><%= info_tip('Pins are typed units in the URL. Notes stay in this browser: a URL lands in logs and previews, so it carries identifiers and generation numbers only.') %></h2></header>

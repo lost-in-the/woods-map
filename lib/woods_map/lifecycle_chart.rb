@@ -135,8 +135,12 @@ module WoodsMap
     # with map.css' `chg` rule. Without a change the text is unchanged.
     def step_lanes
       @steps.group_by(&:phase).sort_by { |phase, _| LANES.keys.index(phase) }.flat_map do |phase, members|
-        lane(phase, members.map { |s| ["s#{s.n}", step_text(s)] })
+        lane(phase, members.map { |s| ["s#{s.n}", lane_text(s)] })
       end
+    end
+
+    def lane_text(step)
+      step.conditions.present? ? "#{step_text(step)} · #{step.condition}" : step_text(step)
     end
 
     def changed_classes

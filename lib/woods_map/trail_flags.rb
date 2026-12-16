@@ -146,8 +146,8 @@ module WoodsMap
 
       flags.map do |f|
         Flag.new(identity: [f.template, 'view_template'], severity: :note, rule: RULES[:ivar],
-                 text: "#{f.template} mentions #{f.ivar}; #{step.label} assigns none", evidence:
-                 'template @variables + per-action facts (advisory: helpers and template locals are not resolved)')
+                 text: "#{f.template} mentions #{f.ivar}; #{step.label} has no recorded assignment for #{f.ivar}",
+                 evidence: 'template @variables + per-action facts (advisory: helpers and template locals unresolved)')
       end
     end
 

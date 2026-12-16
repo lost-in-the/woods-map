@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'lifecycle_sequence'
+
 module WoodsMap
   # Model callbacks in the order Rails runs them for one event (create,
   # update, destroy), from the resolved chain the extractor published. Each
@@ -164,7 +166,8 @@ module WoodsMap
 
     # Mermaid sequence text for one event: the app calls each step on the
     # model; an async step hands off to its job or mailer. The numbers match
-    # the steps table (`autonumber`). Participants are aliased so namespaced
+    # the steps table. Explicit callback numbers keep async hand-offs from
+    # shifting the numbering. Participants are aliased so namespaced
     # names (`Admin::User`) stay valid Mermaid.
     #
     # Woods' own builder draws it when the loaded Woods has one (woods#826).
@@ -172,7 +175,11 @@ module WoodsMap
     # @param event [String] create, update or destroy
     # @return [String]
     def mermaid(event)
-      WoodsDiagrams.lifecycle(@repository, @owner, event) || local_mermaid(event)
+      # Older producer sequences omit guards and commit/rollback boundaries.
+      # Keep those published facts in the consumer rather than dropping them.
+      return local_mermaid(event) if steps(event).any? { |s| s.conditions.present? || !s.transaction? }
+
+      WoodsDiagrams.lifecycle(@repository, @owner, event, expected_size: sequence_size(event)) || local_mermaid(event)
     end
 
     # The map's own sequence text, for a Woods without the diagram builders.
@@ -180,14 +187,7 @@ module WoodsMap
     # @param event [String] create, update or destroy
     # @return [String]
     def local_mermaid(event)
-      list = steps(event)
-      targets = list.filter_map(&:async_target).uniq
-      lines = ['sequenceDiagram', '  autonumber', '  participant App', "  participant M as #{@owner}"]
-      targets.each_with_index { |target, i| lines << "  participant A#{i} as #{target}" }
-      list.each do |s|
-        lines << (s.async? ? "  M-)A#{targets.index(s.async_target)}: #{s.filter}" : "  App->>M: #{s.type} #{s.filter}")
-      end
-      lines.join("\n")
+      LifecycleSequence.new(steps(event), @owner).mermaid
     end
 
     # @return [String]
@@ -238,8 +238,7 @@ module WoodsMap
     # @param event [String] create, update or destroy
     # @return [Integer] participants plus messages in the event's sequence
     def sequence_size(event)
-      list = steps(event)
-      2 + list.filter_map(&:async_target).uniq.size + list.size
+      LifecycleSequence.new(steps(event), @owner).size
     end
 
     # @param event [String] create, update or destroy

@@ -114,6 +114,12 @@
         </div>
       </details>
     </section>
+    <% unless p.mailer? %>
+      <% response_entry = "#{@page.identifier}##{p.action}" %>
+      <% response_flow = @repository.flow(response_entry, max_depth: WoodsMap::LifecycleBuilder::FLOW_DEPTH) %>
+      <% response_step = Array(response_flow[:steps]).find { |s| s[:unit] == response_entry } %>
+      <%= render 'woods_map/trails/response_branches', entry: response_entry, source: response_flow[:source], operations: response_step&.dig(:operations), file: response_step&.dig(:file_path) %>
+    <% end %>
     <% if v.dynamic_attributed? %>
       <section class="sec" aria-labelledby="c4">
         <header><h2 class="t2" id="c4">Across containers <span class="n">Container flow</span><%= info_tip("The passage's steps in the containers Woods attributes them to, as on the Landscape page. #{v.ladder_linked? ? "With the callback ladder's #{@ladder_event} of #{@ladder_model['identifier']}: the model operation recorded in the published action flow and its possible database/callback effects, not proof that it ran." : "The published action flow does not link the selected model event to #{p.action}. No database write is drawn from this selection; the lifecycle below is related exploration."}") %></h2></header>

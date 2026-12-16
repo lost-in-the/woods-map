@@ -74,7 +74,9 @@ module WoodsMap
     # @param view [String]
     # @return [Integer] what the view's budget counts
     def size(view)
-      view == 'sequence' ? participants.size + steps.size : steps.size
+      return steps.size if view == 'lanes'
+
+      steps.size + (view == 'sequence' ? participants.size : 0) + 1 + (unknown_callers? ? 1 : 0)
     end
 
     # @param view [String]
@@ -95,9 +97,10 @@ module WoodsMap
     # @return [String]
     def sequence
       lines = ['sequenceDiagram', '  autonumber', "  participant In as #{caller_name}"]
+      lines << '  participant Unknown as Caller not recorded' if unknown_callers?
       participants.each_with_index { |unit, i| lines << "  participant P#{i} as #{unit}" }
       steps.each do |step|
-        from = step.caller ? alias_for(caller_step(step)&.unit) : 'In'
+        from = sequence_caller(step)
         to = alias_for(step.unit)
         arrow = step.hop || step.via == :graph ? '-)' : '->>'
         lines << "  #{from}#{arrow}#{to}: #{message(step)}"
@@ -111,13 +114,14 @@ module WoodsMap
     # @return [String]
     def flowchart
       nodes = ["  in([#{quoted(caller_name)}])"]
+      nodes << '  unknown(["Caller not recorded"])' if unknown_callers?
       edges = []
       steps.each do |step|
         nodes << "  s#{step.n}[#{quoted("#{step.n} · #{step.title}")}]"
-        from = caller_step(step)
         label = TrailLanes.reach_label(step)
         arrow = step.hop || step.via == :graph ? '-.->' : '-->'
-        edges << "  #{from ? "s#{from.n}" : 'in'} #{arrow}#{"|#{quoted(label)}|" if label} s#{step.n}"
+        origin = flowchart_caller(step)
+        edges << "  #{origin} #{arrow}#{"|#{quoted(label)}|" if label} s#{step.n}"
       end
       (['flowchart TD'] + nodes + edges).join("\n")
     end
@@ -140,6 +144,24 @@ module WoodsMap
 
     def caller_step(step)
       step.caller && steps.find { |s| s.label == step.caller }
+    end
+
+    def unknown_callers?
+      steps.any? { |step| step.via != :entry && !caller_step(step) }
+    end
+
+    def sequence_caller(step)
+      parent = caller_step(step)
+      return alias_for(parent.unit) if parent
+
+      step.via == :entry ? 'In' : 'Unknown'
+    end
+
+    def flowchart_caller(step)
+      parent = caller_step(step)
+      return "s#{parent.n}" if parent
+
+      step.via == :entry ? 'in' : 'unknown'
     end
 
     def message(step)
