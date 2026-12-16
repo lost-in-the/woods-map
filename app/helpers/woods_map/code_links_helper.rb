@@ -45,7 +45,7 @@ module WoodsMap
       return inject_marginalia_links(note.text, note.links) if note.links.present?
       return ERB::Util.html_escape(note.text) if note.link.blank?
 
-      linked = unit_link(note.link)
+      linked = unit_link(note.link, note.link_type)
       return ERB::Util.html_escape(note.text) unless linked.include?('<a ') && note.text.include?(note.link)
 
       before, after = note.text.split(note.link, 2)

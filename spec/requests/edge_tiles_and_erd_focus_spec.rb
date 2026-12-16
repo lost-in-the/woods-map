@@ -23,6 +23,11 @@ RSpec.describe 'Edge tile overflow disclosures and ERD focus (woods-map#180, #18
       .to eq(['/woods/units/model/Four', '/woods/units/service/Five'])
   end
 
+  it 'gives wrapped Connections tile links an inline-block clickable box in map.css' do
+    css = File.read(File.expand_path('../../app/assets/stylesheets/woods_map/map.css', __dir__))
+    expect(css).to match(/\.wm \.facts dd a\{[^}]*display:inline-block/)
+  end
+
   it 'selects and highlights the requested table on /woods/erd?focus=' do
     WoodsMap::Erd.reset!
     get '/woods/erd', params: { focus: 'users' }
