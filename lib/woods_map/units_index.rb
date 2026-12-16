@@ -24,6 +24,8 @@ module WoodsMap
     attr_reader :type_counts
     # @return [String, nil] the one type listed, when ?type= names a present type
     attr_reader :type
+    # @return [String, nil] original requested filter, distinct from the resolved type
+    attr_reader :requested_type
     # @return [ListPage, nil] that type's page
     attr_reader :list
 
@@ -33,9 +35,13 @@ module WoodsMap
     def initialize(listing, type: nil, page: nil)
       @listing = listing.transform_values { |units| sort_app_first(units) }
       @type_counts = ordered_type_counts(@listing)
+      @requested_type = type if type.is_a?(String)
       @type = resolve_type(@listing, type)
       @list = ListPage.new(@listing[@type], page, per: PER_PAGE) if @type
     end
+
+    # @return [Boolean] whether a nonblank requested type is unavailable in this generation
+    def unavailable_type? = @requested_type.present? && @type.nil?
 
     # @return [Integer] every unit of the generation
     def unit_count
