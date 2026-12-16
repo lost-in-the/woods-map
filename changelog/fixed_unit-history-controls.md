@@ -1,0 +1,4 @@
+- Hide ineffective unit History controls when commit history is unavailable or empty while preserving snapshot comparison, range recovery, filter-clear links, and `metadata.git` fallback.
+  - Omit range and grouping controls when no commit table is available (`absent`, `unreadable`, or `unsupported`).
+  - Omit commit grouping, empty commit activity strips, and timeline tools when an available window has no matching commits.
+  - Show the `e expand all` status shortcut only when expandable commit detail rows are rendered.
