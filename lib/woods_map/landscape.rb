@@ -50,10 +50,23 @@ module WoodsMap
       @attributed = nodes.values.any? { |node| node['container'] }
     end
 
+    # @return [Integer] applicable app units (in {TYPE_ORDER}) without container attribution
+    def unattributed_app_unit_count
+      @unattributed_app_unit_count ||= nodes.values.count do |node|
+        TYPE_ORDER.include?(node['type'].to_s) && node['container'].blank?
+      end
+    end
+
+    # @return [Boolean] whether some applicable app units lack container attribution while others carry it
+    def partially_attributed? = attributed? && unattributed_app_unit_count.positive?
+
     # @return [String]
     def system_name
       @system_name.presence || 'Application'
     end
+
+    # @return [Boolean] whether BehavioralProfile records a mail delivery method
+    def mail_delivery_configured? = profile.dig('email', 'delivery_method').present?
 
     # @return [Hash] the BehavioralProfile unit's metadata, or an empty hash
     def profile
@@ -82,14 +95,10 @@ module WoodsMap
     end
 
     # @return [Array<Container>] web and jobs
-    def processes
-      containers.reject(&:store?)
-    end
+    def processes = containers.reject(&:store?)
 
     # @return [Array<Container>] databases and the cache
-    def stores
-      containers.select(&:store?)
-    end
+    def stores = containers.select(&:store?)
 
     # @return [Array<Container>] mail delivery, object storage and each external consumer
     def externals
@@ -105,9 +114,7 @@ module WoodsMap
     def services = external_services.boxes
 
     # @return [Hash{String => Integer}] the shared units by type
-    def shared
-      counts_for { |node| node['container'] == 'shared' }
-    end
+    def shared = counts_for { |node| node['container'] == 'shared' }
 
     # @return [Array<String>] engine identifiers
     def engines
@@ -140,9 +147,7 @@ module WoodsMap
 
     private
 
-    def nodes
-      Hash(@graph['nodes'])
-    end
+    def nodes = Hash(@graph['nodes'])
 
     def counts_for(&block)
       counts = nodes.values.select(&block).map { |node| node['type'].to_s }.tally
@@ -192,8 +197,8 @@ module WoodsMap
       delivery = profile.dig('email', 'delivery_method')
       return nil if mailers.zero? && delivery.nil?
 
-      Container.new(id: 'mail', name: 'Mail delivery', kind: 'external',
-                    technology: delivery ? "#{delivery} via Action Mailer" : 'Action Mailer',
+      tech = delivery ? "#{delivery} via Action Mailer" : 'Action Mailer (delivery method not established)'
+      Container.new(id: 'mail', name: 'Mail delivery', kind: 'external', technology: tech,
                     description: "#{mailers} #{'mailer'.pluralize(mailers)}", counts: {})
     end
 
@@ -214,9 +219,9 @@ module WoodsMap
     # What the BehavioralProfile states and no edge records.
     def configured_relationships
       rows = []
-      rows << configured('web', 'cache', 'reads, writes', 'Rails.cache') if cache && web
-      rows << configured('jobs', 'mail', 'delivers', 'deliver_later') if mail && jobs
-      rows << configured('web', 'storage', 'uploads', 'Active Storage') if storage && web
+      rows << configured('web', 'cache', 'configured', cache.technology) if cache && web
+      rows << configured('jobs', 'mail', 'configured', mail.technology) if mail && jobs && mail_delivery_configured?
+      rows << configured('web', 'storage', 'configured', storage.technology) if storage && web
       rows
     end
 
