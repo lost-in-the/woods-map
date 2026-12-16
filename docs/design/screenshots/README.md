@@ -1,5 +1,17 @@
 # Engine screenshots
 
+## Draft preview captures
+
+These separately labelled captures use a native Rails preview host over retained
+published inputs, not a fresh mounted-testbed extraction. They do not replace the
+mounted-testbed acceptance lane described below.
+
+| Page | Board | Screenshots and limitations |
+|---|---|---|
+| Enlarged Display text and native Explain focus; known 640px body overflow retained | [C5-Chrome](../boards/C5-Chrome.html) | [Four-width review evidence](batch1-readability/README.md) |
+
+## Mounted-testbed reference captures
+
 What the engine renders, taken with Chromium-based browsers against the
 `woods-testbed` `rails-8.0` variant after `woods:extract`, so each page can be
 read beside the board that designs it. Every screenshot in this folder was
