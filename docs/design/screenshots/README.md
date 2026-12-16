@@ -1,5 +1,17 @@
 # Engine screenshots
 
+## Draft preview captures
+
+These separately labelled captures use a native Rails preview host over retained
+published inputs, not a fresh mounted-testbed extraction. They do not replace the
+mounted-testbed acceptance lane described below.
+
+| Page | Board | Screenshots and limitations |
+|---|---|---|
+| Unavailable-type notice and all-types discovery | [C3-Navigation](../boards/C3-Navigation.html) | [Four-width review evidence](batch1-units/README.md) |
+
+## Mounted-testbed reference captures
+
 What the engine renders, taken with Chromium-based browsers against the
 `woods-testbed` `rails-8.0` variant after `woods:extract`, so each page can be
 read beside the board that designs it. Every screenshot in this folder was
