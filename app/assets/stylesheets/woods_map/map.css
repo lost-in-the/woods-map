@@ -113,12 +113,26 @@ html.js .wm .tbl.grouped tr.sub:not(.open){display:none}
 .wm .share{position:relative}
 .wm .share > summary{list-style:none}
 .wm .share > summary::-webkit-details-marker{display:none}
-.wm .share-panel{position:absolute;right:0;top:calc(100% + var(--s2));z-index:4;width:min(380px,calc(100cqw - 2 * var(--s5)));box-sizing:border-box;padding:var(--s3) var(--s4);background:var(--panel);border:1px solid var(--rule2);border-radius:var(--r-ctl);box-shadow:0 2px 8px rgba(0,0,0,.35);display:grid;gap:var(--s2);color:var(--text);font-size:var(--fs-12)}
+.wm .share-panel{position:absolute;right:0;top:calc(100% + var(--s2));z-index:8;width:min(380px,calc(100cqw - 2 * var(--s5)));max-height:calc(100dvh - var(--bar-h,48px) - 80px - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;padding:var(--s3) var(--s4);background:var(--panel);border:1px solid var(--rule2);border-radius:var(--r-ctl);box-shadow:0 2px 8px rgba(0,0,0,.35);display:grid;gap:var(--s2);color:var(--text);font-size:var(--fs-12)}
 .wm .share-panel .sh-row,.wm .share-panel .sh-dia{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s4);align-items:center}
 .wm .share-panel .sh-row .tool{margin-left:auto}
 .wm .share-panel .sh-dia[hidden]{display:none}
 .wm .share-panel .sh-carries{margin:0;padding:0;font-size:var(--fs-12);color:var(--mut)}
 .wm .share-panel .sh-url{font-family:var(--ff-data);font-size:var(--fs-11);overflow-wrap:anywhere;user-select:all}
+.wm .share-panel .sh-preview{margin:0;padding:var(--s2) 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);display:grid;grid-template-columns:max-content minmax(0,1fr);gap:var(--s1) var(--s3);font-size:var(--fs-11)}
+.wm .share-panel .sh-preview dt{margin:0;color:var(--mut);font-weight:500}
+.wm .share-panel .sh-preview dd{margin:0;color:var(--text);display:grid;gap:2px;overflow-wrap:anywhere}
+.wm .share-panel .sh-scope-text,.wm .share-panel .sh-snap-id{font-family:var(--ff-data);color:var(--bright)}
+.wm .share-panel .sh-anchor{font-family:var(--ff-data);color:var(--select)}
+.wm .share-panel .sh-anchor[hidden]{display:none}
+.wm .share-panel .sh-snap-note,.wm .share-panel .sh-stripped{color:var(--mut)}
+.wm .sh-fallback{display:grid;gap:var(--s2);padding:var(--s2) var(--s3);background:var(--ground2);border:1px solid var(--risk);border-radius:var(--r-ctl);color:var(--text);font-size:var(--fs-11)}
+.wm .sh-fallback-floating{position:fixed;right:var(--s4);bottom:var(--s4);z-index:20;width:min(420px,calc(100vw - 2 * var(--s4)));box-sizing:border-box;background:var(--raised);box-shadow:var(--shadow-pop)}
+.wm .sh-fallback-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2)}
+.wm .sh-fallback-status{color:var(--risk);font-weight:500}
+.wm .sh-fallback-actions{display:inline-flex;align-items:center;gap:var(--s2);margin-left:auto}
+.wm .sh-fallback-text{width:100%;box-sizing:border-box;resize:vertical;padding:var(--s2);border:1px solid var(--rule2);border-radius:var(--r-ctl);background:var(--panel);color:var(--bright);font-family:var(--ff-data);font-size:var(--fs-11);line-height:1.4}
+.wm .sh-fallback-text:focus-visible{outline:var(--focus-w) solid var(--select);outline-offset:1px;border-color:var(--select)}
 /* Why a diagram has no PR comment copy (woods-map#76): a sentence on its own line, wrapped in the panel. */
 .wm .share-panel .sh-dia .lyr{white-space:normal;margin-left:0;flex-basis:100%}
 @container wm (max-width:959px){ .wm .share-panel{right:auto;left:0} }
@@ -489,7 +503,7 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .cv .row-hl > .heat,.wm .cv .row-hl > .ln,.wm .cv .row-hl > .mg{
   background:linear-gradient(var(--select-tint),var(--select-tint)),var(--bg)
 }
-/* D-19 / WDS-148: reclaim the repeated horizontal inset on mobile while retaining
+/* D-19: reclaim the repeated horizontal inset on mobile while retaining
    breathing room for focus rings. Vertical rhythm and scroll regions stay intact. */
 
 /* ===== UX & legibility pass (separate review branch) =====

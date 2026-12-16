@@ -18,9 +18,20 @@ async function runShareRegression() {
       const Klass = win.Function('Controller', fixtureData.controllers[name].replace(/^import .*$/m, '').replace('export default class', 'return class'))(class {})
       const instance = new Klass()
       instance.element = element
-      for (const target of Klass.targets || []) Object.defineProperty(instance, `${target}Target`, {
-        get: () => element.querySelector(`[data-${name}-target~="${target}"]`)
-      })
+      for (const target of Klass.targets || []) {
+        Object.defineProperty(instance, `${target}Target`, {
+          get: () => element.querySelector(`[data-${name}-target~="${target}"]`)
+        })
+        Object.defineProperty(instance, `has${target[0].toUpperCase()}${target.slice(1)}Target`, {
+          get: () => Boolean(element.querySelector(`[data-${name}-target~="${target}"]`))
+        })
+      }
+      for (const [valName] of Object.entries(Klass.values || {})) {
+        const attr = `data-${name}-${valName.replace(/[A-Z]/g, ch => '-' + ch.toLowerCase())}-value`
+        Object.defineProperty(instance, `${valName}Value`, {
+          get: () => element.getAttribute(attr) || ''
+        })
+      }
       return instance
     }
     const details = doc.querySelector('details.share')
@@ -34,9 +45,56 @@ async function runShareRegression() {
     const summary = details.querySelector('summary')
     const source = doc.querySelector('.dia [data-diagram-target="source"]').textContent
 
-    win.location.hash = '#L3'
+    // Seed private local notes and browser Back/history state: neither may leak into the shared URL or preview.
+    try { win.localStorage.setItem('woods-map:trail-notes:private', 'secret local note') } catch (_) {}
+    try { win.history.replaceState({ back: '/private-return', note: 'secret back state' }, '') } catch (_) {}
+
+    win.location.hash = '#L14'
     summary.focus(); summary.click(); await wait(40)
     check(details.open, 'the summary opens the menu')
+    const urlSingle = details.querySelector('.sh-url').textContent
+    check(urlSingle.endsWith('/schema#L14') && !urlSingle.includes('#L14-L14') && details.querySelector('[data-share-target="copyUrl"]').dataset.copyTextValue === urlSingle, 'single #L14 anchors one line without promoting to a range')
+    const anchorSingle = details.querySelector('[data-share-target="anchor"]')
+    check(anchorSingle && !anchorSingle.hidden && /Line anchor #L14/.test(anchorSingle.textContent) && /single line/i.test(anchorSingle.textContent) && !/range/i.test(anchorSingle.textContent), 'single #L14 preview states single line only')
+    check(!details.querySelector('.share-panel').textContent.includes('secret local note') && !details.querySelector('.share-panel').textContent.includes('secret back state'), 'private local notes and browser history state never leak into the Share menu')
+
+    // Explicit inclusive range #L3-L8 is preserved and previewed as an inclusive range.
+    summary.click(); await wait(20)
+    win.location.hash = '#L3-L8'
+    summary.click(); await wait(40)
+    const urlRange = details.querySelector('.sh-url').textContent
+    check(urlRange.endsWith('/schema#L3-L8') && details.querySelector('[data-share-target="copyUrl"]').dataset.copyTextValue === urlRange, 'explicit #L3-L8 is preserved as an inclusive range')
+    const anchorRange = details.querySelector('[data-share-target="anchor"]')
+    check(anchorRange && !anchorRange.hidden && /Line selection #L3-L8/.test(anchorRange.textContent) && /inclusive range/i.test(anchorRange.textContent), '#L3-L8 preview states inclusive range')
+
+    // Reversed range #L8-L3 normalizes to #L3-L8; equal endpoints #L8-L8 normalize to single anchor #L8; unsafe integers are rejected.
+    summary.click(); await wait(20)
+    win.location.hash = '#L8-L3'
+    summary.click(); await wait(40)
+    const urlReversed = details.querySelector('.sh-url').textContent
+    check(urlReversed.endsWith('/schema#L3-L8') && /Line selection #L3-L8/.test(details.querySelector('[data-share-target="anchor"]').textContent), 'reversed #L8-L3 normalizes to inclusive #L3-L8')
+
+    summary.click(); await wait(20)
+    win.location.hash = '#L8-L8'
+    summary.click(); await wait(40)
+    const urlSame = details.querySelector('.sh-url').textContent
+    const anchorSame = details.querySelector('[data-share-target="anchor"]')
+    check(urlSame.endsWith('/schema#L8') && /Line anchor #L8/.test(anchorSame.textContent) && /single line/i.test(anchorSame.textContent), 'equal #L8-L8 normalizes to single line anchor #L8')
+
+    summary.click(); await wait(20)
+    win.location.hash = '#L99999999999999999999'
+    summary.click(); await wait(40)
+    check(details.querySelector('.sh-url').textContent.endsWith('/schema') && details.querySelector('[data-share-target="anchor"]').hidden, 'unsafe single line integer is rejected')
+
+    summary.click(); await wait(20)
+    win.location.hash = '#L3-L99999999999999999999'
+    summary.click(); await wait(40)
+    check(details.querySelector('.sh-url').textContent.endsWith('/schema') && details.querySelector('[data-share-target="anchor"]').hidden, 'unsafe range endpoint integer is rejected')
+
+    // Restore #L3 for the remaining Share menu assertions.
+    summary.click(); await wait(20)
+    win.location.hash = '#L3'
+    summary.click(); await wait(40)
     const url = details.querySelector('.sh-url').textContent
     check(url.endsWith('/schema#L3') && details.querySelector('[data-share-target="copyUrl"]').dataset.copyTextValue === url, 'the focus URL carries the targeted line')
     const buttons = [...details.querySelectorAll('[data-share-target="diagrams"] button')]
@@ -53,6 +111,16 @@ async function runShareRegression() {
     check(mmd && /\/woods\/units\/model\/User\/schema\.mmd$/.test(mmd.getAttribute('href')) && /^https?:/.test(mmd.getAttribute('href')), 'each diagram links its absolute .mmd URL')
     const box = details.querySelector('.share-panel').getBoundingClientRect()
     check(box.left >= 0 && box.right <= width, `the panel fits the viewport (${Math.round(box.left)}..${Math.round(box.right)})`)
+    const tabs = doc.querySelector('.ws-tabs .page-tabs')
+    if (tabs) {
+      const tabsBox = tabs.getBoundingClientRect()
+      const overlapTop = Math.max(box.top, tabsBox.top)
+      const overlapBottom = Math.min(box.bottom, tabsBox.bottom)
+      if (overlapBottom > overlapTop) {
+        const hit = doc.elementFromPoint((box.left + box.right) / 2, (overlapTop + overlapBottom) / 2)
+        check(details.querySelector('.share-panel').contains(hit), 'open Share preview stays above overlapping sticky tabs')
+      }
+    }
     summary.click(); summary.click(); await wait(40)
     check(details.querySelectorAll('[data-share-target="diagrams"] button').length === 4 && details.querySelectorAll('[data-share-target="diagrams"] a').length === 2, 'reopening does not duplicate the Mermaid copies')
 
@@ -65,6 +133,67 @@ async function runShareRegression() {
     const row = details.querySelector('[data-share-target="diagrams"]')
     check(row.querySelectorAll('button').length === 3 && row.querySelector('.lyr')?.textContent === 'User schema: Too long for a GitHub comment.', 'a comment GitHub cannot hold is named, not offered')
     note.replaceWith(tooLong)
+
+    // Denied clipboard inside the Share menu offers a visible selectable fallback with exact URL,
+    // honest status, and keyboard dismissal that closes the fallback before closing the Share menu.
+    const copyUrlBtn = details.querySelector('[data-share-target="copyUrl"]')
+    const copyUrlCtrl = make('copy', copyUrlBtn)
+    const origClipboard = Object.getOwnPropertyDescriptor(win.navigator, 'clipboard')
+    const origExecCommand = doc.execCommand
+    Object.defineProperty(win.navigator, 'clipboard', {
+      value: { writeText: async () => { throw new win.DOMException('Permission denied', 'NotAllowedError') } },
+      configurable: true
+    })
+    doc.execCommand = () => false
+    await copyUrlCtrl.copy(); await wait(60)
+    const shareFallback = details.querySelector('.share-panel .sh-fallback')
+    const shareField = shareFallback?.querySelector('textarea.sh-fallback-text')
+    const shareStatus = shareFallback?.querySelector('.sh-fallback-status')
+    check(Boolean(shareFallback && shareField && shareField.value === url), 'denied clipboard in Share menu renders visible fallback with exact focus URL')
+    check(copyUrlBtn.dataset.copyError === 'true' && !copyUrlBtn.dataset.copied && /denied/i.test(shareStatus?.textContent || ''), 'denied clipboard reports honest error status')
+    check(doc.activeElement === shareField && shareField.selectionStart === 0 && shareField.selectionEnd === url.length, 'denied clipboard focuses and selects the exact fallback text')
+    // Escape inside the fallback closes only the fallback and returns focus to the copy button.
+    shareField.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    check(!details.querySelector('.share-panel .sh-fallback') && details.open && doc.activeElement === copyUrlBtn, 'Escape closes fallback first, keeps Share open, and returns focus to copy button')
+
+    // Short-viewport / scrollable Share panel visibility assertion for denied clipboard fallback.
+    frame.style.height = '280px'
+    await wait(30)
+    await copyUrlCtrl.copy(); await wait(60)
+    const shortPanel = details.querySelector('.share-panel')
+    const shortField = details.querySelector('.share-panel .sh-fallback textarea.sh-fallback-text')
+    const panelRect = shortPanel.getBoundingClientRect()
+    const fieldRect = shortField.getBoundingClientRect()
+    check(
+      fieldRect.top >= panelRect.top - 1 && fieldRect.bottom <= panelRect.bottom + 1 && fieldRect.bottom <= win.innerHeight,
+      `denied clipboard fallback textarea is visible in short viewport (${Math.round(fieldRect.top)}..${Math.round(fieldRect.bottom)} vs panel ${Math.round(panelRect.top)}..${Math.round(panelRect.bottom)}, vh ${win.innerHeight})`
+    )
+    shortField.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    frame.style.height = '700px'
+    await wait(30)
+
+    // Standalone raw Ruby source copy with denied clipboard renders floating fallback with raw Ruby only.
+    const rawRuby = 'def full_name\n  [first_name, last_name].join(" ")\nend'
+    const rawBtn = doc.createElement('button')
+    rawBtn.type = 'button'
+    rawBtn.className = 'tool'
+    rawBtn.textContent = '⎘ copy source'
+    rawBtn.setAttribute('data-copy-text-value', rawRuby)
+    doc.querySelector('main').appendChild(rawBtn)
+    const rawCtrl = make('copy', rawBtn)
+    await rawCtrl.copy(); await wait(60)
+    const floatFallback = doc.querySelector('.sh-fallback.sh-fallback-floating')
+    const floatField = floatFallback?.querySelector('textarea.sh-fallback-text')
+    check(Boolean(floatFallback && floatField && floatField.value === rawRuby), 'denied standalone copy renders floating fallback with exact raw Ruby source only')
+    floatField.setSelectionRange(0, 0)
+    floatFallback.querySelector('[data-copy-select-all]').click()
+    check(floatField.selectionStart === 0 && floatField.selectionEnd === rawRuby.length, 'Select all button re-selects the full fallback text')
+    floatFallback.querySelector('[data-copy-close]').click()
+    check(!doc.querySelector('.sh-fallback.sh-fallback-floating') && doc.activeElement === rawBtn, 'Close button dismisses floating fallback and returns focus to copy button')
+    rawBtn.remove()
+    doc.execCommand = origExecCommand
+    if (origClipboard) Object.defineProperty(win.navigator, 'clipboard', origClipboard)
+    else delete win.navigator.clipboard
 
     copies[0].focus()
     details.querySelector('.share-panel').dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))

@@ -2,12 +2,12 @@ import { Controller } from "@hotwired/stimulus"
 
 // The Share menu (E-6, E-7) is a native <details> disclosure: Enter or Space
 // on the summary opens it, Escape or a click outside closes it and focus
-// returns to the summary. On opening, the focus URL gains the line the
-// address targets (#L…), and each diagram export on the page gets a copy of
-// its Mermaid text, a link to its stable .mmd URL (D-25) and a copy of it as a
-// GitHub pull-request comment, or the reason a comment cannot hold it (#76).
+// returns to the summary. On opening, the focus URL gains the established line
+// anchor (#L14) or explicit inclusive range (#L3-L8) without inferring a range
+// from a single anchor, updates the anchor preview, and lists each diagram
+// export on the page (D-25, #76).
 export default class extends Controller {
-  static targets = ["url", "copyUrl", "diagrams"]
+  static targets = ["url", "copyUrl", "diagrams", "anchor"]
 
   connect() {
     this.base = this.urlTarget.textContent.trim()
@@ -20,11 +20,45 @@ export default class extends Controller {
   }
 
   toggle() {
-    if (!this.element.open) return
-    const url = this.base.split("#")[0] + (/^#L\d+(-L\d+)?$/.test(window.location.hash) ? window.location.hash : "")
+    if (!this.element.open) {
+      this.element.querySelectorAll(".sh-fallback").forEach((node) => node.remove())
+      return
+    }
+    const { hash, label } = this.parseLineHash(window.location.hash)
+    const url = this.base.split("#")[0] + hash
     this.urlTarget.textContent = url
     this.copyUrlTarget.dataset.copyTextValue = url
+    if (this.hasAnchorTarget) {
+      this.anchorTarget.textContent = label
+      this.anchorTarget.hidden = label === ""
+    }
     this.fillDiagrams()
+  }
+
+  parseLineHash(rawHash) {
+    const single = rawHash.match(/^#L([1-9]\d*)$/)
+    if (single) {
+      const line = this.parsePositiveLine(single[1])
+      if (!line) return { hash: "", label: "" }
+      return { hash: `#L${line}`, label: `Line anchor #L${line} (single line)` }
+    }
+    const range = rawHash.match(/^#L([1-9]\d*)-L([1-9]\d*)$/)
+    if (range) {
+      const a = this.parsePositiveLine(range[1])
+      const b = this.parsePositiveLine(range[2])
+      if (!a || !b) return { hash: "", label: "" }
+      const start = Math.min(a, b)
+      const end = Math.max(a, b)
+      if (start === end) return { hash: `#L${start}`, label: `Line anchor #L${start} (single line)` }
+      return { hash: `#L${start}-L${end}`, label: `Line selection #L${start}-L${end} (inclusive range)` }
+    }
+    return { hash: "", label: "" }
+  }
+
+  parsePositiveLine(raw) {
+    if (!/^[1-9]\d*$/.test(raw)) return null
+    const value = Number(raw)
+    return Number.isSafeInteger(value) && value >= 1 ? value : null
   }
 
   key(event) {
