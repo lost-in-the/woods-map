@@ -15,6 +15,8 @@ module WoodsMap
       @focus = focus
       @hubs = Array(@analysis['hubs']).to_h { |hub| [hub['identifier'], true] }
       @cycles = Array(@analysis['cycles']).flatten.index_with(true)
+      @node_ids = {}
+      @outgoing_index = {}
     end
 
     # Stable, unambiguous typed identity; the full digest avoids truncating collisions.
@@ -32,10 +34,11 @@ module WoodsMap
       "e_#{Digest::SHA256.hexdigest([[edge.from, edge.from_type], edge.via, [edge.to, edge.to_type]].to_json)}"
     end
 
-    # @!method node_id(identity)
-    #   @param identity [Array(String, String)] identifier and type
-    #   @return [String] see {.node_id}
-    delegate :node_id, to: :class
+    # @param identity [Array(String, String)] identifier and type
+    # @return [String] memoized per-instance node id (see {.node_id})
+    def node_id(identity)
+      @node_ids[identity] ||= self.class.node_id(identity)
+    end
 
     # @param identity [Array(String, String)] identifier and type
     # @return [String, nil] an explicitly published package
@@ -76,10 +79,16 @@ module WoodsMap
     end
 
     def raw_edge(edge)
-      Array(outgoing(edge)).find do |candidate|
+      index = @outgoing_index[[edge.from, edge.from_type]] ||= index_outgoing(edge)
+      index[[edge.to, edge.to_type, edge.via]] || {}
+    end
+
+    def index_outgoing(edge)
+      Array(outgoing(edge)).each_with_object({}) do |candidate, map|
         type = candidate['type'] || @repository.graph_node(candidate['target'])&.dig('type')
-        candidate['target'] == edge.to && type == edge.to_type && candidate['via'].to_s == edge.via
-      end || {}
+        key = [candidate['target'], type, candidate['via'].to_s]
+        map[key] ||= candidate
+      end
     end
 
     def outgoing(edge)

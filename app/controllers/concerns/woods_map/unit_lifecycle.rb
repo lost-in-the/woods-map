@@ -42,5 +42,28 @@ module WoodsMap
                                               callers: @callers, links: outline_links(@unit))
       @cards = WoodsMap::HoverCard.for(@repository, @code.linked_targets)
     end
+
+    # The Passage's callback ladder and presenter. Only a write the published
+    # action flow names is linked to the action (@ladder_linked); any other
+    # ladder is a related lifecycle.
+    def load_ladder
+      @ladder_model = @passage.ladder_model
+      @ladder = @ladder_model && lifecycle_for(@ladder_model)
+      @ladder_event = ladder_event(@ladder)
+      @ladder_linked = @ladder && WoodsMap::ActionWrite.published?(@repository, @passage, @ladder_model, @ladder_event)
+      @passage_view = WoodsMap::PassagePresenter.new(
+        @passage, repository: @repository, identifier: @page.identifier,
+                  ladder: @ladder, ladder_model: @ladder_model,
+                  ladder_event: @ladder_event, ladder_linked: @ladder_linked
+      )
+    end
+
+    # The ladder's event: ?event= when valid, else the one the action implies, else the first chain.
+    def ladder_event(ladder)
+      return nil unless ladder
+
+      requested = params[:event] if WoodsMap::Lifecycle::EVENTS.include?(params[:event])
+      requested || @passage.ladder_event || ladder.chains.keys.first || 'create'
+    end
   end
 end

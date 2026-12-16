@@ -184,3 +184,11 @@ freshness and generations stay on `/woods`.
 - Inbound integrations (webhooks, API clients) and services outside Woods' catalogue.
 - The board's *period* control on Hotspots. Commit counts are the generation's own
   git enrichment, with no window to choose.
+
+## Encoding contract
+
+- **Question:** Where is code concentrated, how do packages/layers couple, and which structural risks (hubs, bridges, cycles, undeclared edges, untested key units) exist in one snapshot?
+- **Invariants:** Published package/namespace/cluster membership; directional layer coupling counts; explicit three-state test coverage (`indexed` vs `not_indexed`).
+- **Known blind spots:** Quadrant `x` (relative-max linear commits) and `y` (relative-max log dependents) are dataset-normalized and non-metric; Sankey omits upward/cyclic edges; treemap area is poor for fine comparison; unweighted fan-in can invert against bridge/cascade impact.
+- **Exact fallback:** Ranked hotspots table (with counted gap pill for omitted units), full coupling matrix, block-and-type sizes table, and structural-risk table.
+- **Upgrade condition:** Server-sliced `/landscape.json` feeding `<canopy-map>` Container DSM (`Matrix & Boundaries`) plus upstream cascade-radius facts.

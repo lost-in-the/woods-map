@@ -34,16 +34,25 @@ module WoodsMap
       # Raised for an id that is not one this store issued.
       class InvalidId < ArgumentError; end
 
-      LOCK = Mutex.new
-      private_constant :LOCK
+      MAX_SESSION_LOCKS = 256
+      private_constant :MAX_SESSION_LOCKS
+      @locks_mutex = Mutex.new
+      @session_locks = {}
+
+      # @param key [String] per-session lock key
+      # @return [Mutex]
+      def self.lock_for(key)
+        @locks_mutex.synchronize do
+          @session_locks.shift while @session_locks.size >= MAX_SESSION_LOCKS && !@session_locks.key?(key)
+          @session_locks[key] ||= Mutex.new
+        end
+      end
 
       # @return [String]
       attr_reader :id
 
       # @return [String] a fresh session id
-      def self.generate_id
-        SecureRandom.hex(16)
-      end
+      def self.generate_id = SecureRandom.hex(16)
 
       # @param dir [Pathname, String]
       # @param id [String]
@@ -56,25 +65,14 @@ module WoodsMap
       end
 
       # @return [Hash] the session record
-      def data
-        LOCK.synchronize { read }
-      end
-
+      def data = session_lock.synchronize { read }
       # @return [Array<Hash>] the current conversation's turns
-      def turns
-        Array(data['turns'])
-      end
-
+      def turns = Array(data['turns'])
       # @param turn_id [String]
       # @return [Hash, nil]
-      def turn(turn_id)
-        turns.find { |turn| turn['id'] == turn_id }
-      end
-
+      def turn(turn_id) = turns.find { |turn| turn['id'] == turn_id }
       # @return [Integer] tokens the session has spent
-      def tokens
-        data['tokens'].to_i
-      end
+      def tokens = data['tokens'].to_i
 
       # Add a pending turn.
       #
@@ -222,8 +220,10 @@ module WoodsMap
         { 'id' => @id, 'tokens' => 0, 'conversation' => SecureRandom.hex(8), 'turns' => [] }
       end
 
+      def session_lock = self.class.lock_for("#{@dir}/#{@id}")
+
       def change
-        LOCK.synchronize do
+        session_lock.synchronize do
           FileUtils.mkdir_p(@dir)
           File.open(@dir.join(".#{@id}.lock"), File::RDWR | File::CREAT, 0o600) do |lock|
             lock.flock(File::LOCK_EX)

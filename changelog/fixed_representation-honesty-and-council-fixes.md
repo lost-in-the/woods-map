@@ -1,0 +1,7 @@
+- Fix data-representation honesty, schema accuracy, and risk-signal calibration across Impact, Lifecycle, Schema, ERD, Hotspots, Trail, and History (#199, #200, #201, #204, #205).
+  - Compute BlastRadius path counts level-synchronously without mid-frontier cyclic inflation, keep typed homonyms distinct, and avoid Mermaid node ID collisions.
+  - Separate `after_rollback` callbacks into their own rollback phase and boundary divider on Lifecycle ladders/charts, preserve `mailers_triggered` async hops, and show `dependent:` delete cascades on `destroy`.
+  - Keep single-commit repositories on the low-churn side of the Hotspots quadrant instead of clamping them into "Review carefully".
+  - Resolve owning model associations on `database_table` Schema pages (stopping false orphan-FK flags and omitting the bogus Class diagram), preserve `*_type` on polymorphic `belongs_to`, deduplicate `through:`, surface unmapped incoming DB FKs, report composite/partial indexes accurately, check cross-DB before `through:`, and fix `/woods/erd` cross-group focus links.
+  - Unify risk thresholds (`MIN_HUB_DEPENDENTS = 5`), triage ordering, and Rails-idiom filters in `RiskPolicy`, fold unchanged ambient cycles out of Impact Overview headlines, demote hubs/bridges out of `blocking`, add `tx_enqueue` blocking checks and `resilience_source` guards, and elevate unindexed FKs and `belongs_to` columns to warnings.
+  - Fix live Product Language copy, Share menu scope, 2-generation Impact limits, and pluralization (`1 commits`, `1 lanes`, `1 steps`).

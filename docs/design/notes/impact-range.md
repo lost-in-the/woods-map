@@ -75,3 +75,11 @@ The pre-change page also gains the Graph tab. It centres on the first focus unit
 - **Flows** come from Woods' inverted membership (W-13); the Flows tab draws the pinned generation's steps ([Impact Flows](impact-flows.md)). The facets the report carries (W-10) are shown as Woods computed them, and the report's `snapshot_facets` coverage says how they were bound.
 - **Retention:** a `from` the index no longer retains gets Woods' resolution message, which names the retained generations, plus the pinned generations or how to pin a review base (W-11).
 - **Saved reports** live with the index that computed them. The map shows a missing ID as missing, not as empty.
+
+## Encoding contract
+
+- **Question:** What changed between two snapshots (or within planned change reach), which dependency paths reach affected units, and where is evidence incomplete?
+- **Invariants:** Typed unit identities scoped to their endpoint generation; explicit report coverage status per section; shortest dependency path plus bounded route redundancy (`BlastRadius#path_count`).
+- **Known blind spots:** Unit-level `M` badges and dependency counts alone hide partner swaps when degree stays constant (solved by `woods#1191` + PR `#198` exact relationship diffs); breadth-first reverse edges represent graph connection within `depth`, not proven runtime propagation.
+- **Exact fallback:** Paged Changed, Affected, Warnings, Flows, Tests, and Missing data tables with inline coverage labels and witness-path details.
+- **Upgrade condition:** Graduate exact relationship diffs (`edge_changes`) into a `Before | Unchanged | After` comparator and pair with `<canopy-map>` blast overlays.

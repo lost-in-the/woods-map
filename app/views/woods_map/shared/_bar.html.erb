@@ -21,7 +21,8 @@
   <% if crumbs %><%= crumbs %><% end %>
   <% if local_assigns.fetch(:search, true) %><%= render 'woods_map/shared/search', palette_id: palette_id, label: primary ? 'Search' : "Search, #{bar_label}", query: local_assigns[:query] %><% end %>
   <details class="bar-fresh<%= ' is-differs' if differs %>">
-    <summary class="chip" aria-label="<%= differs ? 'Index build differs, details' : 'Index status' %>">
+    <summary class="chip">
+      <span class="sr-only"><%= differs ? 'Index build differs: ' : 'Index status: ' %></span>
       <% if differs && generation %><span class="mod"><%= woods_map_status_icon(:warn, size: 14) %></span><span class="chip-text">gen <b class="bright"><%= generation['generation'] %></b><span class="chip-more"> · <%= short_sha(generation['git_sha']) %></span> · Build differs</span>
       <% elsif differs %><span class="mod"><%= woods_map_status_icon(:warn, size: 14) %></span><span class="chip-text">Build differs</span>
       <% elsif generation %><span class="<%= fresh_class %>"><%= woods_map_status_icon(freshness_icon_kind(fresh_class), size: 13) %></span><span class="chip-text">gen <b class="bright"><%= generation['generation'] %></b><span class="chip-more"> · <%= short_sha(generation['git_sha']) %> · <%= generation['git_branch'].presence || 'branch not recorded' %></span></span>
@@ -38,5 +39,5 @@
       <p><a href="<%= woods_map.root_path %>#freshness"><%= differs ? 'Build status' : 'Index and host status' %></a></p>
     </div>
   </details>
-  <% if primary %><button class="tool bar-aa display-toggle" type="button" aria-label="Accessibility and display" aria-controls="wm-display" aria-haspopup="dialog" aria-keyshortcuts="," data-action="display#open" data-needs-js>Aa</button><% end %>
+  <% if primary %><button class="tool bar-aa display-toggle" type="button" aria-label="Accessibility and display" aria-controls="wm-display" aria-haspopup="dialog" aria-keyshortcuts="," data-action="display#open" data-needs-js><%= woods_map_shell_icon(:display) %></button><% end %>
 </header>

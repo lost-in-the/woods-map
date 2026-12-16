@@ -2,11 +2,13 @@
 <section class="sec" aria-labelledby="chg">
   <header><h2 class="t2" id="chg">Focus units <%= count_tag("#{r.focus.size} of #{@repository.status['total_units']}") %><%= info_tip('Pre-change mode: the units a planned change would touch, picked by the focus URL. With a range, Woods\' report lists the units whose source, metadata or dependency hashes moved.') %></h2><span class="goto tools"><%= render 'woods_map/components/mermaid_tools', text: r.mermaid, name: "impact #{r.focus.join(' ')}", url: woods_map.impact_mmd_path(request.query_parameters.slice('focus', 'depth', 'types', 'via', 'show')) %></span></header>
   <%= render 'woods_map/components/table', label: 'Focus units', min_width: '920px',
-             columns: [{ label: 'unit', width: '24%', cell_class: 'id' }, { label: 'type', width: '11%', cell_class: 'nw mut' }, { label: 'recorded dependents', abbr: 'typed units with an edge to it in this generation; a key unit note counts graph_analysis dependents per identifier', width: '22%', cell_class: 'num nw' }, { label: 'weight', width: '10%', cell_class: 'num nw' }, { label: 'notes', width: '23%' }, { label: 'flags', width: '10%', cell_class: 'nw' }],
+             columns: [{ label: 'unit', width: '24%', cell_class: 'id' }, { label: 'type', width: '11%', cell_class: 'nw mut' }, { label: 'recorded dependents', abbr: 'typed units with an edge to it in this generation; a key unit note counts graph_analysis dependents per identifier', width: '22%', cell_class: 'num nw' }, { label: 'weight', width: '10%', cell_class: 'num nw' }, { label: 'notes', width: '21%' }, { label: 'warnings', width: '12%', cell_class: 'nw' }],
              rows: r.focus.map { |id| flags = v.findings.count { |f| f.where == id }; { cells: [unit_link(id, r.type_of(id)), r.type_of(id).tr('_', ' '), pluralize(r.dependent_count(id), 'typed unit'), format('%.3f', r.weight(id)), r.notes(id).join(', ').presence || empty_value, flags.positive? ? safe_join([tag.span('⚑', class: 'flag'), " #{flags}"]) : empty_value] } } %>
 </section>
 <section class="sec" aria-labelledby="aff" data-controller="rows">
-  <header><h2 class="t2" id="aff">Affected <%= count_tag("#{r.counted.size} within depth #{r.depth}, #{r.direct.size} direct, #{r.documentation.size} documentation") %><%= info_tip('Every unit the reverse edges reach from the focus, breadth first; open a row for the path that explains it. Weight is PageRank. The type and show controls filter; the status bar keeps the count before filtering.') %></h2><button class="tool goto" type="button" data-action="rows#expandAll" data-needs-js>expand all</button></header>
+  <% hidden_by_filter = [r.reached.size - r.affected.size, 0].max %>
+  <header><h2 class="t2" id="aff">Affected <%= count_tag("#{r.counted.size} within depth #{r.depth}, #{r.direct.size} direct, #{r.documentation.size} documentation") %><%= info_tip('Units connected by reverse edges up to this depth. Graph connection does not prove runtime propagation across hops. Open a row for the shortest path and route count. Weight is PageRank.') %></h2><button class="tool goto" type="button" data-action="rows#expandAll" data-needs-js>expand all</button></header>
+  <% if hidden_by_filter.positive? %><p class="cap"><span class="gap-pill">+<%= hidden_by_filter %> <%= 'unit'.pluralize(hidden_by_filter) %> hidden by filters</span></p><% end %>
   <% if r.affected.empty? %>
     <%= render 'woods_map/components/empty_state', title: 'Nothing depends on the focus within this depth', text: 'No reverse edge reaches another unit, or the filters hid every one. Raise the depth or show every type.' %>
   <% else %>
@@ -16,14 +18,21 @@
     <% next if family.empty? %>
     <% if family_index == 1 %><section aria-labelledby="docs"><h3 id="docs" class="t2">Documentation</h3><% end %>
     <% covering = v.tests.each_with_object(Hash.new { |h, k| h[k] = [] }) { |t, by| t.covers.each { |id| by[id] << t } } %>
+    <% callers_index = WoodsMap::Callers.for(@repository) %>
     <% rows = family.map do |a| %>
       <% path = safe_join(a.path.map { |from, via, to| safe_join([unit_link(to, r.type_of(to)), ' ', tag.span(via, class: 'mut'), ' ', tag.span('←', class: 'ar'), ' ', unit_link(from, r.type_of(from))]) }, tag.br) %>
+      <% paths_n = a.path_count.to_i %>
+      <% paths_label = paths_n >= WoodsMap::BlastRadius::MAX_PATHS ? "#{WoodsMap::BlastRadius::MAX_PATHS}+" : paths_n.to_s %>
       <% specs = covering.fetch(a.identifier, []).uniq %>
-      <% detail = tag.dl(safe_join([tag.dt('why affected'), tag.dd(path, class: 'p'), tag.dt('weight'), tag.dd(format('%.3f, %s', r.weight(a.identifier), r.notes(a.identifier).join(', ').presence || 'no analysis note')), (a.type == 'doc' ? nil : safe_join([tag.dt('covered by'), tag.dd(specs.any? ? safe_join(specs.map { |t| unit_link(t.spec, 'test_mapping') }, ', ') : 'no mapped test', class: 'p')]))].compact), class: 'det') %>
-      <% { tip: identity_tip(a.identifier, a.type, a.via), cells: [unit_link(a.identifier, a.type), a.type.tr('_', ' '), a.distance == 1 ? 'direct' : "#{a.distance} hops", a.via, unit_link(a.from, r.type_of(a.from)), format('%.3f', r.weight(a.identifier)), r.notes(a.identifier).join(', ').presence || empty_value], detail: detail } %>
+      <% called_methods = a.distance == 1 ? callers_index.of(a.from, r.type_of(a.from)).select { |c| c.caller == a.identifier && c.caller_type == a.type && c.method.present? }.map(&:method).uniq.first(6) : [] %>
+      <% detail = tag.dl(safe_join([tag.dt(paths_n > 1 ? "shortest of #{paths_label} paths" : 'why affected'), tag.dd(path, class: 'p'), (called_methods.any? ? safe_join([tag.dt('called methods'), tag.dd(called_methods.map { |m| "##{m}" }.join(', '), class: 'p')]) : nil), tag.dt('weight'), tag.dd(format('%.3f, %s', r.weight(a.identifier), r.notes(a.identifier).join(', ').presence || 'no analysis note')), (a.type == 'doc' ? nil : safe_join([tag.dt('covered by'), tag.dd(specs.any? ? safe_join(specs.map { |t| unit_link(t.spec, 'test_mapping') }, ', ') : 'no mapped test', class: 'p')]))].compact), class: 'det') %>
+      <% dist_text = a.distance == 1 ? 'direct' : "#{a.distance} hops" %>
+      <% dist_cell = paths_n > 1 ? safe_join([dist_text, ' ', tag.span("· #{paths_label} paths", class: 'mut')]) : dist_text %>
+      <% note_parts = r.notes(a.identifier) + (called_methods.any? ? ["calls #{called_methods.first(3).map { |m| "##{m}" }.join(', ')}"] : []) %>
+      <% { tip: identity_tip(a.identifier, a.type, a.via), cells: [unit_link(a.identifier, a.type), a.type.tr('_', ' '), dist_cell, a.via, unit_link(a.from, r.type_of(a.from)), format('%.3f', r.weight(a.identifier)), note_parts.join(', ').presence || empty_value], detail: detail } %>
     <% end %>
     <%= render 'woods_map/components/table', label: (family_index == 1 ? 'Documentation units' : 'Affected units'), min_width: '960px', grouped: true,
-               columns: [{ label: 'unit', width: '23%', cell_class: 'id' }, { label: 'type', width: '10%', cell_class: 'nw mut' }, { label: 'distance', width: '11%', cell_class: 'nw' }, { label: 'via', width: '11%', cell_class: 'nw' }, { label: 'from', width: '17%' }, { label: 'weight', width: '10%', cell_class: 'num nw' }, { label: 'notes', width: '18%' }],
+               columns: [{ label: 'unit', width: '21%', cell_class: 'id' }, { label: 'type', width: '10%', cell_class: 'nw mut' }, { label: 'distance', width: '16%', cell_class: 'nw' }, { label: 'via', width: '11%', cell_class: 'nw' }, { label: 'from', width: '15%' }, { label: 'weight', width: '9%', cell_class: 'num nw' }, { label: 'notes', width: '18%' }],
                rows: rows %>
     <% if family_index == 1 %></section><% end %>
     <% end %>

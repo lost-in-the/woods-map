@@ -9,7 +9,7 @@
 <% path_heat = local_assigns[:heat] %>
 <% concern_paths = local_assigns[:concern_paths] || {} %>
 <% unit_heat = { 'hot' => 'h3', 'active' => 'h2', 'new' => 'h2' }.fetch(page.unit.dig('metadata', 'git', 'change_frequency').to_s, 'h1') %>
-<% heat_for = Hash.new { |cache, concern| path = concern ? concern_paths[concern] : page.path; cache[concern] = path_heat && path ? [path_heat.level(path), path_heat.describe(path)] : [unit_heat, nil] } %>
+<% heat_for = Hash.new { |cache, concern| path = concern ? concern_paths[concern] : page.path; cache[concern] = path_heat && path ? [path_heat.level(path), "#{path_heat.describe(path)} (#{path_heat.cadence(path)})"] : [unit_heat, nil] } %>
 <% marks = current_since&.line_marks(page.identifier, page.type) %>
 <% since_gen = current_since&.from_generation %>
 <% lens_name = code.lens == 'effective' ? 'With concerns' : 'File only' %>

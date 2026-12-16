@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 RSpec.describe 'Mermaid tools on the diagram panels', type: :request do
-  def panel_source
-    response.parsed_body.at_css('.dia pre.cmd').text
+  def source_panel
+    response.parsed_body.at_css('.dia pre.cmd').ancestors('.dia').first
   end
 
   it 'gives every diagram panel one copy tool and one .mmd link to the text it draws' do
@@ -10,9 +10,10 @@ RSpec.describe 'Mermaid tools on the diagram panels', type: :request do
       'lifecycle?event=update' => '/woods/units/model/User/lifecycle.mmd?event=update',
       'graph?depth=2' => '/woods/units/model/User/graph.mmd?depth=2&direction=both' }.each do |tab, url|
       get "/woods/units/model/User/#{tab}"
-      tools = response.parsed_body.at_css('.dia .dh .tools')
+      panel = source_panel
+      tools = panel.at_css('.dh .tools')
       expect(tools.css('[data-controller="copy"]:not([data-pr-comment])').pluck('data-copy-text-value'))
-        .to eq([panel_source])
+        .to eq([panel.at_css('pre.cmd').text])
       link = tools.at_css('a[data-mermaid-url]')
       expect([link['href'], link['rel'], link['type']]).to eq([url, 'alternate', 'text/plain'])
     end

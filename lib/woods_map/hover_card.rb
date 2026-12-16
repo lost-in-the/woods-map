@@ -15,7 +15,7 @@ module WoodsMap
     # @param targets [Array<Array(String, String)>] identifier and type pairs
     # @return [Array<HoverCard>] the cards of targets present in the generation
     def self.for(repository, targets)
-      scores = Scores.new(repository.graph['pagerank'])
+      scores = Scores.new(repository.graph_pagerank)
       targets.uniq.map { |identifier, type| new(repository, identifier, type, scores: scores) }.select(&:found?)
     end
 
@@ -120,7 +120,7 @@ module WoodsMap
     end
 
     def scores
-      @scores ||= Scores.new(@repository.graph['pagerank'])
+      @scores ||= Scores.new(@repository.graph_pagerank)
     end
   end
 end

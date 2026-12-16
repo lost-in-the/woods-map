@@ -15,6 +15,7 @@ module WoodsMap
 
     CACHE_SIZE = 4
     @cache = {}
+    @inflight = {}
     @mutex = Mutex.new
 
     class << self
@@ -25,18 +26,18 @@ module WoodsMap
         cached = @mutex.synchronize { @cache[key] }
         return cached if cached
 
-        built = build(repository)
-        @mutex.synchronize do
-          @cache.fetch(key) do
-            @cache.shift while @cache.size >= CACHE_SIZE
-            @cache[key] = built
-          end
-        end
+        key_lock = @mutex.synchronize { @inflight[key] ||= Mutex.new }
+        key_lock.synchronize { fetch_or_build(key, repository) }
+      ensure
+        @mutex.synchronize { @inflight.delete(key) if key_lock && !key_lock.locked? }
       end
 
       # @return [void]
       def reset!
-        @mutex.synchronize { @cache.clear }
+        @mutex.synchronize do
+          @cache.clear
+          @inflight.clear
+        end
       end
 
       # Read eligible caller units of the generation once, uncached.
@@ -54,6 +55,17 @@ module WoodsMap
       end
 
       private
+
+      def fetch_or_build(key, repository)
+        cached = @mutex.synchronize { @cache[key] }
+        return cached if cached
+
+        built = build(repository).freeze_for_cache!
+        @mutex.synchronize do
+          @cache.shift while @cache.size >= CACHE_SIZE
+          @cache[key] = built
+        end
+      end
 
       def eligible_entries(repository)
         allowed = caller_types
@@ -101,6 +113,14 @@ module WoodsMap
     # @param index [Hash{Array(String, String) => Array<Call>}]
     def initialize(index)
       @index = index
+    end
+
+    # Freeze internal lookup structures for safe cross-thread sharing.
+    #
+    # @return [self]
+    def freeze_for_cache!
+      @index.each_value { |calls| calls.each(&:freeze).freeze }.freeze
+      freeze
     end
 
     # @param identifier [String]

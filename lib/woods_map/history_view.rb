@@ -152,7 +152,14 @@ module WoodsMap
     def co_changes
       return [] unless table?
 
-      @co_changes ||= UnitCoChanges.new(@repository, @table, paths, own: own_key).top(CO_CHANGES_SHOWN)
+      @co_changes ||= unit_co_changes.top(CO_CHANGES_SHOWN)
+    end
+
+    # @return [Integer] single-commit co-changed units omitted as noise
+    def excluded_co_change_count
+      return 0 unless table?
+
+      unit_co_changes.excluded_single_count
     end
 
     # @return [String, nil] the last change's date
@@ -198,6 +205,10 @@ module WoodsMap
 
     def own_key
       [@unit['identifier'], @unit['type']]
+    end
+
+    def unit_co_changes
+      @unit_co_changes ||= UnitCoChanges.new(@repository, @table, paths, own: own_key)
     end
 
     def fallback_people

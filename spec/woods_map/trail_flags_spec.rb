@@ -52,4 +52,14 @@ RSpec.describe WoodsMap::TrailFlags do
     expect(tx.first.severity).to eq(:warn)
     expect(tx.first.text).to include('after_save enqueue_sync enqueues SyncJob inside the DB transaction')
   end
+
+  it 'ignores params guard clauses in if-without-else flags (#201)' do
+    step = WoodsMap::LifecycleBuilder::Step.new(
+      n: 1, unit: 'ArticlesController', type: 'controller', method_name: 'index',
+      operations: [{ type: :conditional, kind: 'if', condition: 'params[:q].present?', else_ops: [] }]
+    )
+    allow(repo).to receive(:unit).with('ArticlesController', type: 'controller').and_return(nil)
+    flags = described_class.new(repo, [step]).flags
+    expect(flags.select { |f| f.rule == described_class::RULES[:no_else] }).to be_empty
+  end
 end

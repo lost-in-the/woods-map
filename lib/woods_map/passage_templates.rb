@@ -149,8 +149,8 @@ module WoodsMap
     # extension (or more) after it in the same directory.
     def at(path)
       prefix = "#{path}."
-      ids = @repository.graph.dig('type_index', 'view_template')
-      found = ids.is_a?(Array) ? Array(self.class.template_paths(ids)[path.to_s]) : []
+      ids = @repository.type_index('view_template')
+      found = ids.any? ? Array(self.class.template_paths(ids)[path.to_s]) : []
       found = mailer_templates.select { |id| id.start_with?(prefix) } if found.empty? && mailer?
       found.empty? ? [path] : found.sort
     end
@@ -161,7 +161,7 @@ module WoodsMap
 
     # Templates the graph ties to this controller: Woods' view_render edge.
     def owned_templates
-      edges = Array(@repository.graph.dig('reverse_via', @unit['identifier'].to_s)).select do |edge|
+      edges = @repository.reverse_edges_to(@unit['identifier'].to_s).select do |edge|
         edge['via'] == 'view_render'
       end
       edges.map { |edge| edge['source'].to_s }.sort

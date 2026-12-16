@@ -177,10 +177,11 @@ module WoodsMap
       # @param via [String, nil]
       # @return [String] the id the chain ends on
       def chain(from, save, box, via: nil)
-        transaction, commit = save.steps.partition { |s| !s.commit? }.map { |list| list.map { |s| "s#{s.n}" } }
+        transaction, commit, rollback = split_phases(save.steps)
         box(box, nil, save.steps.map { |s| step_node(s) })
         enter(from, transaction, via, write_node(save.model, save.event))
         sequence(['w'] + commit)
+        rollback_branch(rollback)
         save.steps.each { |s| async(s) }
         commit.last || 'w'
       end
@@ -199,6 +200,19 @@ module WoodsMap
       end
 
       private
+
+      def split_phases(steps)
+        [steps.select(&:transaction?), steps.select(&:commit?), steps.select(&:rollback?)].map do |list|
+          list.map { |s| "s#{s.n}" }
+        end
+      end
+
+      def rollback_branch(rollback)
+        return if rollback.empty?
+
+        @edges << "  w -.->|\"rollback\"| #{rollback.first}"
+        sequence(rollback)
+      end
 
       # The database box and its write node; returns the write arrow's label.
       def write_node(model, event)

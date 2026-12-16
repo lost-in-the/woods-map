@@ -19,6 +19,8 @@ module WoodsMap
     # @return [Array(Hash, Array<Hash>)] [raw_response, unfiltered_rows]
     def call
       tokens = self.class.tokens(@query)
+      return in_memory_call(tokens) if in_memory_available?
+
       main, rows, preserve_order = fetch_rows(tokens, types: nil)
       if @types
         main, filtered, preserve_order = fetch_rows(tokens, types: @types)
@@ -56,6 +58,42 @@ module WoodsMap
     end
 
     private
+
+    def in_memory_available?
+      @repository.respond_to?(:cached) && @repository.respond_to?(:units) && @repository.respond_to?(:graph)
+    end
+
+    def in_memory_call(tokens)
+      index = name_search_index
+      rows = in_memory_matches(index[:entries], tokens)
+      filtered = @types ? rows.select { |r| @types.include?(r['type']) } : rows
+      ranked = rank(filtered, in_degrees: index[:in_degrees]).first(FETCH_LIMIT)
+      complete = filtered.size <= FETCH_LIMIT
+      [{ 'results' => ranked, 'complete' => complete,
+         'completeness' => { 'status' => complete ? 'complete' : 'partial',
+                             'reason' => complete ? 'exhausted' : 'result_limit' } }, rows]
+    end
+
+    def in_memory_matches(entries, tokens)
+      needle = @query.downcase
+      literal = entries.filter_map { |e| e[:row] if e[:down].include?(needle) }
+      return literal if tokens.size <= 1 || literal.any?
+
+      entries.filter_map { |e| e[:row] if tokens.all? { |t| e[:haystack].include?(t) } }
+    end
+
+    def name_search_index
+      @repository.cached(:name_search_index) do
+        entries = @repository.units.uniq { |u| [u['identifier'], u['type']] }.map do |u|
+          id = u['identifier'].to_s
+          type = u['type'].to_s
+          path = u['file_path'] || @repository.graph_node(id, type: type)&.dig('file_path')
+          row = { 'identifier' => id, 'type' => type, 'file_path' => path, 'match_field' => 'identifier' }
+          { down: id.downcase, haystack: "#{id} #{path}".downcase, row: row }
+        end
+        { entries: entries, in_degrees: graph_in_degrees }
+      end
+    end
 
     def fetch_rows(tokens, types:)
       main, rows, preserve_order =
@@ -95,8 +133,7 @@ module WoodsMap
       end
     end
 
-    def rank(rows)
-      in_degrees = graph_in_degrees
+    def rank(rows, in_degrees: graph_in_degrees)
       rows.sort_by do |r|
         [secondary_penalty(r), NameRank.call(r['identifier'], @query), -in_degrees.fetch(r['identifier'], 0),
          r['identifier'], r['type']]

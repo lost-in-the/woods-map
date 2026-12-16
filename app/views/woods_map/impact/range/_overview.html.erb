@@ -2,21 +2,20 @@
     the same shape as Woods' PR comment, rendered from the report's records;
     no Markdown is rendered or offered. Locals: rr (RangeReport), range_url. %>
 <% sample = 6 %>
-<% risks_summary = WoodsMap::ImpactRisks.new(rr.risks) %>
+<% risks_summary = WoodsMap::ImpactRisks.new(rr.risks, changed: rr.changed) %>
 <% changed_keys = rr.changed.map { |c| [c['identifier'].to_s, c['type'].to_s] } %>
 <% affected_keys = rr.affected.map { |a| [a['identifier'].to_s, a['type'].to_s] } %>
 <%# Findings first (Pillar 5, Part 4 pattern 2): four counts that open their tabs, then the warnings Woods
-    published, ranked by ImpactRisks#triage (behaviour and structure first, every hub folded into one row),
-    each with its kind as a status chip, a plain reason and its actions. No record carries a severity, so
-    the chip comes from the kind. Candidate tests and the changed units follow; coverage and method fold below. %>
+    published, ranked by ImpactRisks#triage (behaviour, schema and bridges ahead of cycles, unchanged ambient
+    cycles folded out of the headline queue, every hub folded into one row). %>
 <ul class="kpi-strip" aria-label="Report counts">
-  <% [['changed', rr.changed.size, range_url.call(lens: 'changed')], ['affected', rr.affected.size, range_url.call(lens: 'changed', anchor: 'aff')], ['warnings', risks_summary.total, range_url.call(lens: 'risks')], ['missing data', rr.unknowns.size, range_url.call(lens: 'unknown')]].each do |label, count, href| %>
-    <li><%= link_to href, class: 'kpi' do %><span class="kpi-n"><%= count %></span><span class="kpi-l"><%= label %></span><% end %></li>
+  <% [['changed', rr.changed.size, nil, range_url.call(lens: 'changed')], ['affected', rr.affected.size, nil, range_url.call(lens: 'changed', anchor: 'aff')], ['warnings', risks_summary.actionable_count, (risks_summary.ambient_cycle_count.positive? ? "+#{risks_summary.ambient_cycle_count} ambient #{'cycle'.pluralize(risks_summary.ambient_cycle_count)}" : nil), range_url.call(lens: 'risks')], ['missing data', rr.unknowns.size, nil, range_url.call(lens: 'unknown')]].each do |label, count, detail, href| %>
+    <li><%= link_to href, class: 'kpi' do %><span class="kpi-n"><%= count %></span><span class="kpi-l"><%= label %></span><% if detail %><span class="kpi-d"><%= detail %></span><% end %><% end %></li>
   <% end %>
 </ul>
 <% queue = risks_summary.triage.first(sample) %>
 <section class="sec review-queue" aria-labelledby="ov-queue">
-  <header><h2 class="t2" id="ov-queue">Needs review first <%= count_tag(risks_summary.total) %></h2><% if risks_summary.total > queue.sum(&:count) %><%= link_to("All #{risks_summary.total} warnings", range_url.call(lens: 'risks'), class: 'goto') %><% end %></header>
+  <header><h2 class="t2" id="ov-queue">Needs review first <%= count_tag(risks_summary.actionable_count) %></h2><% if risks_summary.total > queue.sum(&:count) %><%= link_to("All #{risks_summary.total} warnings", range_url.call(lens: 'risks'), class: 'goto') %><% end %></header>
   <% if queue.empty? %>
     <p class="cap"><%= rr.complete? ? 'Woods recorded no warning for these changes.' : 'Woods recorded no warning. Some checks have missing data, so read Missing data before you trust this.' %></p>
   <% else %>

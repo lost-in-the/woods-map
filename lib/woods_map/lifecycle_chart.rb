@@ -9,7 +9,7 @@ module WoodsMap
     # save's transaction too; it keeps its own lane because it can halt the
     # chain before any write.
     LANES = { 'validation' => 'validation', 'transaction' => 'in the transaction',
-              'commit' => 'after commit', 'async' => 'another process' }.freeze
+              'commit' => 'after commit', 'rollback' => 'after rollback', 'async' => 'another process' }.freeze
 
     # @param steps [Array<Lifecycle::Step>] one event's chain, numbered
     # @param title [String] the start node, such as "Post create"
@@ -27,11 +27,9 @@ module WoodsMap
     # @return [String]
     def flowchart
       lines = ['flowchart TD', "  start([#{label(@title)}])"]
-      exits = [['start', nil]]
-      @steps.each_with_index do |s, i|
-        exits = commit(lines, exits) if s.commit? && (i.zero? || !@steps[i - 1].commit?)
-        exits = flow_step(lines, exits, s)
-      end
+      main_steps, rollback_steps = @steps.partition { |s| !s.rollback? }
+      exits, rollback_origin = flowchart_main(lines, main_steps)
+      exits = flowchart_rollback(lines, rollback_origin, rollback_steps, exits) if rollback_steps.any?
       lines << "  done([#{label('done')}])"
       link(lines, exits, 'done')
       @targets.each_with_index { |target, i| lines << "  a#{i}[/#{label(target)}/]" }
@@ -46,14 +44,15 @@ module WoodsMap
     def lanes
       lines = ['swimlane-beta TB', *step_lanes]
       lines.concat(lane('async', @targets.each_with_index.map { |target, i| ["a#{i}", target] })) if @targets.any?
-      @steps.each_cons(2) { |a, b| lines << "  s#{a.n} --> s#{b.n}" }
+      lines.concat(lane_edges)
       (lines + async_edges + changed_classes).join("\n")
     end
 
-    # @return [Integer] nodes in the flowchart: start, done, the commit,
+    # @return [Integer] nodes in the flowchart: start, done, commit/rollback gates,
     #   every step, every decision and every async target
     def flowchart_size
-      @steps.size + @steps.count { |s| s.conditions.present? } + @targets.size + 2 + (@steps.any?(&:commit?) ? 1 : 0)
+      @steps.size + @steps.count { |s| s.conditions.present? } + @targets.size + 2 +
+        (@steps.any?(&:commit?) ? 1 : 0) + (@steps.any?(&:rollback?) ? 1 : 0)
     end
 
     # @return [Integer] nodes in the lanes: every step and async target
@@ -80,6 +79,38 @@ module WoodsMap
     def commit(lines, exits)
       lines << "  commit[[#{label('transaction commits')}]]"
       link(lines, exits, 'commit')
+    end
+
+    def flowchart_main(lines, main_steps)
+      exits = [['start', nil]]
+      rollback_origin = exits
+      main_steps.each_with_index do |s, i|
+        if s.commit? && (i.zero? || !main_steps[i - 1].commit?)
+          rollback_origin = exits
+          exits = commit(lines, exits)
+        end
+        exits = flow_step(lines, exits, s)
+      end
+      rollback_origin = exits unless main_steps.any?(&:commit?)
+      [exits, rollback_origin]
+    end
+
+    def flowchart_rollback(lines, rollback_origin, rollback_steps, commit_exits)
+      lines << "  rollback[[#{label('transaction rolls back')}]]"
+      rb_exits = link(lines, rollback_origin.map { |from, _| [from, 'rollback'] }, 'rollback')
+      rollback_steps.each { |s| rb_exits = flow_step(lines, rb_exits, s) }
+      commit_exits + rb_exits
+    end
+
+    def lane_edges
+      main_steps, rollback_steps = @steps.partition { |s| !s.rollback? }
+      edges = main_steps.each_cons(2).map { |a, b| "  s#{a.n} --> s#{b.n}" }
+      if rollback_steps.any?
+        anchor = main_steps.select(&:transaction?).last
+        edges << "  s#{anchor.n} -.->|rollback| s#{rollback_steps.first.n}" if anchor
+        edges.concat(rollback_steps.each_cons(2).map { |a, b| "  s#{a.n} --> s#{b.n}" })
+      end
+      edges
     end
 
     # Draws one step, behind a decision when it is conditional, and returns

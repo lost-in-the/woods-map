@@ -14,12 +14,20 @@ module WoodsMap
     # One selected unit.
     Lane = Struct.new(:identifier, :type, :paths, :shas, keyword_init: true)
     # One commit with the lanes it touches and every unit it touched.
-    Event = Struct.new(:sha, :author, :date, :message, :description, :lanes, :units, keyword_init: true)
-    # Two lanes and the commits they share.
-    Pair = Struct.new(:left, :right, :shas, keyword_init: true)
+    Event = Struct.new(:sha, :author, :date, :message, :description, :lanes, :units, keyword_init: true) do
+      # @return [Integer] total indexed units touched by this commit (hyperedge arity)
+      def arity
+        units.size
+      end
+    end
+    # Two lanes and the commits they share, separated into focused (<= FOCUSED_UNIT_LIMIT units)
+    # and broad sweeping commits so pairwise counts never hide sweeping-commit cliques.
+    Pair = Struct.new(:left, :right, :shas, :focused_shas, :broad_shas, keyword_init: true)
 
     MAX_LANES = 12
     EVENT_LIMIT = 500
+    # Commits touching at most this many indexed units count as focused co-changes.
+    FOCUSED_UNIT_LIMIT = 5
 
     # @param repository [WoodsMap::Repository]
     # @param selection [Array<String>, String, nil] `type:identifier` or a bare identifier
@@ -76,11 +84,9 @@ module WoodsMap
     #
     # @return [Array<Pair>]
     def pairs
-      found = @lanes.each_index.to_a.combination(2).filter_map do |left, right|
-        shared = events.select { |event| event.lanes.include?(left) && event.lanes.include?(right) }.map(&:sha)
-        Pair.new(left: @lanes[left], right: @lanes[right], shas: shared) if shared.any?
-      end
-      found.sort_by { |pair| -pair.shas.size }
+      @lanes.each_index.to_a.combination(2)
+            .filter_map { |left, right| build_pair(left, right) }
+            .sort_by { |pair| -pair.shas.size }
     end
 
     # @return [String, nil] the shortest range that still holds every commit shown, when shorter than the window
@@ -133,6 +139,15 @@ module WoodsMap
     end
 
     private
+
+    def build_pair(left, right)
+      shared = events.select { |event| event.lanes.include?(left) && event.lanes.include?(right) }
+      return nil if shared.empty?
+
+      focused, broad = shared.partition { |event| event.arity <= FOCUSED_UNIT_LIMIT }
+      Pair.new(left: @lanes[left], right: @lanes[right], shas: shared.map(&:sha),
+               focused_shas: focused.map(&:sha), broad_shas: broad.map(&:sha))
+    end
 
     def window_events
       return [] unless table?

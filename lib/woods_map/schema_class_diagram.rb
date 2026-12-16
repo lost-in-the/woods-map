@@ -44,7 +44,12 @@ module WoodsMap
     def name = @unit['identifier'].to_s
     def parent = @metadata['parent_class'].presence
     def concerns = Array(@metadata['inlined_concerns']).map(&:to_s)
-    def associations = Array(@metadata['associations']).reject { |a| a['through'] }
+
+    def associations
+      Array(@metadata['associations']).reject do |a|
+        a['through'] || (a['type'].to_s == 'belongs_to' && a['polymorphic'])
+      end
+    end
 
     def class_block
       members = columns + scopes + own_methods

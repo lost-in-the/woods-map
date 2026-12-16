@@ -65,11 +65,11 @@ RSpec.describe 'Product language', type: :request do
   let(:main_pages) do
     %w[/woods /woods/units /woods/units/model/User /woods/units/model/User/schema /woods/units/model/User/lifecycle
        /woods/units/model/User/graph /woods/units/model/User/history /woods/units/controller/UsersController/passage
-       /woods/units/controller/UsersController/routes /woods/impact /woods/impact?focus=User /woods/landscape
-       /woods/landscape?tab=containers /woods/graph /woods/erd /woods/history /woods/trail /woods/guidelines
-       /woods/impact?focus=User&lens=risks /woods/impact?focus=User&lens=flows /woods/impact?focus=User&lens=tests
-       /woods/impact?focus=User&lens=unknown /woods/graph?centre=User&type=model
-       /woods/trail?entry=UsersController%23show]
+       /woods/units/controller/UsersController/lifecycle /woods/units/controller/UsersController/routes
+       /woods/impact /woods/impact?focus=User /woods/landscape /woods/landscape?tab=containers /woods/graph
+       /woods/erd /woods/history /woods/trail /woods/guidelines /woods/impact?focus=User&lens=risks
+       /woods/impact?focus=User&lens=flows /woods/impact?focus=User&lens=tests /woods/impact?focus=User&lens=unknown
+       /woods/graph?centre=User&type=model /woods/trail?entry=UsersController%23show]
   end
 
   let(:range_lenses) { %w[overview changed risks flows tests unknown] }
@@ -104,9 +104,13 @@ RSpec.describe 'Product language', type: :request do
   end
 
   it 'uses one product word for each place and control, never its retired name' do
-    retired = /\bERD\b|\bchunks?\b|\bPassage\b|fan-in|blast radius|graph page|C4 dynamic|\(no namespace\)|widely used/i
-    leaks = documents.except('/woods/guidelines')
-                     .transform_values { |doc| visible_text(doc, without_code: true).scan(retired).uniq }
+    retired = /\bERD\b|\bchunks?\b|\bPassage\b|fan-in|blast radius|graph page|C4 dynamic|\(no namespace\)|
+               widely\ used|Most\ connected\ hubs/ix
+    plural_bugs = /\b1 (?:commits|lanes|steps)\b/
+    leaks = documents.except('/woods/guidelines').transform_values do |doc|
+      text = visible_text(doc, without_code: true)
+      (text.scan(retired) + text.scan(plural_bugs)).uniq
+    end
     expect(leaks.reject { |_, hits| hits.empty? }).to eq({})
   end
 

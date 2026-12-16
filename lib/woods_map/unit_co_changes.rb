@@ -29,14 +29,33 @@ module WoodsMap
     # @param limit [Integer]
     # @return [Array<CoChange>] most shared commits first, then by identifier and type
     def top(limit)
-      ranked = counts.sort_by { |(identifier, type), count| [-count, identifier.to_s, type.to_s] }
-      ranked = ranked.reject { |_, count| count < 2 } if ranked.count { |_, count| count >= 2 } >= MIN_REPEATED
-      ranked.first(limit).map do |(identifier, type), count|
+      filtered_ranked.first(limit).map do |(identifier, type), count|
         CoChange.new(identifier: identifier, type: type, commits: count)
       end
     end
 
+    # @return [Integer] single-commit co-changed units omitted once repeated co-changes exist
+    def excluded_single_count
+      ranked = all_ranked
+      return 0 unless drop_singles?(ranked)
+
+      ranked.count { |_, count| count < 2 }
+    end
+
     private
+
+    def filtered_ranked
+      ranked = all_ranked
+      drop_singles?(ranked) ? ranked.reject { |_, count| count < 2 } : ranked
+    end
+
+    def drop_singles?(ranked)
+      ranked.count { |_, count| count >= 2 } >= MIN_REPEATED
+    end
+
+    def all_ranked
+      @all_ranked ||= counts.sort_by { |(identifier, type), count| [-count, identifier.to_s, type.to_s] }
+    end
 
     def counts
       result = Hash.new(0)

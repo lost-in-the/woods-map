@@ -80,16 +80,35 @@ module WoodsMap
     end
 
     def unindexed_foreign_keys
-      @erd.tables.flat_map do |table|
-        indexed = indexed_leading_columns(table)
-        table.foreign_keys.filter_map do |fk|
-          col = (fk['column'] || fk['from_column']).to_s
-          next if col.empty? || col == table.primary_key.to_s || indexed.include?(col)
+      @erd.tables.flat_map { |table| unindexed_table_columns(table) }
+    end
 
-          Finding.new(severity: :note, rule: 'foreign key column has no index',
-                      where: ["#{table.name}.#{col} → #{fk['to_table']}", "no index starting with #{col}"],
-                      evidence: 'foreign key without leading index')
-        end
+    def unindexed_table_columns(table)
+      indexed = indexed_leading_columns(table)
+      seen = Set.new
+      fk_findings = table.foreign_keys.filter_map { |fk| unindexed_fk_finding(table, fk, indexed, seen) }
+      fk_findings + unindexed_belongs_to_findings(table, indexed, seen)
+    end
+
+    def unindexed_fk_finding(table, fkey, indexed, seen)
+      col = (fkey['column'] || fkey['from_column']).to_s
+      return if col.empty? || col == table.primary_key.to_s || indexed.include?(col) || !seen.add?(col)
+
+      Finding.new(severity: :warn, rule: 'foreign key column has no index',
+                  where: ["#{table.name}.#{col} → #{fkey['to_table']}", "no index starting with #{col}"],
+                  evidence: 'foreign key without leading index')
+    end
+
+    def unindexed_belongs_to_findings(table, indexed, seen)
+      @erd.belongs_to.filter_map do |model, assoc|
+        next unless model.dig('metadata', 'table_name') == table.name
+
+        col = assoc['foreign_key'].to_s
+        next if col.empty? || col == table.primary_key.to_s || indexed.include?(col) || !seen.add?(col)
+
+        Finding.new(severity: :warn, rule: 'belongs_to column has no index',
+                    where: ["#{table.name}.#{col}", "no index starting with #{col} (#{model['identifier']})"],
+                    evidence: 'belongs_to foreign key without leading index')
       end
     end
 

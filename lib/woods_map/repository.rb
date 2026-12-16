@@ -13,6 +13,7 @@ require_relative 'repository_assembled_flows'
 require_relative 'retention'
 require_relative 'generation_snapshot'
 require_relative 'repository_files'
+require_relative 'repository_graph'
 
 module WoodsMap
   # One pinned generation per request.
@@ -28,6 +29,7 @@ module WoodsMap
     include RepositoryFlows
     include RepositoryAssembledFlows
     include RepositoryFiles
+    include RepositoryGraph
 
     # Raised when no published generation can be opened at the configured root.
     class Unavailable < StandardError; end
@@ -79,6 +81,15 @@ module WoodsMap
     def generation_key
       @generation_key ||= [@index.index_dir.expand_path.to_s, @index.payload_dir.expand_path.to_s, generation_number,
                            manifest['extracted_at'], manifest['total_units']]
+    end
+
+    # Compute and deep-freeze a derived value once per pinned generation.
+    #
+    # @param name [Object] cache key
+    # @yieldreturn [Object] value to freeze and share across requests
+    # @return [Object]
+    def cached(name, &block)
+      snapshot.fetch(name, &block)
     end
 
     # What the bar shows on every page: the generation and the HEAD it was
@@ -180,15 +191,6 @@ module WoodsMap
 
     # @return [Pathname] the index root this repository was opened at
     delegate :index_dir, to: :@index
-
-    # @return [Hash{String => String}] model identifier => the table its graph node names
-    def model_tables
-      snapshot.fetch(:model_tables) do
-        Hash(graph['nodes']).each_with_object({}) do |(identifier, node), tables|
-          tables[identifier] = node['table'] if node['type'] == 'model' && node['table']
-        end
-      end
-    end
 
     # The index reader pinned to this generation, for Woods' own builders
     # (`Woods::Diagrams`) that read the same generation the page does.

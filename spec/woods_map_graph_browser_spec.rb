@@ -16,10 +16,10 @@ module GraphBrowserRun
   # The drawing is timed without virtual time: the runner works synchronously before the
   # load event, when --dump-dom reads the page. The failure path waits on a fetch, so it
   # runs under a virtual time budget instead.
-  def result(failure: false)
+  def result(failure: false, runner: nil)
     Dir.mktmpdir('woods-map-graph') do |directory|
       fixture = File.join(directory, 'graph.html')
-      File.write(fixture, fixture_html)
+      File.write(fixture, fixture_html(runner: runner))
       output, _error, status = Open3.capture3(
         ENV.fetch('WOODS_MAP_BROWSER'), '--headless', '--disable-gpu', '--disable-background-networking',
         '--no-first-run', *(failure ? ['--virtual-time-budget=15000'] : []), '--window-size=1440,900',
@@ -34,7 +34,7 @@ module GraphBrowserRun
 
   # The shipped controller, its import line removed, in a module script with the vendored
   # Cytoscape mapped in as a data URL: a page opened from a file cannot fetch modules beside it.
-  def fixture_html
+  def fixture_html(runner: nil)
     root = File.expand_path('..', __dir__)
     read = ->(path) { File.read(File.join(root, path), encoding: 'UTF-8') }
     styles = %w[tokens.css map.css].map { |name| read.call("app/assets/stylesheets/woods_map/#{name}") }.join("\n")
@@ -42,10 +42,50 @@ module GraphBrowserRun
     imports = { cytoscape: "data:text/javascript;base64,#{cytoscape}" }
     controller = read.call('app/javascript/woods_map/controllers/graph_controller.js')
                      .sub(/\Aimport[^\n]+\n/, '').sub('export default class', 'class GraphController')
+    script = runner || read.call('spec/javascript/graph_runner.js')
     "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><style>#{styles}</style>" \
       "<script type=\"importmap\">#{JSON.generate(imports: imports)}</script></head>" \
       "<body><pre id=\"result\"></pre><script type=\"module\">import cytoscape from \"cytoscape\"\n" \
-      "class Controller {}\n#{controller}\n#{read.call('spec/javascript/graph_runner.js')}</script></body></html>"
+      "class Controller {}\n#{controller}\n#{script}</script></body></html>"
+  end
+
+  EXPORT_VISIBILITY_RUNNER = <<~JS
+    document.body.className = "wm page"
+    const body = document.createElement("div")
+    body.innerHTML = `<div class="dia graph" hidden><div class="dh"><b>Connections</b><span class="gfacts"></span>
+      <span class="tools"><button class="tool" type="button" aria-pressed="false">Mermaid view</button></span></div>
+      <div class="gcanvas" tabindex="0"></div><p class="gstatus"></p></div><p class="cap refusal" hidden></p>
+      <div id="graph-flowchart"><div class="dia"><div class="dh"><b>Connections</b><span class="tools">
+      <details class="dia-export"><summary class="tool">Export ▾</summary><div class="dia-export-menu">
+      <a class="tool" href="/x.mmd" download="x.mmd" data-mermaid-url="true">⤓ .mmd</a></div></details>
+      <button class="tool" type="button" data-diagram-target="toggle">Mermaid source</button></span></div></div></div>`
+    document.body.appendChild(body)
+    const q = (sel) => body.querySelector(sel)
+    const c = Object.assign(new GraphController(), {
+      element: body, panelTarget: q(".dia.graph"), canvasTarget: q(".gcanvas"), hasCanvasTarget: true,
+      factsTarget: q(".gfacts"), hasFactsTarget: true, statusTarget: q(".gstatus"), hasStatusTarget: true,
+      messageTarget: q(".refusal"), hasMessageTarget: true, fallbackTarget: q("#graph-flowchart"),
+      flowchartTarget: q(".dia.graph .tool"), hasFlowchartTarget: true
+    })
+    const snap = () => {
+      const m = document.querySelectorAll("details.dia-export")
+      return { total: m.length, inPanel: !!c.panelTarget.querySelector("details.dia-export"),
+        inFallback: !!c.fallbackTarget.querySelector("details.dia-export"), visible: !!m[0] && !m[0].closest("[hidden]") }
+    }
+    const initial = snap()
+    const data = { schema_version: 1, query: { centre: "Post", depth: 1, direction: "both" },
+      elements: { nodes: [{ data: { id: "n0", identifier: "Post", label: "Post", type: "model", focus: true } }], edges: [] } }
+    c.picked = new Map() // The fixture calls draw directly, bypassing connect's initialization.
+    c.draw(cytoscape, data)
+    const enhanced = snap()
+    c.flowchart()
+    const mermaidView = snap()
+    c.fail(new Error("network"))
+    document.getElementById("result").textContent = JSON.stringify({ initial, enhanced, mermaidView, failed: snap() })
+  JS
+
+  def export_visibility
+    result(runner: EXPORT_VISIBILITY_RUNNER)
   end
 end
 
@@ -187,5 +227,13 @@ RSpec.describe WoodsMap do
     expect(result).to include('panelVisible' => false, 'fallbackVisible' => true, 'messageVisible' => true,
                               'error' => 'error')
     expect(result['message']).to start_with('The interactive graph could not be drawn')
+  end
+
+  it 'keeps one visible Export menu across initial fallback, enhanced, Mermaid view, and fail states' do
+    states = GraphBrowserRun.export_visibility
+    expect(states['initial']).to eq('total' => 1, 'inPanel' => false, 'inFallback' => true, 'visible' => true)
+    expect(states['enhanced']).to eq('total' => 1, 'inPanel' => true, 'inFallback' => false, 'visible' => true)
+    expect(states['mermaidView']).to eq('total' => 1, 'inPanel' => true, 'inFallback' => false, 'visible' => true)
+    expect(states['failed']).to eq('total' => 1, 'inPanel' => false, 'inFallback' => true, 'visible' => true)
   end
 end

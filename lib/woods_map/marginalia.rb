@@ -62,7 +62,8 @@ module WoodsMap
         if assoc['through']
           "through #{assoc['through']}, join to #{assoc['target']}"
         else
-          "#{assoc['target']}.#{fk} → #{table}#{dependent(assoc)}"
+          enforced = incoming_fk_label(assoc, table, fk)
+          "#{assoc['target']}.#{fk} → #{table}#{enforced}#{dependent(assoc)}"
         end
       else
         "join table to #{assoc['target']}"
@@ -77,6 +78,21 @@ module WoodsMap
     def foreign_key_enforced?(column)
       Array(@table&.dig('metadata', 'foreign_keys')).any? { |fk| fk['column'].to_s == column.to_s } ||
         Array(@metadata['foreign_keys']).any? { |fk| (fk['column'] || fk['from_column']).to_s == column.to_s }
+    end
+
+    def incoming_fk_label(assoc, table, column)
+      return '' if column.blank? || table.blank? || !@repository
+
+      far_table = @repository.model_tables[assoc['target'].to_s].presence || assoc['target'].to_s.tableize.tr('/', '_')
+      far_unit = @repository.unit("table:#{far_table}", type: 'database_table')
+      return '' unless far_unit
+
+      has_fk = Array(far_unit.dig('metadata', 'foreign_keys')).any? do |fk|
+        fk['column'].to_s == column.to_s && fk['to_table'].to_s == table.to_s
+      end
+      has_fk ? ', FK' : ', no FK'
+    rescue StandardError
+      ''
     end
 
     def callback_note(type, filter)
@@ -97,9 +113,8 @@ module WoodsMap
     end
 
     def validation_note
-      @seen_validations += 1
-      Note.new(text: "validation #{@seen_validations} of #{@validation_count}", layer: 'model metadata',
-               area: :validations)
+      text = @validation_count.positive? ? "validation (#{@validation_count} recorded on model)" : 'validation'
+      Note.new(text: text, layer: 'model metadata', area: :validations)
     end
 
     def include_note(name)

@@ -16,7 +16,9 @@
   <% end %>
   <% groups << { label: 'people', count: h.people.size, items: h.people.map { |p| { key: p.commits, text: who(p.name, href: author_url.call(p.name)), current: p.name == h.author, own: (p.last ? safe_join(['last ', date_abbr(p.last)]) : nil) } } } %>
   <% if h.co_changes.any? %>
-    <% groups << { label: 'moves with, co-change', count: h.co_changes.size, items: h.co_changes.map { |c| { key: c.commits, text: c.identifier, href: woods_map.unit_history_path(type: c.type, identifier: c.identifier), own: c.type.tr('_', ' ') } } } %>
+    <% co_items = h.co_changes.map { |c| { key: c.commits, text: c.identifier, href: woods_map.unit_history_path(type: c.type, identifier: c.identifier), own: c.type.tr('_', ' ') } } %>
+    <% co_items << { key: '·', text: "+#{h.excluded_co_change_count} single-commit #{'unit'.pluralize(h.excluded_co_change_count)} hidden" } if h.excluded_co_change_count.positive? %>
+    <% groups << { label: 'moves with, co-change', count: h.co_changes.size, items: co_items } %>
   <% end %>
   <% groups << { label: 'limits', count: h.limits.size, items: h.limits.map { |l| { key: '·', text: l } } } %>
   <%= render 'woods_map/components/rail', heading: "History on this branch, #{h.days}d", groups: groups %>
