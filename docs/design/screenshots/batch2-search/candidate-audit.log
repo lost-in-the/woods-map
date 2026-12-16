@@ -1,0 +1,33 @@
+[FAIL] desktop /woods/units/model/PrintRun -> HTTP 404
+[FAIL] desktop /woods/units/model/PrintRun/graph -> HTTP 404
+[FAIL] desktop /woods/units/model/PrintRun/history -> HTTP 404
+[FAIL] desktop /woods/units/model/PrintRun/schema -> HTTP 404
+[FAIL] desktop /woods/units/model/PrintRun/lifecycle -> HTTP 404
+[FAIL] desktop /woods/units/controller/PrintRunsController -> HTTP 404
+[FAIL] desktop /woods/units/controller/PrintRunsController/routes -> HTTP 404
+[FAIL] desktop /woods/units/controller/PrintRunsController/passage -> HTTP 404
+[FAIL] desktop /woods/units/controller/PrintRunsController/lifecycle -> HTTP 404
+[FAIL] desktop /woods/trail?entry=PrintRunsController%23create -> HTTP 404
+[FAIL] tablet  /woods/units/model/PrintRun -> HTTP 404
+[FAIL] tablet  /woods/units/model/PrintRun/graph -> HTTP 404
+[FAIL] tablet  /woods/units/model/PrintRun/history -> HTTP 404
+[FAIL] tablet  /woods/units/model/PrintRun/schema -> HTTP 404
+[FAIL] tablet  /woods/units/model/PrintRun/lifecycle -> HTTP 404
+[FAIL] tablet  /woods/units/controller/PrintRunsController -> HTTP 404
+[FAIL] tablet  /woods/units/controller/PrintRunsController/routes -> HTTP 404
+[FAIL] tablet  /woods/units/controller/PrintRunsController/passage -> HTTP 404
+[FAIL] tablet  /woods/units/controller/PrintRunsController/lifecycle -> HTTP 404
+[FAIL] tablet  /woods/trail?entry=PrintRunsController%23create -> HTTP 404
+[FAIL] phone   /woods/units/model/PrintRun -> HTTP 404
+[FAIL] phone   /woods/units/model/PrintRun/graph -> HTTP 404
+[FAIL] phone   /woods/units/model/PrintRun/history -> HTTP 404
+[FAIL] phone   /woods/units/model/PrintRun/schema -> HTTP 404
+[FAIL] phone   /woods/units/model/PrintRun/lifecycle -> HTTP 404
+[FAIL] phone   /woods/units/controller/PrintRunsController -> HTTP 404
+[FAIL] phone   /woods/units/controller/PrintRunsController/routes -> HTTP 404
+[FAIL] phone   /woods/units/controller/PrintRunsController/passage -> HTTP 404
+[FAIL] phone   /woods/units/controller/PrintRunsController/lifecycle -> HTTP 404
+[FAIL] phone   /woods/trail?entry=PrintRunsController%23create -> HTTP 404
+Saved layout baseline to <task-local>/candidate-audit-snapshots.json (39 route×viewport snapshots).
+
+Audited 69 route×viewport checks: 30 consistency issue(s) found.

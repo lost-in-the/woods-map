@@ -3,7 +3,7 @@
 <% search_url = ->(**opts) { woods_map.search_path({ q: r.query.presence, in: r.mode, types: r.types, group: (r.group == 'namespace' ? 'namespace' : nil) }.merge(opts).compact) } %>
 <% content_for :title, r.blank? ? 'Woods Map · search' : "#{r.query} · search · Woods Map" %>
 <% content_for :banner, render('woods_map/shared/freshness', freshness: @freshness) %>
-<% mode_links = WoodsMap::SearchResults::MODES.map { |m| link_to(m, woods_map.search_path(q: r.query, in: m), 'aria-current': (m == r.mode ? 'true' : nil)) } %>
+<% mode_links = WoodsMap::SearchResults::MODES.map { |m| link_to(m, search_url.call(in: m), 'aria-current': (m == r.mode ? 'true' : nil)) } %>
 <%= render 'woods_map/shared/crumbs', crumbs: [['search', woods_map.search_path], [r.mode, nil]], mobile_title: 'Search', trail: r.blank? ? nil : "query #{r.query}, #{r.total_hits} #{result_kind.pluralize(r.total_hits)}, gen #{@repository.generation_number}" %>
 <%= render 'woods_map/shared/ident', title: r.blank? ? 'Search' : r.query, subtitle: r.blank? ? 'names, code and paths of the pinned snapshot' : "#{r.mode} search across #{@repository.status['total_units']} indexed units", controls: safe_join([tag.span('in', class: 'lbl'), tag.span(safe_join(mode_links), class: 'seg', role: 'group', 'aria-label': 'in')]) %>
 <div class="body gap-top">
@@ -28,8 +28,9 @@
       <% nearest = r.nearest %>
       <% searched = r.mode == 'code' ? 'the source of' : r.mode == 'path' ? 'the paths of' : 'the names of' %>
       <% scope = r.complete? ? "Searched #{searched} all #{@repository.status['total_units']} indexed units in gen #{@repository.generation_number}. External gems and unindexed files are not included. " : "The search of #{searched} the #{@repository.status['total_units']} units of gen #{@repository.generation_number} #{r.stop_reason}, so a match may still exist. " %>
-      <% others = (WoodsMap::SearchResults::MODES - [r.mode]).map { |m| link_to("#{m} search", woods_map.search_path(q: r.query, in: m)) } %>
-      <%= render 'woods_map/components/empty_state', title: "Nothing matches \"#{r.query}\"", text: safe_join([scope, (r.types ? safe_join(['Active type filter: ', r.types.map { |t| type_label(t) }.join(', '), ' (', link_to('clear filter', woods_map.search_path(q: r.query, in: r.mode)), '). ']) : ''), (nearest.any? ? safe_join(['Nearest names: ', safe_join(nearest.map { |n| unit_link(n) }, ', '), '. ']) : ''), 'Try ', safe_join(others, ' or '), '.']) %>
+      <% others = (WoodsMap::SearchResults::MODES - [r.mode]).map { |m| link_to("#{m} search", search_url.call(in: m)) } %>
+      <% empty_title = r.complete? ? "Nothing matches \"#{r.query}\"" : "Search incomplete: no matches found for \"#{r.query}\"" %>
+      <%= render 'woods_map/components/empty_state', title: empty_title, text: safe_join([scope, (r.types ? safe_join(['Active type filter: ', r.types.map { |t| type_label(t) }.join(', '), ' (', link_to('clear filter', search_url.call(types: nil)), '). ']) : ''), (nearest.any? ? safe_join(['Nearest names: ', safe_join(nearest.map { |n| unit_link(n) }, ', '), '. ']) : ''), 'Try ', safe_join(others, ' or '), '.']) %>
     <% else %>
       <% if show_rail || r.mode == 'name' %>
         <div class="view-toolbar search-toolbar<%= ' toolbar-pills-only' if r.mode != 'name' %>">
