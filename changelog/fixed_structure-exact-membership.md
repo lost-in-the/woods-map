@@ -1,0 +1,2 @@
+- Landscape Structure now browses every group's exact paginated members in-place (preserving the active grouping and typed unit links, with an honest empty state for unknown groups) instead of falling back to name search or all units.
+  - Labelled the Structure table's hub-only graph action as **Key unit graph →**, preserved the active grouping on the Structure tab link, and replaced the missing-base-file overclaim with **Base file data unavailable**.
