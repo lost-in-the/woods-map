@@ -1,0 +1,549 @@
+{
+  "lane": "impact",
+  "browser": "158.0.8127.107",
+  "axe": "4.14.1",
+  "interactions": [],
+  "errors": [],
+  "cases": [
+    {
+      "width": 1440,
+      "state": "reach-changed",
+      "filename": "reach-changed-1440.png",
+      "geometry": {
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440
+        },
+        "body": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "sha256": "67b27fd6e871a78cb2d68761fe2894475ccc633be7a64416dae20328d802fa10"
+      },
+      "violations": []
+    },
+    {
+      "width": 1440,
+      "state": "reach-tests",
+      "filename": "reach-tests-1440.png",
+      "geometry": {
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440
+        },
+        "body": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "sha256": "ed80c6cceb471bf2ddb8f7728b1ec48f8811f944dc230a83392ebab69299ff76"
+      },
+      "violations": []
+    },
+    {
+      "width": 1440,
+      "state": "reach-risks",
+      "filename": "reach-risks-1440.png",
+      "geometry": {
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440
+        },
+        "body": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "sha256": "e7b290b48e4d838f280743d6e6e2694b376593f1460369cd3307027da50dfe48"
+      },
+      "violations": []
+    },
+    {
+      "width": 1440,
+      "state": "reach-flows",
+      "filename": "reach-flows-1440.png",
+      "geometry": {
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440
+        },
+        "body": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "sha256": "7f150f56682841ad7857c7e755b78e5f2129c67711afb1b0173a74468b669d9a"
+      },
+      "violations": []
+    },
+    {
+      "width": 1440,
+      "state": "reach-unknown",
+      "filename": "reach-unknown-1440.png",
+      "geometry": {
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440
+        },
+        "body": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "sha256": "fcb2300a94d8fd558d9a2a6b5ee665596e195d2d64761c2b5bc67751cbef49e7"
+      },
+      "violations": []
+    },
+    {
+      "width": 960,
+      "state": "reach-changed",
+      "filename": "reach-changed-960.png",
+      "geometry": {
+        "viewport": {
+          "width": 960,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 960,
+          "scrollWidth": 960
+        },
+        "body": {
+          "clientWidth": 960,
+          "scrollWidth": 960
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 960,
+        "height": 900,
+        "sha256": "223ab9ad88a9488eb8ae753c5cb32897de03e9a93385777efc265d113207e81f"
+      },
+      "violations": []
+    },
+    {
+      "width": 960,
+      "state": "reach-tests",
+      "filename": "reach-tests-960.png",
+      "geometry": {
+        "viewport": {
+          "width": 960,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 960,
+          "scrollWidth": 960
+        },
+        "body": {
+          "clientWidth": 960,
+          "scrollWidth": 960
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 960,
+        "height": 900,
+        "sha256": "fdab76d1b3f980361f2e9b3837831feaaad0837e530b22214041f1d3f148828c"
+      },
+      "violations": []
+    },
+    {
+      "width": 960,
+      "state": "reach-risks",
+      "filename": "reach-risks-960.png",
+      "geometry": {
+        "viewport": {
+          "width": 960,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 960,
+          "scrollWidth": 960
+        },
+        "body": {
+          "clientWidth": 960,
+          "scrollWidth": 960
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 960,
+        "height": 900,
+        "sha256": "ff6be5377e392e48602517459d2b82d07ff7d73118bbba46931367bf32424f79"
+      },
+      "violations": []
+    },
+    {
+      "width": 960,
+      "state": "reach-flows",
+      "filename": "reach-flows-960.png",
+      "geometry": {
+        "viewport": {
+          "width": 960,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 960,
+          "scrollWidth": 960
+        },
+        "body": {
+          "clientWidth": 960,
+          "scrollWidth": 960
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 960,
+        "height": 900,
+        "sha256": "88f06c67613928730570777322948dc27548dd07de8fdc959c90b6c64dcdde51"
+      },
+      "violations": []
+    },
+    {
+      "width": 960,
+      "state": "reach-unknown",
+      "filename": "reach-unknown-960.png",
+      "geometry": {
+        "viewport": {
+          "width": 960,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 960,
+          "scrollWidth": 960
+        },
+        "body": {
+          "clientWidth": 960,
+          "scrollWidth": 960
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 960,
+        "height": 900,
+        "sha256": "4b22dc59ce241de200ccd1d06809e0224832765bd0daab19f5a249c3b62387c4"
+      },
+      "violations": []
+    },
+    {
+      "width": 640,
+      "state": "reach-changed",
+      "filename": "reach-changed-640.png",
+      "geometry": {
+        "viewport": {
+          "width": 640,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 640,
+          "scrollWidth": 640
+        },
+        "body": {
+          "clientWidth": 640,
+          "scrollWidth": 640
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 640,
+        "height": 900,
+        "sha256": "2764f36d04a26c34a2c9ba2346ab154f45582d70b6b2154ccbc1a96bc50dd5b2"
+      },
+      "violations": []
+    },
+    {
+      "width": 640,
+      "state": "reach-tests",
+      "filename": "reach-tests-640.png",
+      "geometry": {
+        "viewport": {
+          "width": 640,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 640,
+          "scrollWidth": 640
+        },
+        "body": {
+          "clientWidth": 640,
+          "scrollWidth": 640
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 640,
+        "height": 900,
+        "sha256": "d3d12a4bc515ccc170fd4ed88c0041937fbc4de7e6e8f8443260fda9385f2dae"
+      },
+      "violations": []
+    },
+    {
+      "width": 640,
+      "state": "reach-risks",
+      "filename": "reach-risks-640.png",
+      "geometry": {
+        "viewport": {
+          "width": 640,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 640,
+          "scrollWidth": 640
+        },
+        "body": {
+          "clientWidth": 640,
+          "scrollWidth": 640
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 640,
+        "height": 900,
+        "sha256": "338d5737e504a4e84ec0bb81e555c86133ae8216165678b254b412020ff325eb"
+      },
+      "violations": []
+    },
+    {
+      "width": 640,
+      "state": "reach-flows",
+      "filename": "reach-flows-640.png",
+      "geometry": {
+        "viewport": {
+          "width": 640,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 640,
+          "scrollWidth": 640
+        },
+        "body": {
+          "clientWidth": 640,
+          "scrollWidth": 640
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 640,
+        "height": 900,
+        "sha256": "8c030f15bf4aa9b60d8aa558712346db4ddf663731585d4ca726d4254bf7c8f9"
+      },
+      "violations": []
+    },
+    {
+      "width": 640,
+      "state": "reach-unknown",
+      "filename": "reach-unknown-640.png",
+      "geometry": {
+        "viewport": {
+          "width": 640,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 640,
+          "scrollWidth": 640
+        },
+        "body": {
+          "clientWidth": 640,
+          "scrollWidth": 640
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 640,
+        "height": 900,
+        "sha256": "7c6222e27e8e0c12b1f680923f7b1d567cfd6469e58429f3a61782ff706498c9"
+      },
+      "violations": []
+    },
+    {
+      "width": 390,
+      "state": "reach-changed",
+      "filename": "reach-changed-390.png",
+      "geometry": {
+        "viewport": {
+          "width": 390,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 390,
+          "scrollWidth": 390
+        },
+        "body": {
+          "clientWidth": 390,
+          "scrollWidth": 390
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 390,
+        "height": 900,
+        "sha256": "24d04158a4d3e62536d357e4456c11646e3a42c0a74cadeac24255c78caaeaa3"
+      },
+      "violations": []
+    },
+    {
+      "width": 390,
+      "state": "reach-tests",
+      "filename": "reach-tests-390.png",
+      "geometry": {
+        "viewport": {
+          "width": 390,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 390,
+          "scrollWidth": 390
+        },
+        "body": {
+          "clientWidth": 390,
+          "scrollWidth": 390
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 390,
+        "height": 900,
+        "sha256": "709d890fd24d7a0b1df435b81a3e08a5d314faf7d4a346849f538e29fe142fbf"
+      },
+      "violations": []
+    },
+    {
+      "width": 390,
+      "state": "reach-risks",
+      "filename": "reach-risks-390.png",
+      "geometry": {
+        "viewport": {
+          "width": 390,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 390,
+          "scrollWidth": 390
+        },
+        "body": {
+          "clientWidth": 390,
+          "scrollWidth": 390
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 390,
+        "height": 900,
+        "sha256": "09cdb6ba4bcfb7f6d6e5cf2d317d9b875fdd70fa5e5d55c1060a266c0725ab4d"
+      },
+      "violations": []
+    },
+    {
+      "width": 390,
+      "state": "reach-flows",
+      "filename": "reach-flows-390.png",
+      "geometry": {
+        "viewport": {
+          "width": 390,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 390,
+          "scrollWidth": 390
+        },
+        "body": {
+          "clientWidth": 390,
+          "scrollWidth": 390
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 390,
+        "height": 900,
+        "sha256": "4f058bb0af1dc8c4ae6f5e6b5fba5fa6ea85b0c39ca938332643a7401db406be"
+      },
+      "violations": []
+    },
+    {
+      "width": 390,
+      "state": "reach-unknown",
+      "filename": "reach-unknown-390.png",
+      "geometry": {
+        "viewport": {
+          "width": 390,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 390,
+          "scrollWidth": 390
+        },
+        "body": {
+          "clientWidth": 390,
+          "scrollWidth": 390
+        },
+        "fonts": "loaded"
+      },
+      "png": {
+        "width": 390,
+        "height": 900,
+        "sha256": "ced4db495b070b8cab98f0bb5013079cae298a47fee47d7cca5314e0ef7a3d62"
+      },
+      "violations": []
+    }
+  ]
+}

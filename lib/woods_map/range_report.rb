@@ -75,7 +75,7 @@ module WoodsMap
       when 'risks' then risks.size
       when 'flows' then flows.size
       when 'tests' then tests.size
-      when 'graph' then changed.size + affected.size
+      when 'graph' then RangePopulation.typed_identities(changed + affected).uniq.size
       when 'unknown' then unknowns.size
       end
     end
@@ -107,6 +107,12 @@ module WoodsMap
     def diffable?(record)
       record.is_a?(Hash) && record['status'].to_s == 'modified' && record['source_changes'].is_a?(Hash)
     end
+
+    delegate :dependency_only?, :code_change?, to: WoodsMap::RangePopulation
+
+    # Typed-identity reconciliation across changed, affected and tests.
+    # @return [Hash{Symbol => Object}]
+    def population = @population ||= RangePopulation.build(self)
 
     # @param identifier [String]
     # @param type [String]

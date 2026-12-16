@@ -9,8 +9,25 @@ module WoodsMap
   # propagation the impact report describes (E-3), over one generation and
   # no range.
   class BlastRadius
-    # One affected unit: how far, by which mechanism, from which unit, along which path.
-    Affected = Struct.new(:identifier, :type, :distance, :via, :from, :path, keyword_init: true)
+    # One affected unit: how far, by which mechanism(s), from which unit, along which path.
+    Affected = Struct.new(:identifier, :type, :distance, :via, :from, :from_type, :path, :typed_path, :vias,
+                          keyword_init: true) do
+      # @return [Array<String>] every distinct mechanism on the direct edge reaching this unit
+      def vias
+        Array(self[:vias]).presence || [via.to_s.presence || 'unknown']
+      end
+
+      # @return [Array<Array(String, String, String, String, String)>] typed path steps
+      def typed_path
+        Array(self[:typed_path]).presence || Array(path).map { |f, v, t| [f, nil, v, t, nil] }
+      end
+
+      # @return [Array<String>] every distinct mechanism along the path (including unknown)
+      def path_mechanisms
+        steps = Array(path).flat_map { |_, step_via, _| step_via.to_s.split(', ').map(&:strip) }
+        (steps + vias).map { |m| m.presence || 'unknown' }.uniq
+      end
+    end
 
     MAX_DEPTH = 3
     # Affected rows one page of the impact list shows; the pager reaches the rest.
@@ -41,15 +58,11 @@ module WoodsMap
 
     # @param identifier [String]
     # @return [String] the unit type the graph records
-    def type_of(identifier)
-      @graph.dig('nodes', identifier, 'type').to_s
-    end
+    def type_of(identifier) = @graph.dig('nodes', identifier, 'type').to_s
 
     # @param identifier [String]
     # @return [Float] the PageRank weight
-    def weight(identifier)
-      @graph.dig('pagerank', identifier).to_f
-    end
+    def weight(identifier) = @graph.dig('pagerank', identifier).to_f
 
     # Distinct typed units with an edge to this one in the generation's
     # graph (`reverse_via` records carry the source's type). It is not the
@@ -59,15 +72,14 @@ module WoodsMap
     # @param identifier [String]
     # @return [Integer] typed units that depend on it
     def dependent_count(identifier)
-      Array(@graph.dig('reverse_via', identifier))
+      target_type = type_of(identifier)
+      reverse_edges_for(identifier, target_type)
         .reject { |record| (record['source_type'] || type_of(record['source'].to_s)) == 'doc' }
         .map { |record| [record['source'], record['source_type'] || type_of(record['source'].to_s)] }.uniq.size
     end
 
     # @return [Array<Affected>] every unit within reach, breadth first, before the filters
-    def reached
-      @reached ||= collect
-    end
+    def reached = @reached ||= collect
 
     # Nearest first; within a distance by PageRank weight, heaviest first, so
     # units nothing depends on (documentation that mentions the focus) sink
@@ -80,29 +92,19 @@ module WoodsMap
     end
 
     # @return [Array<Affected>] documentation remains listed apart from recorded dependents
-    def documentation
-      affected.select { |unit| unit.type == 'doc' }
-    end
+    def documentation = affected.select { |unit| unit.type == 'doc' }
 
     # @return [Array<Affected>] headline count, including documentation only by explicit choice
-    def counted
-      show == 'with_docs' ? affected : affected.reject { |unit| unit.type == 'doc' }
-    end
+    def counted = show == 'with_docs' ? affected : affected.reject { |unit| unit.type == 'doc' }
 
     # @return [Array<Affected>] one edge away from the focus
-    def direct
-      counted.select { |a| a.distance == 1 }
-    end
+    def direct = counted.select { |a| a.distance == 1 }
 
     # @return [Array<Affected>] further away
-    def transitive
-      counted.select { |a| a.distance > 1 }
-    end
+    def transitive = counted.select { |a| a.distance > 1 }
 
     # @return [Array<String>] the focus and the affected identifiers
-    def involved
-      focus + affected.map(&:identifier)
-    end
+    def involved = focus + affected.map(&:identifier)
 
     # @param identifier [String]
     # @return [Array<String>] notes from the analysis: hub, cycle, bridge.
@@ -138,7 +140,7 @@ module WoodsMap
 
     # @return [Hash{String => Integer}] mechanism => reached units
     def via_counts
-      reached.map(&:via).tally.sort.to_h
+      reached.flat_map(&:vias).tally.sort.to_h
     end
 
     # @return [String] a flowchart of the paths, focus to affected, with the mechanism on each edge
@@ -157,38 +159,60 @@ module WoodsMap
       Array(value).flat_map { |v| v.to_s.split(',') }.map(&:strip).reject(&:empty?).uniq
     end
 
-    # Breadth first over the reverse edges, one path per unit, the focus never re-entered.
+    # Breadth first over the typed reverse edges, one path per typed unit, the focus never re-entered.
     def collect
-      seen = focus.to_set
-      queue = focus.map { |id| [id, 0, []] }
+      seen = focus.to_set { |id| [id, type_of(id)] }
+      queue = focus.map { |id| [id, type_of(id), 0, [], []] }
       found = []
       until queue.empty?
-        id, distance, path = queue.shift
+        id, node_type, distance, path, typed_path = queue.shift
         next if distance >= @depth
 
-        expand(id, path, seen).each do |affected|
+        expand(id, node_type, path, typed_path, seen).each do |affected|
           affected.distance = distance + 1
           found << affected
-          queue << [affected.identifier, distance + 1, affected.path]
+          queue << [affected.identifier, affected.type, distance + 1, affected.path, affected.typed_path]
         end
       end
       found
     end
 
-    # The dependents of one unit not seen before, each with its path so far.
-    def expand(identifier, path, seen)
-      Array(@graph.dig('reverse_via', identifier)).filter_map do |edge|
+    # The dependents of one typed unit not seen before, retaining all edge mechanisms per typed source.
+    def expand(identifier, target_type, path, typed_path, seen)
+      grouped = reverse_edges_for(identifier, target_type).group_by do |edge|
         source = edge['source'].to_s
-        next unless seen.add?(source)
-
-        Affected.new(identifier: source, type: edge['source_type'].to_s, via: edge['via'].to_s, from: identifier,
-                     path: path + [[identifier, edge['via'].to_s, source]])
+        [source, edge['source_type'].to_s.presence || type_of(source)]
       end
+      grouped.filter_map do |(source, source_type), edges|
+        next unless seen.add?([source, source_type])
+
+        build_affected(identifier, target_type, source, source_type, edges, path, typed_path)
+      end
+    end
+
+    def build_affected(identifier, target_type, source, source_type, edges, path, typed_path) # rubocop:disable Metrics/ParameterLists
+      mechanisms = edges.map { |edge| normalize_via(edge['via']) }.uniq
+      step_via = mechanisms.size > 1 ? mechanisms.join(', ') : mechanisms.first
+      Affected.new(identifier: source, type: source_type, via: mechanisms.first, vias: mechanisms,
+                   from: identifier, from_type: target_type,
+                   path: path + [[identifier, step_via, source]],
+                   typed_path: typed_path + [[identifier, target_type, step_via, source, source_type]])
+    end
+
+    def reverse_edges_for(identifier, target_type)
+      primary_type = type_of(identifier)
+      Array(@graph.dig('reverse_via', identifier)).select do |edge|
+        (edge['type'].to_s.presence || primary_type) == target_type
+      end
+    end
+
+    def normalize_via(value)
+      value.to_s.strip.presence || 'unknown'
     end
 
     def keep?(affected)
       return false if @types&.exclude?(affected.type)
-      return false if @via&.exclude?(affected.via)
+      return false if @via && (affected.vias & @via).empty?
 
       HIDDEN.fetch(@show, []).exclude?(affected.type)
     end

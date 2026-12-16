@@ -1,0 +1,5 @@
+- Impact evidence reconciliation and labeling across pre-change and range views:
+  - Preserve distinct typed identities and all edge mechanisms (including explicit `unknown` mechanisms) on multi-mechanism and mixed-mechanism paths in `BlastRadius` and range path helpers.
+  - Reconcile overlapping affected and test populations by typed identity in both pre-change and range reports so shared test units are not double-counted as distinct units, and distinguish dependency-only changes from code changes on range Overview and Changed tabs.
+  - Surface published key-unit dependent counts on hub-mediated warnings and transitive tests, add a direct-only noise filter beside collapsible mediated groups, and visibly list unmapped entry points on the Tests tab while stating that unmapped does not prove untested.
+  - Separate hypothetical one-snapshot reach from snapshot comparison deltas and render structured route and entry-point links in Flows without zero-count contradictions.

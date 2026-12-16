@@ -2,16 +2,18 @@
     the facets and metadata keys that moved, each opening to the affected
     units its dependency paths reach; then the tables and templates the report
     involves. The focus URL's units are lit and opened. Locals: rr, range_url. %>
+<% pop = rr.population %>
 <% size = ->(stats) { stats ? "#{stats['lines']} lines, #{stats['bytes']} B" : tag.span('none', class: 'mut') } %>
 <% lines = lambda do |change|
      sc = change['source_changes']
+     next tag.span('dependency only', class: 'mut', title: 'Dependency edges changed; source code did not change') if !sc && rr.dependency_only?(change)
      next empty_value(applicable: false) unless sc
      next tag.span('too large', class: 'mut', title: 'Woods did not diff this source line by line') if sc['coverage'] == 'too_large'
 
      tag.span(line_delta_html(sc['added_lines'], sc['removed_lines']), title: "#{sc['added_lines']} added, #{sc['removed_lines']} removed#{', ranges truncated' if sc['coverage'] == 'truncated'}")
    end %>
 <section class="sec" aria-labelledby="chg" data-controller="rows">
-  <header><h2 class="t2" id="chg">Changed units <%= count_tag(rr.changed.size) %><%= info_tip('Woods compares each unit across the two saved snapshots: source, metadata and dependency hashes (facets), and the metadata keys that moved. Lines counts the added and removed lines in each modified source. Open a row to see the units that its dependency paths reach. A focused row also shows the unified diff.') %></h2><button class="tool goto" type="button" data-action="rows#expandAll" data-needs-js>expand all</button></header>
+  <header><h2 class="t2" id="chg">Changed units <%= count_tag(pop[:dependency_only_changes].positive? ? "#{rr.changed.size} (#{pop[:code_changes]} code, #{pop[:dependency_only_changes]} dependency-only)" : rr.changed.size) %><%= info_tip('Woods compares each unit across the two saved snapshots: source, metadata and dependency hashes (facets), and the metadata keys that moved. Dependency-only changes are not code changes. Lines counts the added and removed lines in each modified source. Open a row to see the units that its dependency paths reach. A focused row also shows the unified diff.') %></h2><button class="tool goto" type="button" data-action="rows#expandAll" data-needs-js>expand all</button></header>
   <% if rr.changed.empty? %>
     <% if rr.same_payload? %>
       <%= render 'woods_map/components/empty_state', title: "Nothing changed: both endpoints are gen #{rr.from_generation}", text: 'The range starts and ends at one saved snapshot, so Woods compared nothing. Pick an older snapshot or commit for From.' %>

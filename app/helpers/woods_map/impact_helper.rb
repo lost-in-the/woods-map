@@ -156,7 +156,7 @@ module WoodsMap
       source = edge['source'] || {}
       target = edge['target'] || {}
       safe_join([unit_link(source['identifier'].to_s, source['type'].presence), ' ',
-                 tag.span(edge['via'].to_s, class: 'mut'), ' ',
+                 tag.span(edge['via'].to_s.presence || 'unknown', class: 'mut'), ' ',
                  tag.span('→', class: 'ar'), ' ',
                  unit_link(target['identifier'].to_s, target['type'].presence)])
     end

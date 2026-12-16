@@ -1,38 +1,52 @@
-<%# The Tests tab: untested focus entry points first, then direct focus/entry-point
-    tests separated from transitive tests reached via shared key units, then gaps. %>
+<%# The Tests tab: untested focus and entry points first (without claiming unmapped
+    means untested), then direct focus/entry-point tests separated from transitive
+    tests reached via shared key units, then gaps. %>
 <% if v.untested_focus.any? %>
   <%= render 'woods_map/components/banner', severity: :mod,
         lead: "#{pluralize(v.untested_focus.size, 'focus unit')} with no mapped test.",
-        text: safe_join(['No mapped test reaches ', safe_join(v.untested_focus.map { |id| unit_link(id, r.type_of(id)) }, ', '), ' directly. Transitive specs below may only touch them through a shared key unit.']) %>
+        text: safe_join(['No mapped test reaches ', safe_join(v.untested_focus.first(4).map { |id| unit_link(id, r.type_of(id)) }, ', '), ' directly. Unmapped does not prove untested.']) %>
+<% end %>
+<% if v.unmapped_entry_points.any? %>
+  <%= render 'woods_map/components/banner', severity: :mod,
+        lead: "#{pluralize(v.unmapped_entry_points.size, 'entry point')} in reach with no mapped test.",
+        text: safe_join(['Unmapped entry points: ', safe_join(v.unmapped_entry_points.first(5).map { |ep| unit_link(ep.identifier, ep.type) }, ', '), (v.unmapped_entry_points.size > 5 ? " +#{v.unmapped_entry_points.size - 5} more" : nil), '. Unmapped does not prove untested.'].compact) %>
 <% end %>
 <section class="sec" aria-labelledby="tr">
-  <header><h2 class="t2" id="tr">Mapped tests <%= count_tag("#{v.direct_tests.size} direct, #{v.transitive_tests.size} transitive") %><%= info_tip("Mapped test edges from the focus, its direct dependents and units further out within depth #{r.depth}, grouped by direct vs transitive reach. The mapping is heuristic. Fixture facts are not published, so what a spec seeds is not known here.") %></h2></header>
+  <header><h2 class="t2" id="tr">Mapped tests <%= count_tag("#{v.direct_tests.size} direct, #{v.transitive_tests.size} transitive") %><%= info_tip("Mapped test edges from the focus, its direct dependents and units further out within depth #{r.depth}, grouped by direct vs transitive reach. The mapping is heuristic: unmapped does not prove untested. Fixture facts are not published, so what a spec seeds is not known here.") %></h2></header>
   <% if v.tests.empty? %>
-    <%= render 'woods_map/components/empty_state', title: "No mapped test reaches the focus or the units within depth #{r.depth}", text: 'No mapped test points at them in this snapshot. See the gaps below.' %>
+    <%= render 'woods_map/components/empty_state', title: "No mapped test reaches the focus or the units within depth #{r.depth}", text: 'No mapped test points at them in this snapshot. Unmapped does not prove untested.' %>
   <% else %>
     <% render_test_row = lambda do |t|
-         reach_cell = t.via_hub ? safe_join([t.reaches, ' ', tag.span("(via #{t.via_hub})", class: 'mut')]) : t.reaches
-         { cells: [unit_link(t.spec, 'test_mapping'), safe_join(t.covers.map { |id| unit_link(id, r.type_of(id)) }, ', '), reach_cell, layer_chip(t.layer)] }
+         reach_cell = if t.via_hub
+                        hub_note = t.via_hub_dependents ? ", #{t.via_hub_dependents} dependents by identifier" : ''
+                        safe_join([t.reaches, ' ', tag.span(safe_join(['(via key unit ', unit_link(t.via_hub, r.type_of(t.via_hub)), hub_note, ')']), class: 'mut')])
+                      else
+                        t.reaches
+                      end
+         covered = Array(t.covered_units).presence || t.covers.map { |id| [id, r.type_of(id)] }
+         { cells: [unit_link(t.spec, t.spec_type || 'test_mapping'), safe_join(covered.map { |id, type| unit_link(id, type || r.type_of(id)) }, ', '), reach_cell, layer_chip(t.layer)] }
        end %>
     <% if v.direct_tests.any? %>
       <%= render 'woods_map/components/table', label: 'Mapped tests', min_width: '900px',
-                 columns: [{ label: 'spec', width: '330px', cell_class: 'id' }, { label: 'covers' }, { label: 'reaches', width: '210px' }, { label: 'layer', width: '150px', cell_class: 'nw' }],
+                 columns: [{ label: 'spec', width: '330px', cell_class: 'id' }, { label: 'covers' }, { label: 'reaches', width: '240px' }, { label: 'layer', width: '150px', cell_class: 'nw' }],
                  rows: v.direct_tests.map(&render_test_row) %>
     <% else %>
-      <%= render 'woods_map/components/empty_state', title: 'No spec is directly mapped to the focus or immediate dependents', text: 'Transitive tests reached deeper in the graph are listed below.' %>
+      <%= render 'woods_map/components/empty_state', title: 'No spec is directly mapped to the focus or immediate dependents', text: 'Transitive tests reached deeper in the graph are listed below. Unmapped does not prove untested.' %>
     <% end %>
     <% if v.transitive_tests.any? %>
+      <% test_hubs = v.transitive_tests.filter_map(&:via_hub).uniq.first(3) %>
+      <% fold_label = test_hubs.any? ? "Transitive & key-unit-reached tests (#{v.transitive_tests.size}, via #{test_hubs.join(', ')})" : "Transitive & key-unit-reached tests (#{v.transitive_tests.size})" %>
       <details class="impact-fold"<%= ' open' if v.direct_tests.empty? %>>
-        <summary>Transitive &amp; key-unit-reached tests (<%= v.transitive_tests.size %>)</summary>
+        <summary><%= fold_label %></summary>
         <%= render 'woods_map/components/table', label: (v.direct_tests.any? ? 'Transitive tests' : 'Mapped tests'), min_width: '900px',
-                   columns: [{ label: 'spec', width: '330px', cell_class: 'id' }, { label: 'covers' }, { label: 'reaches', width: '210px' }, { label: 'layer', width: '150px', cell_class: 'nw' }],
+                   columns: [{ label: 'spec', width: '330px', cell_class: 'id' }, { label: 'covers' }, { label: 'reaches', width: '240px' }, { label: 'layer', width: '150px', cell_class: 'nw' }],
                    rows: v.transitive_tests.map(&render_test_row) %>
       </details>
     <% end %>
   <% end %>
 </section>
 <section class="sec" aria-labelledby="gp">
-  <header><h2 class="t2" id="gp">Gaps <%= count_tag(v.gaps.size) %><%= info_tip('A gap is a focus unit or a direct dependent with no mapped test; blocking when a blocking finding names it.') %></h2></header>
+  <header><h2 class="t2" id="gp">Gaps <%= count_tag(v.gaps.size) %><%= info_tip('A gap is a focus unit or a direct dependent with no mapped test; blocking when a blocking finding names it. Unmapped does not prove untested.') %></h2></header>
   <% if v.gaps.empty? %>
     <%= render 'woods_map/components/empty_state', title: 'Every focus unit and direct dependent has a mapped test', text: 'Heuristic mapping: a mapped test does not prove the changed lines run.' %>
   <% else %>

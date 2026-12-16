@@ -6,31 +6,38 @@ module WoodsMap
   # generation, changed steps marked M and affected steps with their distance.
   module ImpactFlowsHelper
     # @param row [WoodsMap::ImpactFlows::Row]
+    # @param mode [Symbol] :range or :focus (pre-change hypothetical reach)
     # @return [Array<Hash>] steps for `components/steps`
-    def flow_step_items(row)
+    def flow_step_items(row, mode: :range)
       number = 0
       Array(row.steps).flat_map do |step|
         next [{ n: '', depth: 1, arrow: :return, text: step.label, mech: 'cycle, not expanded again' }] if step.cycle
 
         number += 1
-        [{ n: number, depth: number == 1 ? 0 : 1, arrow: (number == 1 ? nil : :call), text: flow_step_text(step),
+        [{ n: number, depth: number == 1 ? 0 : 1, arrow: (number == 1 ? nil : :call),
+           text: flow_step_text(step, mode: mode),
            mech: flow_step_mech(step) }] + step.lines.map { |line| flow_line_item(line, number == 1 ? 1 : 2) }
       end
     end
 
     # @param row [WoodsMap::ImpactFlows::Row]
-    # @return [ActiveSupport::SafeBuffer] the entry point, its route above it
+    # @return [ActiveSupport::SafeBuffer] the entry point, its structured route link above it
     def flow_entry(row)
-      route = row.route ? "#{row.route['verb']} #{row.route['path']}".strip : nil
-      safe_join([(route ? tag.div(route, class: 'b') : nil), tag.div(row.entry_point, class: 'mut')].compact)
+      current = row.generation == current_repository&.generation_number
+      route = row.route ? "#{row.route['verb']} #{row.route['path']}".strip.presence : nil
+      route_node = route && (current ? unit_link(route, 'route') : ERB::Util.html_escape(route))
+      entry_node = current ? trail_entry_link(row.entry_point) : ERB::Util.html_escape(row.entry_point.to_s)
+      safe_join([(route_node ? tag.div(route_node, class: 'b') : nil), tag.div(entry_node, class: 'mut')].compact)
     end
 
     # @param row [WoodsMap::ImpactFlows::Row]
-    # @return [ActiveSupport::SafeBuffer] the changed units the flow passes through
-    def flow_changed(row)
+    # @param mode [Symbol] :range or :focus
+    # @return [ActiveSupport::SafeBuffer] the changed or focus units the flow passes through
+    def flow_changed(row, mode: :range)
       return tag.span('none recorded', class: 'mut') if row.changed.empty?
 
-      safe_join(row.changed.map { |identifier, _type| safe_join([chip(:modified, 'changed'), ' ', identifier]) }, ', ')
+      tip = mode == :focus ? 'in focus' : 'changed'
+      safe_join(row.changed.map { |identifier, _type| safe_join([chip(:modified, tip), ' ', identifier]) }, ', ')
     end
 
     # @param row [WoodsMap::ImpactFlows::Row]
@@ -75,14 +82,15 @@ module WoodsMap
 
     private
 
-    def flow_step_text(step)
+    def flow_step_text(step, mode: :range)
       label = if step.linkable
                 link_to(step.label,
                         woods_map.unit_path(type: step.type, identifier: step.identifier))
               else
                 step.label
               end
-      safe_join([(step.distance&.zero? ? chip(:modified, 'changed in this comparison') : nil), label].compact, ' ')
+      tip = mode == :focus ? 'in focus' : 'changed in this comparison'
+      safe_join([(step.distance&.zero? ? chip(:modified, tip) : nil), label].compact, ' ')
     end
 
     def flow_step_mech(step)

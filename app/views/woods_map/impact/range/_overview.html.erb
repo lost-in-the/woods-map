@@ -2,6 +2,7 @@
     the same shape as Woods' PR comment, rendered from the report's records;
     no Markdown is rendered or offered. Locals: rr (RangeReport), range_url. %>
 <% sample = 6 %>
+<% pop = rr.population %>
 <% risks_summary = WoodsMap::ImpactRisks.new(rr.risks) %>
 <% changed_keys = rr.changed.map { |c| [c['identifier'].to_s, c['type'].to_s] } %>
 <% affected_keys = rr.affected.map { |a| [a['identifier'].to_s, a['type'].to_s] } %>
@@ -14,6 +15,14 @@
     <li><%= link_to href, class: 'kpi' do %><span class="kpi-n"><%= count %></span><span class="kpi-l"><%= label %></span><% end %></li>
   <% end %>
 </ul>
+<% if pop[:affected_tests_overlap].positive? || pop[:changed_affected_overlap].positive? || pop[:dependency_only_changes].positive? %>
+  <% overlap_notes = [] %>
+  <% overlap_notes << "#{pop[:distinct_total]} distinct typed units across changed, affected and tests" if pop[:affected_tests_overlap].positive? || pop[:changed_affected_overlap].positive? %>
+  <% overlap_notes << "#{pop[:affected_tests_overlap]} #{'test'.pluralize(pop[:affected_tests_overlap])} also listed in affected" if pop[:affected_tests_overlap].positive? %>
+  <% overlap_notes << "#{pop[:changed_affected_overlap]} changed also listed in affected" if pop[:changed_affected_overlap].positive? %>
+  <% overlap_notes << "#{pop[:code_changes]} code, #{pop[:dependency_only_changes]} dependency-only (not code changes)" if pop[:dependency_only_changes].positive? %>
+  <p class="cap"><%= overlap_notes.join(' · ') %>.</p>
+<% end %>
 <% queue = risks_summary.triage.first(sample) %>
 <section class="sec review-queue" aria-labelledby="ov-queue">
   <header><h2 class="t2" id="ov-queue">Needs review first <%= count_tag(risks_summary.total) %></h2><% if risks_summary.total > queue.sum(&:count) %><%= link_to("All #{risks_summary.total} warnings", range_url.call(lens: 'risks'), class: 'goto') %><% end %></header>
@@ -63,8 +72,8 @@
 </section>
 <section class="sec" aria-labelledby="range-changed">
   <% changed_pins = rr.changed.filter_map { |c| "#{c['type']}:#{c['identifier']}" if c['type'].present? && c['identifier'].present? }.uniq.first(WoodsMap::TrailBoard::MAX_PINS) %>
-  <header><h2 class="t2" id="range-changed">Changed units <%= count_tag(rr.changed.size) %></h2><% if changed_pins.any? %><%= link_to('Walk changed units in Trail →', woods_map.trail_path(pin: changed_pins, gen: rr.to_generation), class: 'goto') %><% end %></header>
-  <p>Woods compares each unit across the two snapshots. Source sizes count whole files, not added or removed lines. Removed units belong to the earlier snapshot. Added and modified units belong to the later one.</p>
+  <header><h2 class="t2" id="range-changed">Changed units <%= count_tag(pop[:dependency_only_changes].positive? ? "#{rr.changed.size} (#{pop[:code_changes]} code, #{pop[:dependency_only_changes]} dependency-only)" : rr.changed.size) %></h2><% if changed_pins.any? %><%= link_to('Walk changed units in Trail →', woods_map.trail_path(pin: changed_pins, gen: rr.to_generation), class: 'goto') %><% end %></header>
+  <p>Woods compares each unit across the two snapshots. Dependency-only changes are not code changes. Removed units belong to the earlier snapshot, and added or modified units belong to the later one.</p>
   <% if rr.changed.empty? %>
     <p>Woods recorded none. Read Missing data before you trust a zero.</p>
   <% else %>
@@ -112,9 +121,23 @@
   <% end %>
 </section>
 <section class="sec" aria-labelledby="range-flows">
-  <header><h2 class="t2" id="range-flows">Flows through the changes <%= count_tag(rr.flows.size) %></h2></header>
+  <header><h2 class="t2" id="range-flows">Flows through the changes <%= count_tag(rr.flows.size) %></h2><% if rr.flows.size > sample %><%= link_to("All #{rr.flows.size} flows", range_url.call(lens: 'flows'), class: 'goto') %><% end %></header>
   <p>These flows and their changed steps come from the saved snapshots. Woods did not trace new routes.</p>
-  <% if rr.flows.empty? %><p>Woods recorded none. Read Missing data before you trust a zero.</p><% else %><%= impact_evidence(rr.flows.first(sample)) %><% end %>
+  <% if rr.flows.empty? %>
+    <p>Woods recorded none. Read Missing data before you trust a zero.</p>
+  <% else %>
+    <%= render 'woods_map/components/table', label: 'Flows through the changes', min_width: '640px',
+          columns: [{ label: 'entry point', cell_class: 'id' }, { label: 'through', width: '240px' }, { label: 'snapshot', width: '120px', cell_class: 'nw' }],
+          rows: rr.flows.first(sample).map { |fl|
+            current = fl.is_a?(Hash) && fl['generation'] == @repository.generation_number
+            route_text = fl.is_a?(Hash) && fl['route'].is_a?(Hash) ? "#{fl['route']['verb']} #{fl['route']['path']}".strip.presence : nil
+            route_node = route_text && (current ? unit_link(route_text, 'route') : ERB::Util.html_escape(route_text))
+            entry_text = fl.is_a?(Hash) ? fl['entry_point'].to_s : fl.to_s
+            entry_node = current ? trail_entry_link(entry_text) : ERB::Util.html_escape(entry_text)
+            steps = fl.is_a?(Hash) ? Array(fl['changed_steps']).grep(Hash).map { |s| impact_identity(s, rr, generation: fl['generation']) } : []
+            { cells: [safe_join([(route_node ? tag.div(route_node, class: 'b') : nil), tag.div(entry_node, class: 'mut')].compact), steps.any? ? safe_join(steps, ', ') : empty_value, fl.is_a?(Hash) ? impact_context(fl) : empty_value] }
+          } %>
+  <% end %>
 </section>
 <section class="sec" aria-labelledby="range-provenance">
   <header><h2 class="t2" id="range-provenance">Snapshots compared</h2></header>
