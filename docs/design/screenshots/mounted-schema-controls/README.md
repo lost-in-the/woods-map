@@ -1,6 +1,6 @@
 # Schema diagram controls and ERD focus
 
-Mounted Rails 8.0.0 testbed (`97a1b394`), Ruby 3.4.10 and Chromium 158. Map `a0ac371`, Woods `46e1314`. Native PNGs at device scale factor 1 after fonts and diagrams loaded, with a 900px viewport height before full-page capture.
+Mounted Rails 8.0.0 testbed (`97a1b394`), Ruby 3.4.10 and Chromium 158. Map `df89f90`, Woods `46e1314`. Native PNGs at device scale factor 1 after fonts and diagrams loaded, with a 900px viewport height before full-page capture.
 
 | Width | Model Schema | Whole-database ERD |
 | --- | --- | --- |
