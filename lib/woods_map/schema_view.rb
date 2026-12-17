@@ -116,7 +116,7 @@ module WoodsMap
     def table_count
       # compact_blank arrived in Rails 6.1; the engine's floor is 6.0.
       WoodsDiagrams.schema_table_count(@repository, @unit) ||
-        ([table_name] + er_associations.map { |a| target_table(a) }).reject(&:blank?).uniq.size # rubocop:disable Rails/CompactBlank
+        ([table_name] + er_assocs.map { |a| target_table(a) }).reject(&:blank?).uniq.size # rubocop:disable Rails/CompactBlank
     end
 
     # @return [Boolean] whether the ER diagram would exceed {TABLE_BUDGET}
@@ -135,12 +135,12 @@ module WoodsMap
       @tables[target].presence || target.tableize.tr('/', '_')
     end
 
-    def er_associations = Array(@metadata['associations']).reject { |a| a['through'] }
+    def er_assocs = Array(@metadata['associations']).reject { |a| a['through'] || (a['polymorphic'] && owning?(a)) }
 
     def er_edges
-      return foreign_key_edges if er_associations.empty?
+      return foreign_key_edges if er_assocs.empty?
 
-      er_associations.map do |a|
+      er_assocs.map do |a|
         card = a['type'].to_s.start_with?('belongs_to') ? '}o--||' : '||--o{'
         "  #{entity(table_name)} #{card} #{entity(target_table(a))} : \"#{a['name']}\""
       end
