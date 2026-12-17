@@ -1,0 +1,55 @@
+{
+  "map_revision": "84accae889d0b9e243753b08eab2e563d8203d3b",
+  "woods_revision": "3e8454ce29e9ff8ce88dfbe57363f85139a0b2ec",
+  "testbed_revision": "97a1b394565020411be184ee972ef82627ecb9f8",
+  "generation": {
+    "number": 1,
+    "token": "2f7ac98d7ddfe08a",
+    "updated_at": "2026-12-17T00:29:09Z",
+    "reason": "full",
+    "payload": "payloads/gen-1"
+  },
+  "manifest_sha256": "024b2374f4e8ff31fa113ab35637c0e8a6cef12b4c076575ee39165e51d63436",
+  "native_gemfile_sha256": "d1a97957a36430259eb71dcd995892d5bd7a4044b85e4c3bc5d772da14b6dcba",
+  "native_lock_sha256": "2d55ac536c978acb6730bb4463bb6d7f7edb7d6d89314921b54d717d739ce934",
+  "testbed_adaptation_sha256": "abcd6ec3ddb98c189dd0026d6dbf714d14f09ce37f0aac31e99e3badae13f442",
+  "runtime": {
+    "ruby": "ruby 3.4.10 (2026-06-30 revision 2b0b7728dc) +PRISM [x86_64-linux]",
+    "rails": "8.0.0",
+    "gems": {
+      "woods": {
+        "version": "2.2.2.alpha",
+        "loaded_source": "pinned clean Woods checkout"
+      },
+      "woods-map": {
+        "version": "0.1.0",
+        "loaded_source": "PR candidate checkout"
+      },
+      "rails": {
+        "version": "8.0.0",
+        "loaded_source": "qualified native bundle"
+      },
+      "sqlite3": {
+        "version": "2.1.0",
+        "loaded_source": "qualified native bundle"
+      },
+      "puma": {
+        "version": "8.2.0",
+        "loaded_source": "qualified native bundle"
+      }
+    }
+  },
+  "host": "Linux x86_64",
+  "extraction": "bundle _2.6.7_ exec rake woods:extract (development, BUNDLE_WITHOUT=production:test)",
+  "application": "woods-testbed/apps/rails-8.0",
+  "adaptations": [
+    "Native Gemfile overlay changes Ruby floor 3.3 to 3.4, replaces container gem paths with pinned local paths, supplies mutex_m for the pinned legacy Minitest. No dependency installation.",
+    "Removed retired console_* initializer configuration in isolated testbed only per Woods migration instructions. Original boot refusal retained privately.",
+    "App database prepared through rails db:prepare. SQLite development database; no synthetic index mutations."
+  ],
+  "limits": [
+    "Full extraction publishes 364 units, including 15 models and 11 database tables. Git enrichment unavailable: shallow_repository.",
+    "Fresh extraction records static/declarative facts from booted Rails; browser journeys do not observe business-request execution.",
+    "Server bound only to 127.0.0.1:18713. No Docker, host or sandbox change."
+  ]
+}

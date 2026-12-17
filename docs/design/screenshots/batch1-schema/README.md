@@ -1,4 +1,8 @@
-# Typed Schema navigation: draft preview evidence
+# Typed Schema navigation: historical preview evidence
+
+Current supplement: [fresh mounted-testbed captures and navigation](../mounted-schema/README.md).
+The retained-input evidence below is historical. Its old Draft/promotion instructions are superseded
+by the accepted Ready promotion; manual accessibility and wider acceptance limits remain explicit.
 
 ## Scope and provenance
 

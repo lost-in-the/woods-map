@@ -1,0 +1,419 @@
+{
+  "summary": {
+    "duration": 6.967113118,
+    "example_count": 102,
+    "failure_count": 0,
+    "pending_count": 0,
+    "errors_outside_of_examples_count": 0
+  },
+  "examples": [
+    {
+      "id": "./spec/woods_map/schema_class_diagram_spec.rb[1:2]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_class_diagram_spec.rb[1:3]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_class_diagram_spec.rb[1:1]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/woods_diagrams_spec.rb[1:4]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/woods_diagrams_spec.rb[1:3]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/woods_diagrams_spec.rb[1:2]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/woods_diagrams_spec.rb[1:1]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/erd_spec.rb[1:3]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/erd_spec.rb[1:5]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/erd_spec.rb[1:4]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/erd_spec.rb[1:1]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/erd_spec.rb[1:2]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/erd_spec.rb[1:6:1]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/schema_navigation_spec.rb[1:5]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/schema_navigation_spec.rb[1:8]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/schema_navigation_spec.rb[1:12]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/schema_navigation_spec.rb[1:7]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/schema_navigation_spec.rb[1:10]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/schema_navigation_spec.rb[1:11]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/schema_navigation_spec.rb[1:3]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/schema_navigation_spec.rb[1:1]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/schema_navigation_spec.rb[1:6]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/schema_navigation_spec.rb[1:4]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/schema_navigation_spec.rb[1:2]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/schema_navigation_spec.rb[1:9]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_view_spec.rb[1:5]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_view_spec.rb[1:1]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_view_spec.rb[1:4]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_view_spec.rb[1:2]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_view_spec.rb[1:3]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_view_spec.rb[1:9:4]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_view_spec.rb[1:9:3]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_view_spec.rb[1:9:1]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_view_spec.rb[1:9:2]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_view_spec.rb[1:7:3]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_view_spec.rb[1:7:4]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_view_spec.rb[1:7:2]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_view_spec.rb[1:7:5]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_view_spec.rb[1:7:1]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_view_spec.rb[1:6:1]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_view_spec.rb[1:6:2]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_view_spec.rb[1:8:1]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_view_spec.rb[1:8:3]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_view_spec.rb[1:8:2:3]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_view_spec.rb[1:8:2:2]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_view_spec.rb[1:8:2:1]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/schema_meaning_spec.rb[1:3]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/schema_meaning_spec.rb[1:1]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/schema_meaning_spec.rb[1:2]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/schema_meaning_spec.rb[1:5:1]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/schema_meaning_spec.rb[1:6:2]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/schema_meaning_spec.rb[1:6:1]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/schema_meaning_spec.rb[1:6:3]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/schema_meaning_spec.rb[1:6:4]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/schema_meaning_spec.rb[1:4:3]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/schema_meaning_spec.rb[1:4:2]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/schema_meaning_spec.rb[1:4:1]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/erd_spec.rb[1:1]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/erd_spec.rb[1:4:1]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/erd_spec.rb[1:4:2]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/erd_spec.rb[1:2:1]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/erd_spec.rb[1:2:4]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/erd_spec.rb[1:2:3]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/erd_spec.rb[1:2:2]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/erd_spec.rb[1:5:1]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/erd_spec.rb[1:3:5]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/erd_spec.rb[1:3:1]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/erd_spec.rb[1:3:3]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/erd_spec.rb[1:3:4]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/erd_spec.rb[1:3:2]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_facts_database_spec.rb[1:4:3]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_facts_database_spec.rb[1:4:1]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_facts_database_spec.rb[1:4:2]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_facts_database_spec.rb[1:4:5]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_facts_database_spec.rb[1:4:4]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_facts_database_spec.rb[1:1:2]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_facts_database_spec.rb[1:1:1]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_facts_database_spec.rb[1:2:3]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_facts_database_spec.rb[1:2:1]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_facts_database_spec.rb[1:2:2]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_facts_database_spec.rb[1:2:4]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_facts_database_spec.rb[1:3:5]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_facts_database_spec.rb[1:3:4]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_facts_database_spec.rb[1:3:3]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_facts_database_spec.rb[1:3:1]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_facts_database_spec.rb[1:3:2]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/woods_map/schema_facts_database_spec.rb[1:3:6]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/edge_tiles_and_erd_focus_spec.rb[1:6]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/edge_tiles_and_erd_focus_spec.rb[1:7]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/edge_tiles_and_erd_focus_spec.rb[1:2]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/edge_tiles_and_erd_focus_spec.rb[1:3]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/edge_tiles_and_erd_focus_spec.rb[1:4]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/edge_tiles_and_erd_focus_spec.rb[1:8]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/edge_tiles_and_erd_focus_spec.rb[1:1]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/edge_tiles_and_erd_focus_spec.rb[1:5:4]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/edge_tiles_and_erd_focus_spec.rb[1:5:7]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/edge_tiles_and_erd_focus_spec.rb[1:5:6]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/edge_tiles_and_erd_focus_spec.rb[1:5:2]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/edge_tiles_and_erd_focus_spec.rb[1:5:1]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/edge_tiles_and_erd_focus_spec.rb[1:5:8]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/edge_tiles_and_erd_focus_spec.rb[1:5:5]",
+      "status": "passed"
+    },
+    {
+      "id": "./spec/requests/edge_tiles_and_erd_focus_spec.rb[1:5:3]",
+      "status": "passed"
+    }
+  ]
+}
