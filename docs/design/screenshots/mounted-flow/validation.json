@@ -1,0 +1,111 @@
+{
+  "captures": 28,
+  "automatic_violations": 0,
+  "incomplete_node_occurrences": 724,
+  "svg_pixel_checks": 344,
+  "svg_minimum_worst_background_ratio": 6.09410331632293,
+  "generation": {
+    "number": 1,
+    "token": "c039a70ca68a76fc",
+    "updated_at": "2026-12-17T00:15:09Z",
+    "reason": "full",
+    "payload": "payloads/gen-1"
+  },
+  "manifest_sha256": "4f2fc0ded13300354d5b95650db42c1bea0ce64c40df3e3f03d9d3647b881606",
+  "units": 364,
+  "runtime": {
+    "ruby": "3.4.10",
+    "rails": "8.0.0",
+    "puma": "8.2.0",
+    "sqlite3": "2.1.0",
+    "platform": "x86_64-linux"
+  },
+  "keyboard": [
+    {
+      "width": 1440,
+      "trailTabCount": 30,
+      "trail": "/woods/trail?entry=PostsController%23create&pin%5B%5D=controller%3APostsController",
+      "branchContext": true,
+      "keyboardViewSwitch": true,
+      "skip": {
+        "active": "SPAN",
+        "id": "main-content"
+      },
+      "displayEscape": true,
+      "xlReflow": {
+        "viewport": 1440,
+        "body": 1440,
+        "root": 1440,
+        "text": "xl"
+      }
+    },
+    {
+      "width": 960,
+      "trailTabCount": 30,
+      "trail": "/woods/trail?entry=PostsController%23create&pin%5B%5D=controller%3APostsController",
+      "branchContext": true,
+      "keyboardViewSwitch": true,
+      "skip": {
+        "active": "SPAN",
+        "id": "main-content"
+      },
+      "displayEscape": true,
+      "xlReflow": {
+        "viewport": 960,
+        "body": 960,
+        "root": 960,
+        "text": "xl"
+      }
+    },
+    {
+      "width": 640,
+      "trailTabCount": 30,
+      "trail": "/woods/trail?entry=PostsController%23create&pin%5B%5D=controller%3APostsController",
+      "branchContext": true,
+      "keyboardViewSwitch": true,
+      "skip": {
+        "active": "SPAN",
+        "id": "main-content"
+      },
+      "displayEscape": true,
+      "xlReflow": {
+        "viewport": 640,
+        "body": 640,
+        "root": 640,
+        "text": "xl"
+      }
+    },
+    {
+      "width": 390,
+      "trailTabCount": 18,
+      "trail": "/woods/trail?entry=PostsController%23create&pin%5B%5D=controller%3APostsController",
+      "branchContext": true,
+      "keyboardViewSwitch": true,
+      "skip": {
+        "active": "SPAN",
+        "id": "main-content"
+      },
+      "displayEscape": true,
+      "xlReflow": {
+        "viewport": 390,
+        "body": 390,
+        "root": 390,
+        "text": "xl"
+      }
+    }
+  ],
+  "focused": {
+    "duration": 0.353763171,
+    "example_count": 27,
+    "failure_count": 0,
+    "pending_count": 0,
+    "errors_outside_of_examples_count": 0
+  },
+  "browser_specs": {
+    "duration": 17.00465417,
+    "example_count": 20,
+    "failure_count": 0,
+    "pending_count": 0,
+    "errors_outside_of_examples_count": 0
+  }
+}

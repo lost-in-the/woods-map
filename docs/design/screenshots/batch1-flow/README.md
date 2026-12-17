@@ -1,4 +1,9 @@
-# Request flow and Lifecycle evidence: draft preview evidence
+# Request flow and Lifecycle evidence: retained-input preview
+
+> Historical preview only. [Fresh mounted-testbed validation](../mounted-flow/README.md)
+> now supplies the extraction, four-width captures and scoped accessibility evidence
+> missing from this snapshot. The provenance and limitations below still apply to
+> these retained-input images, not to the new mounted captures.
 
 ## Scope and provenance
 
