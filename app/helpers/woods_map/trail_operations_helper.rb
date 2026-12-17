@@ -10,8 +10,9 @@ module WoodsMap
 
     # @param operation [Hash] a flow operation
     # @return [ActiveSupport::SafeBuffer, String] one line: kind, target and method
-    def trail_operation_text(operation)
-      safe_join([trail_operation_label(operation), *trail_operation_children(operation)], tag.br)
+    def trail_operation_text(operation, file: nil)
+      children = trail_operation_children(operation, operation[:file] || file)
+      safe_join([trail_operation_label(operation), *children], tag.br)
     end
 
     def trail_operation_label(operation)
@@ -31,12 +32,14 @@ module WoodsMap
       end
     end
 
-    def trail_operation_children(operation)
+    def trail_operation_children(operation, file)
       %i[nested then_ops else_ops].flat_map do |key|
         Array(operation[key]).reject { |child| child[:unexpanded] }.map do |child|
           branch = { then_ops: 'then: ', else_ops: 'else: ' }.fetch(key, '')
-          line = child[:line] && code_line_link(child[:file] || operation[:file], child[:line])
-          safe_join([branch, trail_operation_text(child), (' at ' if line), line].compact)
+          child_file = child[:file] || file
+          line = child[:line] && code_line_link(child_file, child[:line])
+          row = safe_join([branch, trail_operation_label(child), (' at ' if line), line].compact)
+          safe_join([row, *trail_operation_children(child, child_file)], tag.br)
         end
       end
     end

@@ -27,9 +27,7 @@ module WoodsMap
     # @return [String]
     def flowchart
       lines = ['flowchart TD', "  start([#{label(@title)}])"]
-      main_steps, rollback_steps = @steps.partition { |s| !s.rollback? }
-      exits, rollback_origin = flowchart_main(lines, main_steps)
-      exits = flowchart_rollback(lines, rollback_origin, rollback_steps, exits) if rollback_steps.any?
+      exits = flowchart_paths(lines)
       lines << "  done([#{label('done')}])"
       link(lines, exits, 'done')
       @targets.each_with_index { |target, i| lines << "  a#{i}[/#{label(target)}/]" }
@@ -48,11 +46,10 @@ module WoodsMap
       (lines + async_edges + changed_classes).join("\n")
     end
 
-    # @return [Integer] nodes in the flowchart: start, done, commit/rollback gates,
+    # @return [Integer] nodes in the flowchart: start, done, outcome and commit/rollback gates,
     #   every step, every decision and every async target
     def flowchart_size
-      @steps.size + @steps.count { |s| s.conditions.present? } + @targets.size + 2 +
-        (@steps.any?(&:commit?) ? 1 : 0) + (@steps.any?(&:rollback?) ? 1 : 0)
+      @steps.size + @steps.count { |s| s.conditions.present? } + @targets.size + 2 + boundary_count
     end
 
     # @return [Integer] nodes in the lanes: every step and async target
@@ -61,6 +58,12 @@ module WoodsMap
     end
 
     private
+
+    def boundary_count
+      return 3 if @steps.any?(&:rollback?)
+
+      @steps.any?(&:commit?) ? 1 : 0
+    end
 
     # A quoted Mermaid label. A double quote cannot be escaped inside one,
     # so it reads as a single quote.
@@ -81,25 +84,21 @@ module WoodsMap
       link(lines, exits, 'commit')
     end
 
-    def flowchart_main(lines, main_steps)
-      exits = [['start', nil]]
-      rollback_origin = exits
-      main_steps.each_with_index do |s, i|
-        if s.commit? && (i.zero? || !main_steps[i - 1].commit?)
-          rollback_origin = exits
-          exits = commit(lines, exits)
-        end
-        exits = flow_step(lines, exits, s)
-      end
-      rollback_origin = exits unless main_steps.any?(&:commit?)
-      [exits, rollback_origin]
+    def flowchart_paths(lines)
+      transaction, aftermath = @steps.partition(&:transaction?)
+      commits, rollbacks = aftermath.partition(&:commit?)
+      exits = draw_steps(lines, [['start', nil]], transaction)
+      return commits.empty? ? exits : draw_steps(lines, commit(lines, exits), commits) if rollbacks.empty?
+
+      lines << "  outcome{#{label('transaction outcome')}}"
+      outcome = link(lines, exits, 'outcome')
+      commit_exits = draw_steps(lines, commit(lines, outcome), commits)
+      lines << "  rollback[[#{label('transaction rolls back')}]]"
+      commit_exits + draw_steps(lines, link(lines, outcome, 'rollback'), rollbacks)
     end
 
-    def flowchart_rollback(lines, rollback_origin, rollback_steps, commit_exits)
-      lines << "  rollback[[#{label('transaction rolls back')}]]"
-      rb_exits = link(lines, rollback_origin.map { |from, _| [from, 'rollback'] }, 'rollback')
-      rollback_steps.each { |s| rb_exits = flow_step(lines, rb_exits, s) }
-      commit_exits + rb_exits
+    def draw_steps(lines, exits, steps)
+      steps.reduce(exits) { |open, step| flow_step(lines, open, step) }
     end
 
     def lane_edges

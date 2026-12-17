@@ -8,7 +8,7 @@
     <% branches.each do |op| %>
       <p class="cap inline-links">
         <%= op[:line] ? code_line_link(op[:file] || file, op[:line]) : '—' %><br>
-        <%= trail_operation_text(op) %>
+        <%= trail_operation_text(op, file: file) %>
       </p>
     <% end %>
   <% else %>

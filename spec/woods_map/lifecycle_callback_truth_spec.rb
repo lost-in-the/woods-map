@@ -27,6 +27,18 @@ RSpec.describe WoodsMap::Lifecycle do
     expect(lifecycle.steps('update').first.condition).to eq('if: title_changed?')
   end
 
+  it 'joins both guard paths before branching on the transaction outcome' do
+    unit['source_code'] += "def undo; end\n"
+    unit['metadata']['callbacks'] << { 'type' => 'after_rollback', 'filter' => 'undo' }
+    lifecycle = described_class.new(unit)
+    chart = lifecycle.flowchart('create')
+
+    expect(chart.lines.grep(/^  c1 .*->/).map(&:strip)).to eq(['c1 -->|yes| s1', 'c1 -.->|no| outcome'])
+    expect(chart).to include('s1 --> outcome', 'outcome --> commit', 'outcome --> rollback',
+                             'commit --> s2', 'rollback --> s3')
+    expect(lifecycle.size('flowchart', 'create')).to eq(10)
+  end
+
   it 'still delegates a simple unconditional transaction chain' do
     unit['metadata']['callbacks'] = [{ 'type' => 'before_save', 'filter' => 'set_slug' }]
     allow(WoodsMap::WoodsDiagrams).to receive(:lifecycle).and_return("sequenceDiagram\n  App->>M: before_save set_slug")

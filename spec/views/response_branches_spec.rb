@@ -12,6 +12,19 @@ RSpec.describe 'woods_map/trails/_response_branches', type: :view do
     Nokogiri::HTML.fragment(rendered).text.squish
   end
 
+  it 'keeps each nested source link on its own operation row' do
+    allow(view).to receive(:code_line_link) { |file, line| view.link_to("L#{line}", "/source/#{file}#L#{line}") }
+    redirect = { type: 'response', render_method: 'redirect_to', status_code: 302, line: 15 }
+    condition = { type: 'conditional', condition: 'ready?', line: 12, then_ops: [redirect] }
+    response_text(operations: [{ type: 'conditional', condition: 'outer?', file: 'posts.rb', nested: [condition] }])
+
+    rows = Nokogiri::HTML.fragment(rendered).at_css('.inline-links').inner_html.split(%r{<br\s*/?\s*>})
+    condition_row = Nokogiri::HTML.fragment(rows.find { |row| row.include?('ready?') })
+    redirect_row = Nokogiri::HTML.fragment(rows.find { |row| row.include?('redirect_to') })
+    expect(condition_row.css('a').pluck('href')).to eq(['/source/posts.rb#L12'])
+    expect(redirect_row.css('a').pluck('href')).to eq(['/source/posts.rb#L15'])
+  end
+
   %i[nested then_ops else_ops].each do |key|
     it "keeps the missing-outcome notice when the only response in #{key} is unexpanded" do
       operations = [{ type: 'conditional', condition: 'ready?',
