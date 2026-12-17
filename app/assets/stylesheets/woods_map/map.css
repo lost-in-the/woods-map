@@ -2008,12 +2008,13 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .wm .dia .dh .tools .tool,.wm .dia .dh .tools .dia-export > summary{display:inline-flex;align-items:center;box-sizing:border-box;min-height:28px;height:28px;padding:0 10px;line-height:1}
 .wm .dia .dh .tools .dia-fit-seg{display:inline-flex;align-items:stretch;gap:0;box-sizing:border-box;height:28px;border:1px solid var(--rule2);border-radius:var(--r-ctl);overflow:hidden;background:var(--bg)}
 .wm .dia .dh .tools .dia-fit-seg[hidden]{display:none}
-.wm .dia .dh .tools .dia-fit-seg button{display:inline-flex;align-items:center;box-sizing:border-box;height:100%;margin:0;border:0;border-right:0;border-bottom:0;border-radius:0;background:transparent;color:var(--mut);padding:0 10px;font-family:var(--ff-ui);font-size:var(--fs-11);line-height:1;cursor:pointer;white-space:nowrap}
+.wm .dia .dh .tools .dia-fit-seg button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:auto;min-height:0;margin:0;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--mut);padding:0 10px;font-family:var(--ff-ui);font-size:var(--fs-11);font-weight:600;line-height:1;cursor:pointer;white-space:nowrap}
 .wm .dia .dh .tools .dia-fit-seg button + button{border-left:1px solid var(--rule2)}
 .wm .dia .dh .tools .dia-fit-seg button:hover{color:var(--bright)}
-.wm .dia .dh .tools .dia-fit-seg button[aria-pressed="true"]{background:var(--select-tint);color:var(--bright);font-weight:600;box-shadow:inset 0 -2px 0 var(--select)}
+.wm .dia .dh .tools .dia-fit-seg button[aria-pressed="true"]{background:var(--select-tint);color:var(--bright);border-bottom-color:var(--select);box-shadow:none}
 @container wm (max-width:639px){
-  .wm .dia .dh .tools .tool,.wm .dia .dh .tools .dia-export > summary,.wm .dia .dh .tools .dia-fit-seg{min-height:36px;height:36px}
+  /* Keep a 44px button interior on mobile, plus the group's two 1px borders. */
+  .wm .dia .dh .tools .tool,.wm .dia .dh .tools .dia-export > summary,.wm .dia .dh .tools .dia-fit-seg{min-height:46px;height:46px}
   .wm .tabs.page-tabs{scrollbar-width:none}
   .wm .tabs.page-tabs::-webkit-scrollbar{display:none}
 }

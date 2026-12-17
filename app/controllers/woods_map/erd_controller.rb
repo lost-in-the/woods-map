@@ -28,12 +28,7 @@ module WoodsMap
     private
 
     def resolve_chunk
-      raw_focus = params[:focus].to_s.strip
-      focus_name = raw_focus.delete_prefix('table:')
-      if focus_name.present?
-        @focus_table = @erd.table_named(focus_name)
-        @focus_missing = raw_focus unless @focus_table
-      end
+      resolve_focus
       @chunk = if params[:chunk].present?
                  @erd.chunk(@by, params[:chunk].to_i)
                elsif @focus_table
@@ -41,6 +36,18 @@ module WoodsMap
                else
                  default_chunk
                end
+      return unless @focus_table
+
+      @focus_table = nil unless @chunk&.tables&.include?(@focus_table.name)
+    end
+
+    def resolve_focus
+      raw_focus = params[:focus].to_s.strip
+      focus_name = raw_focus.delete_prefix('table:')
+      return if focus_name.blank?
+
+      @focus_table = @erd.table_named(focus_name)
+      @focus_missing = raw_focus unless @focus_table
     end
 
     def default_chunk
