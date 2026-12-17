@@ -53,12 +53,52 @@ RSpec.describe 'Edge tile overflow disclosures and ERD focus (woods-map#180, #18
   end
 
   context 'with a multi-chunk schema (#200)' do
+    let(:large_erd) do
+      WoodsMap::Repository.open(WoodsMap::LargeSchemaIndex.path) { |repo| WoodsMap::Erd.for(repo) }
+    end
+
     before do
       WoodsMap::Erd.reset!
       WoodsMap.configuration.index_dir = WoodsMap::LargeSchemaIndex.path
     end
 
     after { WoodsMap::Erd.reset! }
+
+    def erd_focus_snapshot(doc)
+      {
+        chunk: doc.at_css('.dia[data-controller="diagram"] .dh b')&.text,
+        focused_rows: doc.css('table[aria-label="Tables in this group"] tbody tr[aria-current="true"]').pluck('id'),
+        banners: doc.css('.frame-facts .banner b').map(&:text),
+        by: doc.at_css('[aria-label="Group by"] a[aria-current="true"]')&.text,
+        columns: doc.at_css('[aria-label="columns"] a[aria-current="true"]')&.text
+      }
+    end
+
+    def crossing_row(from:, to:)
+      response.parsed_body.css('table[aria-label="Links to other groups"] tbody tr').find do |tr|
+        tr.css('td')[0].at_css('a')&.text&.strip == from && tr.css('td')[1].at_css('a')&.text&.strip == to
+      end
+    end
+
+    def follow_and_expect_focus(href, chunk:, table:, by:, columns:)
+      get href
+      expect(response).to have_http_status(:ok)
+      expect(erd_focus_snapshot(response.parsed_body)).to eq(
+        chunk: chunk.label, focused_rows: ["table-#{table}"],
+        banners: ["Focused on #{table}."], by: by, columns: columns
+      )
+    end
+
+    def follow_relation_links(source_chunk, targets, by:, columns:, prefix:)
+      get "/woods/erd/#{source_chunk.number}", params: { by: by, columns: columns }
+      expect(response).to have_http_status(:ok)
+      row = crossing_row(from: "#{prefix}_model41s", to: "#{prefix}_model40s")
+      expect(row).not_to be_nil
+      cells = row.css('td')
+      [0, 1, 3].zip(targets).each do |col, (chunk, table)|
+        follow_and_expect_focus(cells[col].at_css('a')['href'], chunk: chunk, table: table, by: by, columns: columns)
+      end
+    end
 
     it 'focuses the table that actually lives in the other chunk on /woods/erd cross-group links' do
       get '/woods/erd', params: { chunk: 1 }
@@ -67,6 +107,57 @@ RSpec.describe 'Edge tile overflow disclosures and ERD focus (woods-map#180, #18
       from_table = incoming.css('td')[0].at_css('a').text.strip
       expect(incoming.css('td')[1].at_css('a')['href']).not_to include('chunk=')
       expect(incoming.css('td')[3].at_css('a')['href']).to include("focus=#{from_table}")
+    end
+
+    it 'preserves an explicit chunk without focusing a table from another chunk' do
+      target_chunk = large_erd.chunk_for_table('namespace', 'accounts_model41s')
+      other_chunk = large_erd.chunks('namespace').find { |c| c.number != target_chunk.number }
+
+      get "/woods/erd/#{other_chunk.number}", params: { focus: 'accounts_model41s' }
+      snapshot = erd_focus_snapshot(response.parsed_body)
+
+      expect(response).to have_http_status(:ok)
+      expect(snapshot[:chunk]).to eq(other_chunk.label)
+      expect(snapshot[:focused_rows]).to be_empty
+      expect(snapshot[:banners]).not_to include('Focused on accounts_model41s.')
+    end
+
+    it 'highlights and banners an explicit focus when the table belongs to the selected chunk' do
+      chunk = large_erd.chunk_for_table('namespace', 'accounts_model41s')
+
+      get "/woods/erd/#{chunk.number}", params: { focus: 'accounts_model41s' }
+
+      expect(response).to have_http_status(:ok)
+      expect(erd_focus_snapshot(response.parsed_body)).to eq(
+        chunk: chunk.label, focused_rows: ['table-accounts_model41s'],
+        banners: ['Focused on accounts_model41s.'], by: 'namespace', columns: 'keys'
+      )
+    end
+
+    it 'shows a missing-table banner without highlighting a row when focus is absent from the index' do
+      get '/woods/erd', params: { focus: 'nonexistent_table' }
+      snapshot = erd_focus_snapshot(response.parsed_body)
+
+      expect(response).to have_http_status(:ok)
+      expect(snapshot[:focused_rows]).to be_empty
+      expect(snapshot[:banners]).to eq(['Table nonexistent_table is not in gen 1.'])
+    end
+
+    WoodsMap::Erd::GROUPINGS.product(WoodsMap::Erd::COLUMN_MODES).each do |by, columns|
+      it "follows Model40/41 cross-group links both ways under by=#{by} and columns=#{columns}" do
+        # Analytics has its own database, so this pair straddles the budget
+        # in database grouping too. Accounts straddles it in namespace grouping.
+        prefix = by == 'database' ? 'analytics' : 'accounts'
+        chunk40 = large_erd.chunk_for_table(by, "#{prefix}_model40s")
+        chunk41 = large_erd.chunk_for_table(by, "#{prefix}_model41s")
+        base = [[chunk41, "#{prefix}_model41s"], [chunk40, "#{prefix}_model40s"]]
+
+        expect(chunk40.number).not_to eq(chunk41.number)
+        follow_relation_links(chunk40, base + [[chunk41, "#{prefix}_model41s"]], by: by, columns: columns,
+                                                                                 prefix: prefix)
+        follow_relation_links(chunk41, base + [[chunk40, "#{prefix}_model40s"]], by: by, columns: columns,
+                                                                                 prefix: prefix)
+      end
     end
   end
 
