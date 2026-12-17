@@ -4,11 +4,6 @@ module WoodsMap
   # Helpers for the Trail (notes/trail.md): step titles and links, pin
   # toggles and the board's own URLs, all from the board's query.
   module TrailHelper
-    # Operation kinds as the steps table reads them.
-    OPERATION_WORDS = { 'async' => 'enqueues', 'callback' => 'callback', 'call' => 'calls', 'conditional' => 'if',
-                        'dynamic_dispatch' => 'dispatches', 'transaction' => 'transaction',
-                        'response' => 'responds' }.freeze
-
     # @param query [Hash] a board query ({TrailBoard#to_query})
     # @return [String]
     def trail_board_path(query)
@@ -78,25 +73,6 @@ module WoodsMap
       method_or_unit_link(identifier, method_name, label: text)
     end
 
-    # @param operation [Hash] a flow operation
-    # @return [ActiveSupport::SafeBuffer, String] one line: kind, target and method
-    def trail_operation_text(operation)
-      if operation.key?(:ambiguous_candidates)
-        return safe_join(["? ambiguous call .#{operation[:method]}: ",
-                          flow_candidates(operation[:ambiguous_candidates])])
-      end
-
-      case operation[:type].to_s
-      when 'callback'
-        suffix = operation[:unexpanded] ? " (#{operation[:unexpanded]})" : ''
-        "#{operation[:callback]} #{operation[:method]}#{suffix}"
-      when 'conditional' then "#{operation[:kind]} #{operation[:condition]}"
-      when 'transaction' then safe_join(['transaction on ', unit_link(operation[:receiver].to_s)])
-      when 'response' then "responds #{operation[:status_code]}"
-      else trail_operation_target(operation)
-      end
-    end
-
     # Syntax-highlight and link published reference spans inside a walkthrough code excerpt.
     #
     # @param card [Hash] one {WoodsMap::TrailWalkthrough} card
@@ -112,18 +88,6 @@ module WoodsMap
     end
 
     private
-
-    def trail_operation_target(operation)
-      word = OPERATION_WORDS.fetch(operation[:type].to_s, operation[:type].to_s)
-      label = [operation[:target], operation[:method]].compact.join('.')
-      target = if operation[:target].present?
-                 method_or_unit_link(operation[:target].to_s, operation[:method], label: label, kind: 'constant')
-               else
-                 ERB::Util.html_escape(label)
-               end
-      mailer = operation[:mailer_action] ? " → #{operation[:mailer_action]}" : ''
-      safe_join([word, ' ', target, mailer])
-    end
 
     def walkthrough_references(unit, excerpt, truncated:)
       return {} unless unit && current_repository && excerpt.present?

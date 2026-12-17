@@ -74,7 +74,7 @@ RSpec.describe 'Trail', type: :request do
   it 'lists what the hop budget cuts' do
     require_woods(:model_events, :mail_deliveries)
     budget = page_for(entry: 'Post@create', hops: '1')
-    expect(rows(budget, 'Steps').join).not_to include('MailingListMailer#new_post')
+    expect(budget.css('table[aria-label=Steps] td[data-h=step]').text).not_to include('MailingListMailer#new_post')
     expect(budget.css('.trail-limits li').map(&:text).join).to include('beyond the hop budget of 1')
   end
 
