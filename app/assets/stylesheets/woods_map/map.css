@@ -286,6 +286,10 @@ html.js .wm .guide .guide-nojs{display:none}
 .wm .legend i.gblast[data-distance="2"]{border-color:var(--mod)}
 /* Cytoscape's container rule, which it would otherwise inject as an inline <style> the policy refuses. */
 .wm .__________cytoscape_container{position:relative}
+/* Request flow facts are prose, unlike the matrix and diagrams' scrollable data surfaces.
+   Long source paths may break inside a segment; inline value chips must not defeat wrapping. */
+.wm .psg .rows > div > span:last-child{min-width:0;overflow-wrap:anywhere}
+.wm .psg .rows .iv{white-space:normal;overflow-wrap:anywhere}
 /* Filter matrix owners (B8-Passage): muted, regular weight, like the board's owner line */
 .wm .matrix td.id .mut a{font-weight:inherit}
 
@@ -489,7 +493,7 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .cv .row-hl > .heat,.wm .cv .row-hl > .ln,.wm .cv .row-hl > .mg{
   background:linear-gradient(var(--select-tint),var(--select-tint)),var(--bg)
 }
-/* D-19 / WDS-148: reclaim the repeated horizontal inset on mobile while retaining
+/* D-19: reclaim the repeated horizontal inset on mobile while retaining
    breathing room for focus rings. Vertical rhythm and scroll regions stay intact. */
 
 /* ===== UX & legibility pass (separate review branch) =====
