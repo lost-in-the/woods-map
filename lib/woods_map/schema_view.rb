@@ -5,7 +5,8 @@ module WoodsMap
   # database enforces them, the columns with their indexes, and the database
   # facts the schema and the graph analysis prove.
   class SchemaView
-    Association = Struct.new(:macro, :name, :target, :options, :foreign_key, :enforced, :finding, keyword_init: true)
+    Association = Struct.new(:macro, :name, :target, :options, :foreign_key, :enforced, :finding, :polymorphic,
+                             keyword_init: true)
     Column = Struct.new(:name, :type, :null, :default, :index, :written_by, keyword_init: true)
 
     # ER table budget (R-4): above it the panel names the budget and keeps
@@ -41,7 +42,9 @@ module WoodsMap
       @table = table
       @table_metadata = (table || (unit['type'] == 'database_table' ? unit : nil))&.dig('metadata') || {}
       @analysis = graph_analysis
-      @incoming = IncomingForeignKeys.new(table_name, table_lookup, incoming_associations.map { |a| target_table(a) })
+      owner = table_unit? && repository ? SchemaNavigation.new(repository).owning_model_for(unit) : unit
+      @associations = Array(owner&.dig('metadata', 'associations'))
+      @incoming = IncomingForeignKeys.new(table_name, table_lookup, incoming_assocs.map { |a| target_table(a) })
     end
 
     # @return [SchemaClassDiagram] the class diagram of the same model
@@ -49,6 +52,8 @@ module WoodsMap
 
     # @return [Boolean] whether this model is an abstract ActiveRecord base class (no table by design)
     def abstract? = @metadata['abstract_class'] == true
+
+    def table_unit? = @unit['type'] == 'database_table'
 
     # @return [String, nil]
     def table_name
@@ -60,10 +65,11 @@ module WoodsMap
 
     # @return [Array<Association>]
     def associations
-      Array(@metadata['associations']).map do |a|
+      @associations.map do |a|
         fk = a['through'] ? nil : a['foreign_key']
         Association.new(macro: "#{a['type']} :#{a['name']}", name: a['name'], target: a['target'],
                         options: options_text(a), foreign_key: fk && key_text(a, fk),
+                        polymorphic: owning?(a) && a['polymorphic'],
                         enforced: enforcement(a, fk), finding: DeleteFinding.text(a, key: published_key(a)))
       end
     end
@@ -137,8 +143,6 @@ module WoodsMap
 
     def er_assocs = Array(@metadata['associations']).reject { |a| a['through'] || (a['polymorphic'] && owning?(a)) }
 
-    def table_unit? = @unit['type'] == 'database_table'
-
     def er_targets = table_unit? ? foreign_keys.pluck('to_table') : er_assocs.map { |a| target_table(a) }
 
     def er_edges
@@ -177,9 +181,7 @@ module WoodsMap
 
     def owning?(assoc) = assoc['type'].to_s == 'belongs_to'
 
-    def incoming_associations
-      Array(@metadata['associations']).reject { |a| a['through'] || a['polymorphic'] || owning?(a) }
-    end
+    def incoming_assocs = @associations.reject { |a| a['through'] || a['polymorphic'] || owning?(a) }
 
     def foreign_keys = Array(@table_metadata['foreign_keys'].presence || @metadata['foreign_keys'])
 
@@ -207,21 +209,21 @@ module WoodsMap
     end
 
     def unenforced
-      missing = Array(@metadata['associations']).select do |a|
+      missing = @associations.select do |a|
         a['type'].to_s == 'belongs_to' && enforcement(a, a['foreign_key']) == 'none'
       end
       missing.map { |a| "#{table_name}.#{a['foreign_key']}#{' (polymorphic)' if a['polymorphic']}" }
     end
 
     def orphan_keys
-      columns_with_assoc = Array(@metadata['associations']).map { |a| a['foreign_key'].to_s }
+      columns_with_assoc = @associations.map { |a| a['foreign_key'].to_s }
       orphans = foreign_keys.reject { |fkey| columns_with_assoc.include?(fkey['column'].to_s) }
       orphans.map { |fkey| "#{fkey['column']} → #{fkey['to_table']}" }
     end
 
     def cross_database
-      Array(@metadata['associations']).select { |a| a['from_db'] && a['to_db'] && a['from_db'] != a['to_db'] }
-                                      .map { |a| "#{a['name']}: #{a['from_db']} → #{a['to_db']}" }
+      @associations.select { |a| a['from_db'] && a['to_db'] && a['from_db'] != a['to_db'] }
+                   .map { |a| "#{a['name']}: #{a['from_db']} → #{a['to_db']}" }
     end
 
     def unmodelled = Array(@analysis['unmodelled_tables']).map { |t| t.is_a?(Hash) ? t['table'] || t['name'] : t.to_s }
