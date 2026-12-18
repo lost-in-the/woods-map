@@ -1,0 +1,17 @@
+<%# Supplied flow operations only, never inferred from action dispatch or model selection. %>
+<% branches = Array(operations).select { |op| trail_response_recorded?([op]) } %>
+<% source_label = { 'precomputed' => 'Precomputed flow', 'assembled' => 'Assembled flow' }.fetch(source, 'Flow provenance unknown') %>
+<section class="sec" aria-label="Response branches of <%= entry %>">
+  <header><h2 class="t2">Response branches</h2></header>
+  <p class="cap"><%= source_label %> · gen <%= @repository.generation_number %>. Static alternatives, not proof that a branch ran.</p>
+  <% if branches.any? %>
+    <% branches.each do |op| %>
+      <p class="cap inline-links">
+        <%= op[:line] ? code_line_link(op[:file] || file, op[:line]) : '—' %><br>
+        <%= trail_operation_text(op, file: file) %>
+      </p>
+    <% end %>
+  <% else %>
+    <p class="cap">Response outcome not established by this flow. Missing response operations do not establish a render or redirect.</p>
+  <% end %>
+</section>

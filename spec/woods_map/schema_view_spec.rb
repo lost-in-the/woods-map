@@ -38,6 +38,32 @@ RSpec.describe WoodsMap::SchemaView do
     expect(described_class.new(unit).mermaid).to eq("erDiagram\n  \"microposts\"")
   end
 
+  context 'with a database key not backed by a model association' do
+    let(:keys) { [{ 'column' => 'tenant_id', 'to_table' => 'tenants' }] }
+
+    it 'does not substitute database keys for filtered model associations' do
+      unit['metadata']['associations'] = [{ 'type' => 'belongs_to', 'name' => 'subject', 'polymorphic' => true }]
+      unit['metadata']['foreign_keys'] = keys
+      view = described_class.new(unit)
+
+      expect(view.local_mermaid).to eq("erDiagram\n  \"microposts\"")
+      expect(view.table_count).to eq(1)
+    end
+
+    it 'draws and counts the concrete key when viewing the database table itself' do
+      table = { 'identifier' => 'table:microposts', 'type' => 'database_table',
+                'metadata' => { 'table_name' => 'microposts', 'foreign_keys' => keys } }
+      view = described_class.new(table)
+
+      expect(view.local_mermaid).to eq(<<~MERMAID.chomp)
+        erDiagram
+          "microposts"
+          "microposts" }o--|| "tenants" : "tenant_id"
+      MERMAID
+      expect(view.table_count).to eq(2)
+    end
+  end
+
   it 'counts the tables against the ER budget, refusing only above it' do
     targets = ->(n) { (1..n).map { |i| { 'type' => 'has_many', 'name' => "t#{i}", 'target' => "Thing#{i}" } } }
     unit['metadata']['associations'] = targets.call(WoodsMap::SchemaView::TABLE_BUDGET - 1)

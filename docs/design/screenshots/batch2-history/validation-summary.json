@@ -1,0 +1,58 @@
+{
+  "capture_count": 16,
+  "states": {
+    "fresh-unavailable": 4,
+    "synthetic-empty": 4,
+    "synthetic-filtered-empty": 4,
+    "synthetic-populated": 4
+  },
+  "axe_version": [
+    "4.14.1"
+  ],
+  "axe_violations": 0,
+  "axe_incomplete_results": 16,
+  "axe_incomplete_ids": [
+    "color-contrast"
+  ],
+  "page_errors": 0,
+  "keyboard_retained_compare_checks": 16,
+  "keyboard_expand_collapse_checks": 4,
+  "full_suite": {
+    "duration": 253.195981883,
+    "example_count": 1647,
+    "failure_count": 1,
+    "pending_count": 6,
+    "errors_outside_of_examples_count": 0
+  },
+  "focused_suite": {
+    "duration": 11.901888021,
+    "example_count": 100,
+    "failure_count": 0,
+    "pending_count": 0,
+    "errors_outside_of_examples_count": 0
+  },
+  "lint": {
+    "offense_count": 0,
+    "target_file_count": 488,
+    "inspected_file_count": 488
+  },
+  "schema_failure_matches_base": true,
+  "systemic_audit": {
+    "attempted_route_viewports": 69,
+    "successful_layout_snapshots": 39,
+    "http_404s": 30,
+    "interpretation": "Audit defaults target PrintRun/PrintRunsController, absent in this testbed. Route-fixture mismatch, not an established History product defect; no base systemic rerun performed."
+  },
+  "original_attempts": {
+    "native_capture": "Initial browser target crash/resource warning; complete retry retained separately.",
+    "populated_capture": "Initial collapse assertion 3 != 0; corrected runner added event settling before assertions. Original failure retained; do not erase or infer a product fix."
+  },
+  "limits": [
+    "No human keyboard or screen-reader acceptance.",
+    "No manual contrast sign-off; axe color-contrast remains incomplete on every capture.",
+    "No independent reviewer sign-off.",
+    "No fresh populated producer Git table: synthetic rendering is not extraction proof.",
+    "No complete cross-route systemic acceptance.",
+    "No public publication or commit."
+  ]
+}
