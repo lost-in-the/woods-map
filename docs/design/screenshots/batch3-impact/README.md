@@ -9,7 +9,7 @@ Keep typed dependency paths and mapped-test identities through traversal, links 
 - Fresh isolated mounted Woods Testbed at `97a1b394565020411be184ee972ef82627ecb9f8`, Ruby 3.4.10, Rails 8.0.0.
 - Unchanged clean producer `3e8454ce29e9ff8ce88dfbe57363f85139a0b2ec`. Native path/Ruby overlay and isolated retired-initializer migration are recorded in [provenance](provenance.json) and [adaptation](testbed-adaptation.diff). No seeds, providers or application access-control changes.
 - Owning regression lane: Rails 8.1.4.1, same producer and qualified bundle with test dependencies enabled.
-- Capture-time runtime files are fingerprinted in provenance; screenshots predate the signed code commit and are linked to the unchanged runtime bytes, not just a branch label.
+- The captures are historical evidence for `66d633bc314f7b1fbee2b762d48f62a9001c261a`, not for later revisions. They were taken before that commit was signed; [provenance](provenance.json) retains the original capture-time runtime hashes.
 
 ## Actual validation
 
@@ -26,7 +26,9 @@ This complements rather than duplicates the existing relationship-comparison spi
 
 Paired route-input-adapted systemic69-case audits preserve the original empty-History shortcut warnings. Raw audit absent-fixture404s and original full-run failures remain recorded, not reclassified as passing. Earlier integration, overflow, populated Git and manual accessibility limitations remain open. These isolated branches have not received combined integration qualification. Draft for independent visual review only; no whole-ticket completion, merge or release.
 
-## Native captures
+## Native captures from `66d633bc`
+
+The Changed table now renders differently: focus-unit notes are collapsed under a note count, and the row expansion control appears below the affected rows. The Changed screenshots show the earlier layout.
 
 - [reach-changed · 1440px](reach-changed-1440.png)
 - [reach-tests · 1440px](reach-tests-1440.png)
