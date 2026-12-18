@@ -23,6 +23,9 @@ module WoodsMap
     # Components a flowchart draws before it names the budget instead (R-4).
     BUDGET = 40
 
+    # Member rows shown per page when browsing a single component's exact units.
+    MEMBERS_PER_PAGE = 50
+
     # Name of the group of units no package, namespace or cluster claims.
     UNGROUPED = { 'package' => '(no package)', 'namespace' => 'Ungrouped', 'cluster' => '(no cluster)' }.freeze
 
@@ -60,13 +63,18 @@ module WoodsMap
     #   :no_packages, :no_clusters, or nil
     def limit
       return :no_packages if @group == 'package' && !packages?
-      return :no_clusters if @group == 'cluster' && !clusters?
 
-      nil
+      :no_clusters if @group == 'cluster' && !clusters?
     end
 
     # @return [Array<Component>] largest first, the ungrouped last
     def components = @components ||= limit ? [] : build_components
+
+    # Look up one component by its exact published name in the active grouping.
+    #
+    # @param name [String, nil]
+    # @return [Component, nil]
+    def component_named(name) = name.blank? ? nil : components.find { |component| component.name == name }
 
     # @return [Array<Relationship>] most edges first
     def relationships = @relationships ||= limit ? [] : build_relationships
@@ -92,7 +100,7 @@ module WoodsMap
         %(  #{c.id}["#{text("#{c.name} · #{c.members.size} #{'unit'.pluralize(c.members.size)}")}"])
       end
       arrows = relationships.map do |r|
-        %(  #{component(r.from).id} -->|"#{text(relationship_label(r))}"| #{component(r.to).id})
+        %(  #{component_named(r.from).id} -->|"#{text(relationship_label(r))}"| #{component_named(r.to).id})
       end
       (['flowchart LR'] + nodes + arrows).join("\n")
     end
@@ -218,8 +226,6 @@ module WoodsMap
 
       Array(@analysis['undeclared_package_edges']).any? { |e| e['from_package'] == from && e['to_package'] == to }
     end
-
-    def component(name) = components.find { |c| c.name == name }
 
     def text(value) = value.to_s.gsub('"', '#quot;').gsub('<', '#lt;').gsub('>', '#gt;')
   end

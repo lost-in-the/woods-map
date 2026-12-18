@@ -1,0 +1,6 @@
+- Improved Code tab reference resolution, source selection/copying, Connections links, and 390px mobile layout:
+  - Resolved lexical `include` marginalia against enclosing namespaces using published typed `concern` identities, skipping non-concern units and framework dependencies while preserving provenance and caller lines.
+  - Admitted published constant reference spans whose optional `method` field is explicitly `null`, keeping invalid, ambiguous, and transformed rows unlinked.
+  - Made wrapped Connections tile links full clickable `inline-block` hit targets and kept `+N more` overflow disclosures inside bounded `.fact-value` cells without negative-margin overflow.
+  - Restricted Code view copying to raw Ruby `.src` lines only (excluding heat strips, line numbers, marginalia, and folds) and kept single `#L14` anchors distinct from explicit `#L3-L8` ranges.
+  - Kept the active mobile page tab (such as Impact `Tests`) unclipped at 390px across font loads and resizes, auto-revealed the Trail lanes table fold on narrow viewports and render failures, and kept empty Files sheet tree status rows hidden.

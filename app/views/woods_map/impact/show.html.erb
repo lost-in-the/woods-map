@@ -1,7 +1,7 @@
 <% r = @radius; v = @review %>
 <% content_for :title, "Change reach of #{r.focus.join(', ')} · Impact · Woods Map" %>
 <% content_for :banner, render('woods_map/shared/freshness', freshness: @freshness) %>
-<% impact_url = ->(**changes) { woods_map.impact_path({ focus: r.focus.join(','), depth: r.depth, show: (r.show == 'all' ? nil : r.show), types: params[:types].presence, via: params[:via].presence, lens: (@lens == 'changed' ? nil : @lens) }.merge(changes).compact) } %>
+<% impact_url = ->(**changes) { woods_map.impact_path({ focus: r.focus.join(','), depth: r.depth, show: (r.show == 'all' ? nil : r.show), types: params[:types].presence, via: params[:via].presence, mediated: params[:mediated].presence, lens: (@lens == 'changed' ? nil : @lens) }.merge(changes).compact) } %>
 <% controls = safe_join([
      tag.span('depth', class: 'lbl'), tag.span(safe_join((1..WoodsMap::BlastRadius::MAX_DEPTH).map { |d| link_to(d, impact_url.call(depth: d), 'aria-current': (d == r.depth ? 'true' : nil)) }), class: 'seg', role: 'group', 'aria-label': 'Depth'),
      tag.span('show', class: 'lbl'), tag.span(safe_join([['all', nil], ['no tests', 'no_tests'], ['no views', 'no_views'], ['count docs', 'with_docs']].map { |label, value| link_to(label, impact_url.call(show: value), 'aria-current': ((value || 'all') == r.show ? 'true' : nil)) }), class: 'seg', role: 'group', 'aria-label': 'Show'),
@@ -10,7 +10,8 @@
    ], ' ') %>
 <% counts = { 'changed' => r.focus.size, 'risks' => v.findings.size, 'flows' => (@flows&.state == :available ? @flows.total : nil), 'tests' => v.tests.size, 'graph' => r.affected.size, 'unknown' => v.unknowns.size } %>
 <% tabs = WoodsMap::ImpactController::LENSES.map { |lens| { label: impact_lens_label(lens), count: counts[lens], href: impact_url.call(lens: lens), current: lens == @lens } } %>
-<%= render 'woods_map/impact/frame', title: 'Change reach', subtitle: "#{r.focus.join(', ')}, depth #{r.depth}, gen #{@repository.generation_number}", controls: controls, tabs: tabs %>
+<% scope_note = tag.p(safe_join([tag.b('Hypothetical reach in one snapshot'), " (gen #{@repository.generation_number}). No snapshot comparison."]), class: 'coverage-note') %>
+<%= render 'woods_map/impact/frame', title: 'Change reach', subtitle: "#{r.focus.join(', ')}, depth #{r.depth}, gen #{@repository.generation_number}", controls: controls, tabs: tabs, note: scope_note %>
 <% if @lens == 'graph' %>
   <% if @graph %>
     <%= render 'woods_map/graphs/explorer', identifier: @graph_centre['identifier'], type: @graph_centre['type'], n: @graph, blast: r,
@@ -27,20 +28,27 @@
         { label: 'focus', count: r.focus.size, items: r.focus.map { |id| { key: '·', text: unit_link(id, r.type_of(id)), own: safe_join([type_label(r.type_of(id)), (v.findings.count { |f| f.where == id }.positive? ? safe_join([', ', tag.span('⚑', class: 'flag'), " #{v.findings.count { |f| f.where == id }}"]) : nil)].compact) } } },
         { label: 'direct dependents', count: r.direct.size, items: r.direct.first(8).map { |a| { key: '·', text: unit_link(a.identifier, a.type), own: a.via } } + (r.direct.size > 8 ? [{ key: '·', text: "+#{r.direct.size - 8} more" }] : []) + [{ key: '·', text: "#{r.counted.size} recorded dependents within depth #{r.depth} in all" }] },
         { label: 'totals breakdown', count: r.counted.size, notes: true, items: begin
-            rec = v.reconciliation
+            pop = v.population
             parts = []
-            parts << "#{rec[:code]} code" if rec[:code].positive?
-            parts << "#{rec[:schema]} schema" if rec[:schema].positive?
-            parts << "#{rec[:test_units]} #{'test unit'.pluralize(rec[:test_units])}" if rec[:test_units].positive?
-            parts << "#{rec[:counted_docs]} documentation" if rec[:counted_docs].positive?
+            parts << "#{pop[:code]} code" if pop[:code].positive?
+            parts << "#{pop[:schema]} schema" if pop[:schema].positive?
+            parts << "#{pop[:test_units]} #{'test unit'.pluralize(pop[:test_units])}" if pop[:test_units].positive?
+            parts << "#{pop[:counted_docs]} documentation" if pop[:counted_docs].positive?
             parts_text = parts.any? ? " (#{parts.join(', ')})" : ''
             hops = []
-            hops << "#{rec[:direct]} direct" if rec[:direct].positive?
-            hops << "#{rec[:transitive]} transitive" if rec[:transitive].positive?
+            hops << "#{pop[:direct]} direct" if pop[:direct].positive?
+            hops << "#{pop[:transitive]} transitive" if pop[:transitive].positive?
             sum_prefix = hops.size == 2 ? "#{hops.join(' + ')} = " : (hops.any? ? "#{hops.first}, " : '')
-            docs_part = rec[:docs].positive? ? " plus #{rec[:docs]} documentation" : ''
-            tests_part = rec[:tests].positive? ? " #{rec[:tests]} mapped #{'test'.pluralize(rec[:tests])}." : ''
-            [{ text: "#{sum_prefix}#{rec[:total]} counted#{parts_text}#{docs_part}.#{tests_part} Unit pages count 1-hop edges. Impact counts reach within depth #{r.depth}." }]
+            docs_part = pop[:excluded_docs].positive? ? " plus #{pop[:excluded_docs]} documentation" : ''
+            tests_part = if pop[:mapped_tests].positive? && pop[:overlapping_tests].positive?
+                           " #{pop[:mapped_tests]} mapped #{'test'.pluralize(pop[:mapped_tests])} (#{pop[:overlapping_tests]} already in affected, #{pop[:distinct_total]} distinct)."
+                         elsif pop[:mapped_tests].positive?
+                           " #{pop[:mapped_tests]} mapped #{'test'.pluralize(pop[:mapped_tests])} (#{pop[:distinct_total]} distinct)."
+                         else
+                           ''
+                         end
+            gaps_part = pop[:coverage_gaps].positive? ? " #{pop[:coverage_gaps]} coverage #{'gap'.pluralize(pop[:coverage_gaps])}." : ''
+            [{ text: "#{sum_prefix}#{pop[:counted_total]} counted#{parts_text}#{docs_part}.#{tests_part}#{gaps_part} Unit pages count 1-hop edges. Impact counts reach within depth #{r.depth}." }]
           end },
         { label: 'documentation', count: r.documentation.size, items: r.documentation.first(8).map { |a| { key: '·', text: unit_link(a.identifier, a.type), own: a.via } } },
         { label: 'limits', count: 3, items: [

@@ -1,0 +1,10 @@
+{
+  "summary": {
+    "duration": 7.654855483,
+    "example_count": 151,
+    "failure_count": 0,
+    "pending_count": 0,
+    "errors_outside_of_examples_count": 0
+  },
+  "failures": []
+}

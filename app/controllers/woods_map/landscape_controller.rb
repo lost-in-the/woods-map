@@ -140,10 +140,19 @@ module WoodsMap
       @clusters = Array(repository.graph_analysis['domain_clusters'])
       @components = WoodsMap::Components.new(repository, group: params[:group])
       @components_diagram = WoodsMap::ComponentsDiagram.new(@components, hide_ungrouped: params[:top_level] == '0')
+      load_selected_component
       @status = WoodsMap::LandscapeStatus.new(repository, landscape: @landscape, hotspots: @hotspots,
                                                           components: @components)
       @app_type_counts = application_type_counts(repository)
       @total_units = repository.unit_listing.values.sum(&:size)
+    end
+
+    def load_selected_component
+      @selected_component_name = params[:component].is_a?(String) ? params[:component].presence : nil
+      @selected_component = @components.component_named(@selected_component_name)
+      @component_members = @selected_component && WoodsMap::ListPage.new(
+        @selected_component.members, params[:page], per: WoodsMap::Components::MEMBERS_PER_PAGE
+      )
     end
 
     def application_type_counts(repository)
@@ -153,9 +162,7 @@ module WoodsMap
       counts.sort_by { |type, n| [APP_TYPE_ORDER.index(type) || APP_TYPE_ORDER.size, -n, type] }
     end
 
-    def landscape_for(repository)
-      WoodsMap::Landscape.new(repository, system_name: woods_map_config.system_name)
-    end
+    def landscape_for(repository) = WoodsMap::Landscape.new(repository, system_name: woods_map_config.system_name)
 
     def needs_attribution
       'This generation has no container attribution (metadata.container); ' \
@@ -167,9 +174,7 @@ module WoodsMap
       response.headers['Cache-Control'] = 'no-store'
     end
 
-    def render_text(status, message)
-      render plain: "#{message}\n", status: status, content_type: 'text/plain'
-    end
+    def render_text(status, message) = render(plain: "#{message}\n", status: status, content_type: 'text/plain')
 
     def render_unavailable(error)
       return super unless %w[export diagram].include?(action_name)

@@ -132,4 +132,17 @@ RSpec.describe WoodsMap::References do
     lines.first.text = 'different'
     expect(projected).to be_empty
   end
+
+  it 'admits a published constant reference whose optional method field is explicitly nil' do
+    record['method'] = nil
+    links = projected.fetch(1)
+    expect(links.size).to eq(1)
+    expect(links.first.identifier).to eq('Space::Target')
+    expect(links.first.method).to be_nil
+  end
+
+  it 'still rejects non-string invalid method values while admitting valid constant spans' do
+    record['method'] = ''
+    expect(projected).to be_empty
+  end
 end

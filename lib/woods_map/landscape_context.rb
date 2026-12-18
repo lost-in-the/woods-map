@@ -6,10 +6,11 @@ module WoodsMap
   #
   # People are not in the index; the host names them (`config.landscape_actors`).
   # External systems are what the index publishes: mail delivery and object
-  # storage from the BehavioralProfile unit, and each declared external
-  # consumer of the application's tables. The runtime gems of the Gemfile unit
-  # are counted, but which of them call another system is not published, so
-  # none becomes a box.
+  # storage from the BehavioralProfile unit, declared external consumers of the
+  # application's tables, and external services from the Gemfile unit's
+  # `metadata.external_services` and `service_call` edges (woods#814). On older
+  # generations without `external_services`, runtime gems from the Gemfile unit
+  # are only counted as a limit.
   class LandscapeContext
     # One person, as the host declared them.
     Person = Struct.new(:id, :name, :description, :uses, keyword_init: true)
@@ -70,22 +71,39 @@ module WoodsMap
       lines << %(  system["#{text("«software system»\n#{system_name}#{"\n#{@landscape.rails}" if @landscape.rails}")}"])
       lines += externals.map { |e| %(  #{e.id}[["#{text("«external»\n#{e.name}\n[#{e.technology}]")}"]]) }
       lines += links.map { |link| %(  #{link.from} -->|"#{text(link.label)}"| #{link.to}) }
-      lines.join("\n")
+      [*lines, '%% Static index evidence, not observed execution.'].join("\n")
     end
 
     private
 
     def external_link(external)
       case external.id
-      when 'mail' then Link.new(from: 'system', to: 'mail', label: 'sends mail', source: 'BehavioralProfile')
-      when 'storage' then Link.new(from: 'system', to: 'storage', label: 'stores uploads', source: 'BehavioralProfile')
+      when 'mail' then mail_link
+      when 'storage'
+        Link.new(from: 'system', to: 'storage', label: 'object storage configured', source: 'BehavioralProfile')
       else
-        if external.id.start_with?('svc_')
-          Link.new(from: 'system', to: external.id, label: 'calls', source: 'Gemfile and service_call edges')
-        else
-          Link.new(from: external.id, to: 'system', label: 'reads shared tables', source: 'declared consumer')
-        end
+        return service_link(external) if external.id.start_with?('svc_')
+
+        Link.new(from: external.id, to: 'system', label: 'declared consumer', source: 'declared consumer')
       end
+    end
+
+    def mail_link
+      if @landscape.mail_delivery_configured?
+        return Link.new(from: 'system', to: 'mail', label: 'mail delivery configured', source: 'BehavioralProfile')
+      end
+
+      Link.new(from: 'system', to: 'mail', label: 'mailers indexed, delivery not established', source: 'mailer units')
+    end
+
+    def service_link(external)
+      services = @landscape.external_services
+      if Array(services.callers[external.name]).empty?
+        return Link.new(from: 'system', to: external.id, label: 'client declared', source: 'Gemfile')
+      end
+
+      source = services.declared?(external.name) ? 'Gemfile and service_call edges' : 'service_call edges'
+      Link.new(from: 'system', to: external.id, label: 'indexed calls', source: source)
     end
 
     def gemfile

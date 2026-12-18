@@ -1,0 +1,4 @@
+- Preserve published callback guards and after-commit boundaries in Lifecycle sequences and guards in lanes, including every recorded async target.
+- Show an unrecorded caller explicitly instead of drawing an unsupported browser call to a concern implementation.
+- Name the specific template variable without a recorded mailer assignment instead of claiming the mailer assigns nothing.
+- Reject delegated Lifecycle text whose participant/message size disagrees with the complete published callback chain, preserving all async targets and the actual sequence budget through the local compatibility fallback.

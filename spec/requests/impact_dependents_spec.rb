@@ -7,8 +7,10 @@ RSpec.describe 'Impact dependents', type: :request do
   it 'labels the typed count and the identifier-level hub count apart' do
     get '/woods/impact', params: { focus: 'User', depth: 2 }
     section = html_response_document.at_css('#chg').ancestors('section').first
-    cells = section.css('tbody tr').first.css('td').map { |td| td.text.strip }
-    expect(cells).to include('6 typed units', 'key unit, 19 dependents by identifier, in a cycle')
+    row = section.at_css('table[aria-label="Focus units"] tbody tr')
+    expect(row.at_css('td[data-h="recorded dependents"]').text.strip).to eq('6 typed units')
+    note_body = row.at_css('td[data-h="notes"] details > div')
+    expect(note_body.text.strip).to eq('key unit, 19 dependents by identifier, in a cycle')
     expect(section.at_css('thead abbr[title*="typed units"]').text).to eq('recorded dependents')
   end
 end

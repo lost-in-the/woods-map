@@ -1,0 +1,67 @@
+{
+  "map_revision": {
+    "base": "31e03d9dbb55183eea2390aa9b8e900b1f24a115",
+    "candidate": "uncommitted bounded History changes over base; not a committed SHA",
+    "frozen_source_sha256": "2620636ed7532acc302aee8902c45aedb6d65d8130d3005f5709a242d944085c",
+    "source_sha256": {
+      "app/views/woods_map/units/history.html.erb": "41c0d4b0751c6ab54c1d3ddea8a155becd826b27eb3a0d8d42599035278ada2b",
+      "spec/requests/history_controls_spec.rb": "05117c94acc8b0605d01bae4df6da68069e4431c9ba985c3e9355d9e629dce15",
+      "changelog/fixed_unit-history-controls.md": "b65fd65695ee1614c322d50e0adf5a39e16bce58322df57457b5a9c69a19a169"
+    }
+  },
+  "testbed_revision": "97a1b394565020411be184ee972ef82627ecb9f8",
+  "producer_revision": "3e8454ce29e9ff8ce88dfbe57363f85139a0b2ec",
+  "runtime": {
+    "ruby": "3.4.10",
+    "mounted_rails": "8.0.0",
+    "repository_suite_rails": "8.1.4.1",
+    "platform": "x86_64-linux"
+  },
+  "capture": {
+    "widths": [
+      1440,
+      960,
+      640,
+      390
+    ],
+    "height_css_px": 900,
+    "device_scale_factor": 1,
+    "native_pngs": true,
+    "full_page": false,
+    "fonts_ready": true,
+    "reduced_motion": "reduce"
+  },
+  "fresh": {
+    "generation": {
+      "number": 2,
+      "token": "c90c50f4e7fcdf07",
+      "updated_at": "2026-12-16T19:54:18Z",
+      "reason": "full",
+      "payload": "payloads/gen-2"
+    },
+    "manifest_sha256": "c3e09953964d647743823feeacf3ee8664e27fd88401f06fdbccef45db827d80",
+    "commit_table_published": false,
+    "git_enrichment_state": "unavailable",
+    "git_enrichment_reason": "shallow_repository",
+    "retained_generations": [
+      1,
+      2
+    ],
+    "note": "Two real full extracts on isolated mounted testbed copy; available generation diff reports no User change."
+  },
+  "synthetic": {
+    "source": "repository HistoryIndex fixture copied to isolated input",
+    "retained_generations": [
+      1,
+      2
+    ],
+    "frozen_time": "2026-10-18T12:00:00Z",
+    "states": [
+      "populated",
+      "empty 30d",
+      "author Nobody empty"
+    ],
+    "warning": "Fixture commit hashes, names, messages and dates are synthetic, not real repository history. Original PNG content has no injected fixture banner; gallery captions and this manifest identify the fixture. No image was relabeled or edited."
+  },
+  "privacy": "Original local receipts retained under task temporary directory. Public provenance omits manifest root and loaded dependency paths; failure copies replace only environment paths. Findings are unchanged."
+}

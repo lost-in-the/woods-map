@@ -58,10 +58,10 @@ module WoodsMap
                                   source: 'typed edges')
     end
 
-    # An enqueue into the job runner, Active Record into a database, otherwise the mechanisms.
+    # An enqueue into the job runner, otherwise the recorded edge mechanisms.
+    # Indexed references to database units do not establish runtime reads, writes or execution.
     def describe(to, vias)
       return %w[enqueues perform_later] if to == 'jobs' && (vias & ASYNC_VIAS).any?
-      return ['reads, writes', 'Active Record'] if to.start_with?('db_')
 
       ['references', vias.sort.first(3).join(', ')]
     end

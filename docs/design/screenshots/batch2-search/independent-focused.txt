@@ -1,0 +1,54 @@
+Run options: exclude {http_server: true}
+
+Randomized with seed 51865
+
+Search
+  preserves query, type filters, and namespace grouping across mode controls while resetting page
+  preserves search state across type pills, group toggle, and rail filter form
+  searches paths
+  carries type filters and namespace grouping through path mode back to name search
+  finds units by name with a type filter in the rail
+  renders service unavailable rather than a zero-match state when the index is missing
+  keeps the frame on an empty result and names the nearest names
+  renders service unavailable rather than a zero-match state when the index is unreadable
+  puts the exact name first in name search
+  answers the palette with grouped hits and completeness
+  renders upfront type filter pills, namespace grouping, and header submit button
+  preserves search state across empty-state clear-filter and alternative-mode links
+  distinguishes an incomplete empty search heading from a complete zero result
+  links each path result to the units that own the file
+  searches code and shows the matching lines as snippets with line links
+  says why an empty code search stopped instead of claiming it searched everything
+  preserves query, mode, type filters, and namespace grouping in pagination links
+
+WoodsMap::SearchResults
+  path search
+    matches multi-word path tokens and paginates past 50
+    names the units that own each file
+  name search
+    puts the exact name first and includes the table of the same name
+    ranks exact, then short-name, then prefix, then other matches, whatever order the reader answers in
+  code search
+    names the scan budget and how much it read when the scan stopped
+    has no stop reason when complete
+    asks Woods to read up to every unit of the generation
+    keeps Woods default budget on a Woods without a per-call budget
+  pagination and namespace grouping
+    escapes multi-word regex punctuation and forwards type filters directly to the reader
+    paginates name search past 50 and exposes upfront type counts across all matches
+
+Product language
+  renders the Passage warnings as alert rows with an action
+  opens the Impact overview queue with a status chip and a plain reason per row
+  keeps warnings, leads and banners free of semicolons and within the word ceilings
+  names Schema, Request flow, Change reach, Structure, Runtime and key units where a reader meets them
+  uses one product word for each place and control, never its retired name
+  names schema, graph and trail facts in plain words, never by rule code or index field
+  keeps ticket codes, raw enums and storage internals out of the visible text
+  states what is true: no double negatives, passive modals or retired jargon
+  never shows raw Markdown backticks outside code
+
+Finished in 5.96 seconds (files took 1.32 seconds to load)
+36 examples, 0 failures
+
+Randomized with seed 51865

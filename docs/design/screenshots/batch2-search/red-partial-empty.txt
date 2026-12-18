@@ -1,0 +1,29 @@
+Command: bundle exec rspec spec/requests/search_spec.rb:109
+Exit code: 1
+
+Run options:
+  include {locations: {"./spec/requests/search_spec.rb" => [109]}}
+  exclude {http_server: true}
+
+Randomized with seed 30757
+F
+
+Failures:
+
+  1) Search distinguishes an incomplete empty search heading from a complete zero result
+     Failure/Error: expect(heading).to eq('Search incomplete: no matches found for "deliver_later"')
+
+       expected: "Search incomplete: no matches found for \"deliver_later\""
+            got: "Nothing matches \"deliver_later\""
+
+       (compared using ==)
+     # ./spec/requests/search_spec.rb:117:in 'block (2 levels) in <top (required)>'
+
+Finished in 0.11807 seconds (files took 1.06 seconds to load)
+1 example, 1 failure
+
+Failed examples:
+
+rspec ./spec/requests/search_spec.rb:109 # Search distinguishes an incomplete empty search heading from a complete zero result
+
+Randomized with seed 30757

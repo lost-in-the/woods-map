@@ -6,13 +6,29 @@ import { Controller } from "@hotwired/stimulus"
 // so that link is in view.
 export default class extends Controller {
   connect() {
+    this.userScrolled = false
     this.update = this.update.bind(this)
-    this.observer = new ResizeObserver(this.update)
+    this.onResize = () => {
+      if (!this.userScrolled) this.revealCurrent()
+      this.update()
+    }
+    this.markUserScroll = () => { this.userScrolled = true }
+    this.observer = new ResizeObserver(this.onResize)
     this.observer.observe(this.element)
     if (this.element.firstElementChild) this.observer.observe(this.element.firstElementChild)
     this.element.addEventListener("scroll", this.update, { passive: true })
+    this.element.addEventListener("pointerdown", this.markUserScroll, { passive: true })
+    this.element.addEventListener("wheel", this.markUserScroll, { passive: true })
+    this.element.addEventListener("touchstart", this.markUserScroll, { passive: true })
     this.revealCurrent()
     this.update()
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!this.element.isConnected || this.userScrolled) return
+        this.revealCurrent()
+        this.update()
+      })
+    }
   }
 
   revealCurrent() {
@@ -20,13 +36,19 @@ export default class extends Controller {
     if (!current) return
     const box = this.element.getBoundingClientRect()
     const link = current.getBoundingClientRect()
-    if (link.right > box.right) this.element.scrollLeft += link.right - box.right + 16
-    else if (link.left < box.left) this.element.scrollLeft -= box.left - link.left + 16
+    const style = getComputedStyle(this.element)
+    const padLeft = parseFloat(style.paddingLeft) || 0
+    const padRight = (parseFloat(style.paddingRight) || 0) + 16
+    if (link.right > box.right - padRight) this.element.scrollLeft += Math.ceil(link.right - (box.right - padRight))
+    else if (link.left < box.left + padLeft) this.element.scrollLeft -= Math.ceil((box.left + padLeft) - link.left)
   }
 
   disconnect() {
     this.observer.disconnect()
     this.element.removeEventListener("scroll", this.update)
+    this.element.removeEventListener("pointerdown", this.markUserScroll)
+    this.element.removeEventListener("wheel", this.markUserScroll)
+    this.element.removeEventListener("touchstart", this.markUserScroll)
   }
 
   update() {

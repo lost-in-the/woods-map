@@ -6,10 +6,13 @@ module WoodsMap
   # gaps, the unknowns the index reported and the boundary of every layer
   # (E-10). A rule that cannot run is listed as skipped, never dropped.
   class ImpactReview
-    Finding = Struct.new(:severity, :text, :where, :evidence, :layer, :rule, :via_hub, keyword_init: true)
+    Finding = Struct.new(:severity, :text, :where, :evidence, :layer, :rule, :via_hub, :via_hub_dependents,
+                         keyword_init: true)
     Rule = Struct.new(:name, :severity, :needs, :layer, :result, keyword_init: true)
-    TestRow = Struct.new(:spec, :covers, :reaches, :layer, :direct, :via_hub, keyword_init: true)
+    TestRow = Struct.new(:spec, :spec_type, :covers, :covered_units, :reaches, :layer, :direct, :via_hub,
+                         :via_hub_dependents, keyword_init: true)
     Gap = Struct.new(:severity, :text, :why, :layer, :identifier, :type, keyword_init: true)
+    EntryPointGap = Struct.new(:identifier, :type, :distance, keyword_init: true)
     Unknown = Struct.new(:kind, :where, :why, :resolves, keyword_init: true)
 
     # The rule registry of B8-Impact-Risks: name, severity, what it needs, layer, and what blocks it here.
@@ -87,7 +90,7 @@ module WoodsMap
     end
 
     # @return [Array<TestRow>] the specs mapped to the focus, direct dependents, then deeper units
-    def tests = @tests ||= build_test_rows
+    def tests = @tests ||= ImpactMediation.test_rows(@radius, @graph, reached_by_id)
 
     # @return [Array<TestRow>] tests mapped directly to focus units or direct dependents
     def direct_tests = tests.select(&:direct)
@@ -97,27 +100,33 @@ module WoodsMap
 
     # @return [Array<String>] testable focus units with zero mapped tests
     def untested_focus
-      @radius.focus.select { |id| TESTABLE.include?(@radius.type_of(id)) && coverage_of(id).empty? }
+      @radius.focus.select { |id| untestable_or_covered?(id) == false }
     end
+
+    # @return [Array<EntryPointGap>] entry points in the focus or reach with no mapped test
+    def unmapped_entry_points = @unmapped_entry_points ||= ImpactMediation.unmapped_entry_points(@radius, @graph)
 
     # @return [Hash{Symbol => Integer}] breakdown mapping reached units to Impact tab totals
     def reconciliation = ImpactMediation.reconciliation(@radius, tests.size)
 
+    # @return [Hash{Symbol => Integer}] typed-identity reconciliation with affected/test overlap and coverage gaps
+    def population = @population ||= ImpactMediation.population(@radius, tests, gaps_count: gaps.size)
+
     # @return [Array<Gap>] units in the focus or one edge away with no mapped test
     def gaps
-      ids = (@radius.focus + @radius.direct.map(&:identifier)).uniq
-      ids.select { |id| TESTABLE.include?(@radius.type_of(id)) && coverage_of(id).empty? }.map do |id|
+      pairs = (@radius.focus.map { |id| [id, @radius.type_of(id)] } +
+               @radius.direct.map { |a| [a.identifier, a.type] }).uniq
+      pairs.select { |id, type| TESTABLE.include?(type) && coverage_of(id, type).empty? }.map do |id, type|
         blocking = findings.any? { |f| f.where == id && f.severity == 'blocking' }
         Gap.new(severity: blocking ? 'blocking' : 'note', text: "#{id} has no mapped test", layer: 'test_mapping',
-                identifier: id, type: @radius.type_of(id),
+                identifier: id, type: type,
                 why: blocking ? 'a blocking finding names it; no spec reaches it' : 'no test_coverage edge reaches it')
       end
     end
 
     # @return [Array<Unknown>] what the index reported it could not resolve around the radius
     def unknowns
-      @unknowns ||= begin
-        radius = ImpactUnknowns.new(@repository, @radius, @analysis)
+      @unknowns ||= ImpactUnknowns.new(@repository, @radius, @analysis).then do |radius|
         radius.unresolved_renders + @ivar_rule.unknowns + radius.unresolvable_routes + radius.volatile_dependencies
       end
     end
@@ -127,39 +136,26 @@ module WoodsMap
 
     private
 
-    def reached_by_id = @reached_by_id ||= @radius.reached.index_by(&:identifier)
+    def reached_by_id
+      @reached_by_id ||= @radius.reached.each_with_object({}) do |a, map|
+        map[[a.identifier, a.type]] = a
+        map[a.identifier] ||= a
+      end
+    end
 
     def annotate_hub(list)
       list.map do |finding|
         hub = ImpactMediation.via_hub(@radius, reached_by_id, finding.where)
-        hub ? Finding.new(**finding.to_h, via_hub: hub) : finding
+        hub ? Finding.new(**finding.to_h, via_hub: hub, via_hub_dependents: @radius.hubs[hub]) : finding
       end
     end
 
-    def build_test_rows
-      rows = {}
-      test_reaches.each { |ids, reach, direct| ids.each { |id| record_spec_rows(rows, id, reach, direct) } }
-      rows.values
+    def untestable_or_covered?(id)
+      type = @radius.type_of(id)
+      TESTABLE.exclude?(type) || coverage_of(id, type).any?
     end
 
-    def record_spec_rows(rows, id, reach, direct)
-      hub = direct ? nil : ImpactMediation.via_hub(@radius, reached_by_id, id)
-      coverage_of(id).each do |spec|
-        row = rows[spec] ||= TestRow.new(spec: spec, covers: [], reaches: reach, layer: 'test_coverage',
-                                         direct: direct, via_hub: hub)
-        row.covers << id unless row.covers.include?(id)
-      end
-    end
-
-    # The focus, the direct dependents, then each further distance within the depth.
-    def test_reaches
-      reaches = [[@radius.focus, 'the focus', true], [@radius.direct.map(&:identifier), 'a direct dependent', true]]
-      reaches + @radius.transitive.group_by(&:distance).sort.map do |distance, units|
-        [units.map(&:identifier), "#{distance} hops away", false]
-      end
-    end
-
-    def coverage_of(identifier) = ImpactMediation.coverage_of(@graph, identifier)
+    def coverage_of(id, target_type = nil) = ImpactMediation.coverage_of(@graph, id, target_type: target_type)
 
     def hub_findings
       @radius.focus.select { |id| @radius.hubs.key?(id) }.map do |id|
