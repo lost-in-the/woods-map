@@ -30,9 +30,12 @@ exactly that, in the Containers tab's three columns:
   `external_consumer` units, and external services (listing clickable calling units).
 
 Each person is linked to the system with their `uses` text, and the system to mail
-delivery and object storage. A declared consumer is linked to the system as *reads
-shared tables*. Each relationship names its source. The Pele diagram draws people as
-stadiums, the system as a box and externals as subroutines.
+delivery (*mail delivery configured*) and object storage (*object storage configured*)
+from `BehavioralProfile`. A declared consumer is linked to the system as *declared
+consumer*. Each relationship names its source. The Pele diagram draws people as
+stadiums, the system as a box and externals as subroutines. On Integrations, export links
+distinguish *System context Mermaid* (L1) from *Container Structurizr DSL* and *Container
+LikeC4* (L2).
 
 **Limits, named on the page.**
 - People are host configuration.
@@ -43,8 +46,13 @@ stadiums, the system as a box and externals as subroutines.
     `Aws::S3::Client`).
 
   Each service is an external box on Context and Containers, with its category and
-  gems, or *no client gem in the Gemfile*, and the number of units calling it. The web
-  and job processes whose units call a service get a relationship to it on Containers.
+  gems, or *no client gem in the Gemfile*, and the number of units calling it. On Context,
+  a service with no `service_call` edges is linked as *client declared* (source `Gemfile`);
+  a service with recorded `service_call` edges is linked as *indexed calls* (source
+  `service_call edges`, or `Gemfile and service_call edges` when also declared). The web
+  and job processes whose units call a service get an *indexed calls* relationship to it on
+  Containers. These edges reflect static index detection of client references, not observed
+  runtime execution.
   Calls from shared code are counted on the box, not drawn from a process. The map
   keeps no gem-to-service table of its own. Uncatalogued gems and generic HTTP clients
   (Faraday, `Net::HTTP`) are not drawn. On a generation without this data, the page
@@ -68,11 +76,20 @@ stadiums, the system as a box and externals as subroutines.
 
 **Relationships**
 - Edges from a process's units (web, jobs) to another container's are counted by
-  mechanism. "enqueues" means an async mechanism into the job runner; "reads, writes"
-  means Active Record into a database.
+  mechanism. "enqueues" means an async mechanism into the job runner; other edges
+  (including database targets) are labelled "references" with their recorded
+  mechanisms, because indexed references do not establish runtime reads, writes or
+  execution.
 - Edges that leave a database are not drawn. The process that runs a model's callback
   is not in the index.
-- Cache, mail delivery and uploads rows come from configuration, and are marked so.
+- Cache, mail delivery and object storage rows come from `BehavioralProfile`
+  configuration, are labelled "configured" with their recorded technology, and are marked
+  with `BehavioralProfile` provenance rather than observed reads, writes, delivery or
+  uploads.
+- When some applicable app unit types carry `metadata.container` and others omit it,
+  Runtime visibly reports partial container attribution and its count of unattributed
+  applicable app units. Links from box/shared counts into `/woods/units` are visibly
+  qualified as opening all units (unfiltered).
 
 **Without W-9.** A generation with no `container` on any node shows a banner and no
 boxes. Hotspots and Domains still read.

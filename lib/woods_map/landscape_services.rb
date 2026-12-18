@@ -38,12 +38,18 @@ module WoodsMap
       end.transform_values(&:uniq)
     end
 
+    # @param name [String] external service name
+    # @return [Boolean] whether the Gemfile unit declared a client gem for this service
+    def declared?(name)
+      @declared.key?(name.to_s)
+    end
+
     # @return [Array<Landscape::Relationship>] web and jobs to each service they call
     def relationships
       boxes.flat_map do |box|
         by_process = callers.fetch(box.name, []).group_by { |id| @nodes.dig(id, 'container') }
         by_process.slice('web', 'jobs').map do |from, ids|
-          Landscape::Relationship.new(from: from, to: box.id, label: 'calls', mechanism: 'client code',
+          Landscape::Relationship.new(from: from, to: box.id, label: 'indexed calls', mechanism: 'service_call',
                                       edges: ids.size, source: 'service_call')
         end
       end
