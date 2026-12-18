@@ -188,3 +188,7 @@ Parent follow-up refreshed on the same merged runtime revision: emulated native 
 ## fix(code): preserve source selection and mobile navigation
 
 [Four-width native captures, provenance and limitations](batch3-code/README.md).
+
+## fix(impact): reconcile typed evidence and coverage populations
+
+[Four-width native captures, provenance and limitations](batch3-impact/README.md).

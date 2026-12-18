@@ -1,27 +1,46 @@
 <%# The Risks tab: direct findings first, key-unit-mediated findings labelled
-    "via <Key unit>" in a collapsible group, then the full rule registry. %>
+    with published key-unit evidence in a collapsible and filterable group,
+    then the full rule registry. %>
+<% hide_mediated = params[:mediated] == 'hide' %>
 <section class="sec" aria-labelledby="fd">
-  <header><h2 class="t2" id="fd">Warnings <%= count_tag("#{v.findings.count { |f| f.severity == 'blocking' }} blocking, #{v.findings.count { |f| f.severity == 'note' }} #{'note'.pluralize(v.findings.count { |f| f.severity == 'note' })}#{", #{v.hub_mediated_findings.size} via key unit" if v.hub_mediated_findings.any?}") %><%= info_tip('blocking: fix before merge. note: mention in review. Warnings reached through a shared key unit are labelled "via <unit>" and grouped separately so focus risks stay clear.') %></h2></header>
+  <header>
+    <h2 class="t2" id="fd">Warnings <%= count_tag("#{v.findings.count { |f| f.severity == 'blocking' }} blocking, #{v.findings.count { |f| f.severity == 'note' }} #{'note'.pluralize(v.findings.count { |f| f.severity == 'note' })}#{", #{v.hub_mediated_findings.size} via key unit" if v.hub_mediated_findings.any?}") %><%= info_tip('blocking: fix before merge. note: mention in review. Warnings reached through a shared key unit carry published key-unit evidence and can be collapsed or filtered out.') %></h2>
+    <% if v.hub_mediated_findings.any? %>
+      <span class="goto seg" role="group" aria-label="Mediated warnings">
+        <%= link_to('all', impact_url.call(mediated: nil), 'aria-current': (hide_mediated ? nil : 'true')) %>
+        <%= link_to('direct only', impact_url.call(mediated: 'hide'), 'aria-current': (hide_mediated ? 'true' : nil)) %>
+      </span>
+    <% end %>
+  </header>
   <% if v.findings.empty? %>
     <%= render 'woods_map/components/empty_state', title: 'No finding from the rules that ran', text: "#{v.rules.count { |x| x.result.is_a?(Integer) }} of #{v.rules.size} rules ran on gen #{@repository.generation_number}. The rest need a range or data not yet published." %>
   <% else %>
     <% render_finding_row = lambda do |f|
-         where_cell = f.via_hub ? safe_join([unit_link(f.where, r.type_of(f.where)), ' ', tag.span("(via #{f.via_hub})", class: 'mut')]) : unit_link(f.where, r.type_of(f.where))
+         where_cell = if f.via_hub
+                        hub_note = f.via_hub_dependents ? ", #{f.via_hub_dependents} dependents by identifier" : ''
+                        safe_join([unit_link(f.where, r.type_of(f.where)), ' ', tag.span(safe_join(['(via key unit ', unit_link(f.via_hub, r.type_of(f.via_hub)), hub_note, ')']), class: 'mut')])
+                      else
+                        unit_link(f.where, r.type_of(f.where))
+                      end
          { cells: [tag.span(f.severity, class: "fl#{' note' if f.severity == 'note'}"), f.text, where_cell, f.evidence, layer_chip(f.layer)] }
        end %>
     <% if v.direct_findings.any? %>
       <%= render 'woods_map/components/table', label: 'Findings', min_width: '900px',
-                 columns: [{ label: 'severity', width: '96px', cell_class: 'nw' }, { label: 'finding', width: '300px', cell_class: 'id p' }, { label: 'where', width: '240px' }, { label: 'evidence', cell_class: 'p' }, { label: 'layer', width: '150px', cell_class: 'nw' }],
+                 columns: [{ label: 'severity', width: '96px', cell_class: 'nw' }, { label: 'finding', width: '300px', cell_class: 'id p' }, { label: 'where', width: '260px' }, { label: 'evidence', cell_class: 'p' }, { label: 'layer', width: '150px', cell_class: 'nw' }],
                  rows: v.direct_findings.map(&render_finding_row) %>
     <% end %>
     <% if v.hub_mediated_findings.any? %>
-      <% hubs_list = v.hub_mediated_findings.map(&:via_hub).uniq.first(3).join(', ') %>
-      <details class="impact-fold"<%= ' open' if v.direct_findings.empty? %>>
-        <summary>Key-unit-mediated warnings (<%= v.hub_mediated_findings.size %> reached via <%= hubs_list %>)</summary>
-        <%= render 'woods_map/components/table', label: (v.direct_findings.any? ? 'Key-unit-mediated findings' : 'Findings'), min_width: '900px',
-                   columns: [{ label: 'severity', width: '96px', cell_class: 'nw' }, { label: 'finding', width: '300px', cell_class: 'id p' }, { label: 'where', width: '240px' }, { label: 'evidence', cell_class: 'p' }, { label: 'layer', width: '150px', cell_class: 'nw' }],
-                   rows: v.hub_mediated_findings.map(&render_finding_row) %>
-      </details>
+      <% if hide_mediated %>
+        <p class="cap"><%= pluralize(v.hub_mediated_findings.size, 'key-unit-mediated warning') %> hidden. <%= link_to('Show all warnings', impact_url.call(mediated: nil)) %>.</p>
+      <% else %>
+        <% hubs_list = v.hub_mediated_findings.map { |f| f.via_hub_dependents ? "#{f.via_hub} (#{f.via_hub_dependents} dependents by identifier)" : f.via_hub }.uniq.first(3).join(', ') %>
+        <details class="impact-fold"<%= ' open' if v.direct_findings.empty? %>>
+          <summary>Key-unit-mediated warnings (<%= v.hub_mediated_findings.size %> reached via <%= hubs_list %>)</summary>
+          <%= render 'woods_map/components/table', label: (v.direct_findings.any? ? 'Key-unit-mediated findings' : 'Findings'), min_width: '900px',
+                     columns: [{ label: 'severity', width: '96px', cell_class: 'nw' }, { label: 'finding', width: '300px', cell_class: 'id p' }, { label: 'where', width: '260px' }, { label: 'evidence', cell_class: 'p' }, { label: 'layer', width: '150px', cell_class: 'nw' }],
+                     rows: v.hub_mediated_findings.map(&render_finding_row) %>
+        </details>
+      <% end %>
     <% end %>
   <% end %>
 </section>

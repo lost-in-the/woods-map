@@ -40,9 +40,11 @@ module WoodsMap
     end
 
     # @param record [Hash] a range report record with witness paths
-    # @return [String] the distinct edge mechanisms along its paths
+    # @return [String] the distinct edge mechanisms along its paths (retaining unknown)
     def record_mechanisms(record)
-      Array(record['paths']).flat_map { |path| Array(path['edges']).pluck('via') }.compact.uniq.join(', ')
+      Array(record['paths']).flat_map do |path|
+        Array(path['edges']).map { |edge| edge['via'].to_s.presence || 'unknown' }
+      end.uniq.join(', ')
     end
 
     # A column width as the `width` attribute's presentational hint, which the
