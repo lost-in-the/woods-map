@@ -24,8 +24,14 @@ verify pixel dimensions match the viewport, and inspect text at 100% before
 attaching. Wait for fonts to load; reject blurry captures and recapture
 instead of resizing or sharpening existing images.
 
+History controls evidence is a separately qualified lane: mounted Rails 8.0
+fresh-unavailable plus explicitly synthetic populated/empty states. Its zero axe
+violations coexist with incomplete contrast checks; the introductory blanket
+statement above does not certify contrast or manual acceptance for this lane.
+
 | Page | Board | Screenshots |
 |---|---|---|
+| Unit History controls: fresh unavailable and synthetic populated, empty window, author-empty; four widths, 900px height, DSF 1 | [B6-History](../boards/B6-History.html) | [Native originals, provenance, retained failures and acceptance limits](batch2-history/README.md); [aggregated checks](batch2-history/validation-summary.json) |
 | Long table value overflow cue, mounted extracted ERD | [B6-ERD](../boards/B6-ERD.html), [C2-Table](../boards/C2-Table.html), D-17/D-22 | Cue [1440](wds149-cue-1440.png), [960](wds149-cue-960.png), [640](wds149-cue-640.png), [390](wds149-cue-390.png); suffix [1440](wds149-suffix-1440.png), [960](wds149-suffix-960.png), [640](wds149-suffix-640.png), [390](wds149-suffix-390.png); [axe/input/provenance and acceptance limits](wds149-evidence.json) |
 | no-JavaScript conditional scroll cue, extracted ERD; native horizontal wheel after bringing the value fully into view | [B6-ERD](../boards/B6-ERD.html), D-17 | [1440](wds149-no-js-1440.png), [960](wds149-no-js-960.png), [640](wds149-no-js-640.png), [390](wds149-no-js-390.png); [provenance and input evidence](wds149-evidence.json) |
 | independent keyboard-first ERD reading, first 390px attempt and learned repeats at 640/960/1440 | [B6-ERD](../boards/B6-ERD.html), D-17 | [Task report, native capture index, observed friction and evidence limits](wds149-keyboard/report.md) |
