@@ -42,6 +42,8 @@ module WoodsMap
       @table = table
       @table_metadata = (table || (unit['type'] == 'database_table' ? unit : nil))&.dig('metadata') || {}
       @analysis = graph_analysis
+      owner = table_unit? && repository ? SchemaNavigation.new(repository).owning_model_for(unit) : unit
+      @associations = Array(owner&.dig('metadata', 'associations'))
       @incoming = IncomingForeignKeys.new(table_name, table_lookup, incoming_assocs.map { |a| target_table(a) })
     end
 
@@ -63,8 +65,7 @@ module WoodsMap
 
     # @return [Array<Association>]
     def associations
-      owner = table_unit? && @repository ? SchemaNavigation.new(@repository).owning_model_for(@unit) : @unit
-      Array(owner&.dig('metadata', 'associations')).map do |a|
+      @associations.map do |a|
         fk = a['through'] ? nil : a['foreign_key']
         Association.new(macro: "#{a['type']} :#{a['name']}", name: a['name'], target: a['target'],
                         options: options_text(a), foreign_key: fk && key_text(a, fk),
@@ -180,7 +181,7 @@ module WoodsMap
 
     def owning?(assoc) = assoc['type'].to_s == 'belongs_to'
 
-    def incoming_assocs = Array(@metadata['associations']).reject { |a| a['through'] || a['polymorphic'] || owning?(a) }
+    def incoming_assocs = @associations.reject { |a| a['through'] || a['polymorphic'] || owning?(a) }
 
     def foreign_keys = Array(@table_metadata['foreign_keys'].presence || @metadata['foreign_keys'])
 
@@ -208,21 +209,21 @@ module WoodsMap
     end
 
     def unenforced
-      missing = Array(@metadata['associations']).select do |a|
+      missing = @associations.select do |a|
         a['type'].to_s == 'belongs_to' && enforcement(a, a['foreign_key']) == 'none'
       end
       missing.map { |a| "#{table_name}.#{a['foreign_key']}#{' (polymorphic)' if a['polymorphic']}" }
     end
 
     def orphan_keys
-      columns_with_assoc = Array(@metadata['associations']).map { |a| a['foreign_key'].to_s }
+      columns_with_assoc = @associations.map { |a| a['foreign_key'].to_s }
       orphans = foreign_keys.reject { |fkey| columns_with_assoc.include?(fkey['column'].to_s) }
       orphans.map { |fkey| "#{fkey['column']} → #{fkey['to_table']}" }
     end
 
     def cross_database
-      Array(@metadata['associations']).select { |a| a['from_db'] && a['to_db'] && a['from_db'] != a['to_db'] }
-                                      .map { |a| "#{a['name']}: #{a['from_db']} → #{a['to_db']}" }
+      @associations.select { |a| a['from_db'] && a['to_db'] && a['from_db'] != a['to_db'] }
+                   .map { |a| "#{a['name']}: #{a['from_db']} → #{a['to_db']}" }
     end
 
     def unmodelled = Array(@analysis['unmodelled_tables']).map { |t| t.is_a?(Hash) ? t['table'] || t['name'] : t.to_s }

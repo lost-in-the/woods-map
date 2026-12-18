@@ -122,14 +122,24 @@ RSpec.describe 'Schema navigation between published typed units', type: :request
 
   it 'keeps associations projected from a table owning model navigable and returns to that table row' do
     get '/woods/units/database_table/table:users/schema'
+    expect(html_response_document.at_css('#association-microposts').text.squish)
+      .to include('✓ FK microposts.user_id → users')
     link = named_link('Micropost Schema')
-    expect(link).to be_present
     get link['href']
     back = named_link('Back to table:users · microposts')
     expect(back['href']).to include('/database_table/table:users/schema')
     get back['href']
     expect(response).to have_http_status(:ok)
     expect(html_response_document.at_css('#association-microposts')).to be_present
+  end
+
+  it 'does not call a table foreign key orphaned when a projected association names it' do
+    get '/woods/units/database_table/table:microposts/schema'
+    doc = html_response_document
+    rows = doc.css('table[aria-label="Database facts"] tbody tr')
+    row = rows.find { |tr| tr.css('td').first.text == 'FK without association' }
+    expect(doc.at_css('#association-user').text.squish).to include('microposts.user_id')
+    expect(row.css('td')[1].text.strip).to eq('none')
   end
 
   it 'does not treat arbitrary URLs or unrelated typed identities as return paths' do
