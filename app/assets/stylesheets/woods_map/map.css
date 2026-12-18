@@ -489,7 +489,7 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .cv .row-hl > .heat,.wm .cv .row-hl > .ln,.wm .cv .row-hl > .mg{
   background:linear-gradient(var(--select-tint),var(--select-tint)),var(--bg)
 }
-/* D-19 / WDS-148: reclaim the repeated horizontal inset on mobile while retaining
+/* D-19: reclaim the repeated horizontal inset on mobile while retaining
    breathing room for focus rings. Vertical rhythm and scroll regions stay intact. */
 
 /* ===== UX & legibility pass (separate review branch) =====
@@ -1321,6 +1321,9 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .page-main[data-layout=reading] .empty-state .t2{margin-top:0}
 .wm .ident .t1{line-height:1.2}
 .wm .ident .t1 .sub{line-height:1.45}
+@container wm (max-width:959px){
+  .wm .ident:has(+ .tabs[aria-label="Landscape tabs"]) .t1 .sub{display:block;margin:var(--s2) 0 0;white-space:normal}
+}
 /* Unified full-bleed page tab bar: standalone .page-tabs (Landscape, Impact) shares the same full-width hairline and left gutter as .ws-tabs (Unit pages), and the first tab label aligns flush with .ident .t1. */
 .wm .page-main > .tabs.page-tabs{margin:var(--s3) 0 0;padding-inline:var(--s5)}
 .wm .tabs.page-tabs{scroll-padding-inline:var(--s5)}

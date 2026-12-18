@@ -16,6 +16,7 @@ RSpec.describe 'Explanation focus clearance', type: :request do
         result = run_page(response.body, width: width, runner: focus_clearance_runner)
         expect(result.fetch('count')).to be_positive
         expect(result.fetch('clear')).to be(true), result.inspect
+        expect(result.fetch('bodyWidth')).to be <= width
       end
     end
   end
@@ -34,7 +35,7 @@ RSpec.describe 'Explanation focus clearance', type: :request do
         checks.push({clear: r.top >= -0.5 && r.bottom <= innerHeight + 0.5 && !!hit && button.contains(hit),
           top: r.top, bottom: r.bottom, hit: hit?.outerHTML.slice(0, 250)})
       }
-      report({count: buttons.length, clear: checks.every(check => check.clear), checks})
+      report({count: buttons.length, clear: checks.every(check => check.clear), checks, bodyWidth: document.body.scrollWidth})
     JS
   end
 end
