@@ -19,6 +19,9 @@
     <button class="btn" type="submit">Find</button>
   </form>
 </header>
+<% if @units_index.unavailable_type? %>
+  <%= render 'woods_map/components/banner', severity: :warn, lead: 'Requested type unavailable.', text: "The requested type #{@units_index.requested_type.inspect} is not present in this generation. Showing all indexed types." %>
+<% end %>
 <nav class="type-pills hscroll" aria-label="Filter by unit type" data-controller="cliff">
   <%= link_to(woods_map.units_path, class: 'pill', 'aria-current': (@units_index.type ? nil : 'page')) do %>All <span class="cnt"><%= total %></span><% end %>
   <% @units_index.type_counts.each do |type, count| %>

@@ -1,0 +1,1 @@
+- Distinguish declared-only external services (`client declared`, source `Gemfile`) from services with recorded `service_call` edges (`indexed calls`, source `service_call edges` or `Gemfile and service_call edges`) on Landscape Context and Containers.

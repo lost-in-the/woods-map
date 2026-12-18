@@ -36,6 +36,11 @@ RSpec.describe WoodsMap::Components do
       stub_const('WoodsMap::Components::BUDGET', 1)
       expect(c.refusal).to include('over the diagram budget of 1')
     end
+
+    it 'finds a component by exact name and returns nil for blank or unknown names' do
+      expect(c.component_named('packs/posts')&.name).to eq('packs/posts')
+      expect([c.component_named('packs/missing'), c.component_named(''), c.component_named(nil)]).to eq([nil, nil, nil])
+    end
   end
 
   context 'without packages' do

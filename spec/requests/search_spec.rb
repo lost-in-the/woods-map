@@ -75,4 +75,103 @@ RSpec.describe 'Search', type: :request do
     expect(response.body).to include('search-ns-head')
     expect(response.body).to include('button class="search-icon search-submit" type="submit"')
   end
+
+  it 'preserves query, type filters, and namespace grouping across mode controls while resetting page' do
+    get '/woods/search', params: { q: 'user', in: 'name', types: %w[model controller], group: 'namespace', page: '2' }
+    expect(response).to have_http_status(:ok)
+
+    mode_params = html_response_document.css('[role="group"][aria-label="in"] a').to_h do |link|
+      uri = URI.parse(link['href'])
+      [link.text.strip, [uri.path, parse_query(uri.query)]]
+    end
+    expected = %w[name code path].index_with do |mode|
+      ['/woods/search', { 'q' => ['user'], 'in' => [mode],
+                          'types[]' => %w[model controller], 'group' => ['namespace'] }]
+    end
+    expect(mode_params).to eq(expected)
+  end
+
+  it 'preserves search state across empty-state clear-filter and alternative-mode links' do
+    get '/woods/search', params: { q: 'Userz', in: 'name', types: ['model'], group: 'namespace', page: '2' }
+    expect(response).to have_http_status(:ok)
+
+    links = html_response_document.css('.empty-state a[href^="/woods/search"]').to_h do |link|
+      uri = URI.parse(link['href'])
+      [link.text.strip, parse_query(uri.query)]
+    end
+    expect(links).to eq(
+      'clear filter' => { 'q' => ['Userz'], 'in' => ['name'], 'group' => ['namespace'] },
+      'code search' => { 'q' => ['Userz'], 'in' => ['code'], 'types[]' => ['model'], 'group' => ['namespace'] },
+      'path search' => { 'q' => ['Userz'], 'in' => ['path'], 'types[]' => ['model'], 'group' => ['namespace'] }
+    )
+  end
+
+  it 'distinguishes an incomplete empty search heading from a complete zero result' do
+    partial = { 'results' => [], 'partial' => true,
+                'scan' => { 'scanned_units' => 500, 'candidate_units' => 8_000 },
+                'completeness' => { 'status' => 'partial', 'reason' => 'scan_budget' } }
+    allow_any_instance_of(WoodsMap::Repository).to receive(:search).and_return(partial) # rubocop:disable RSpec/AnyInstance
+    get '/woods/search', params: { q: 'deliver_later', in: 'code' }
+
+    heading = html_response_document.at_css('.empty-state h2').text.strip
+    expect(heading).to eq('Search incomplete: no matches found for "deliver_later"')
+    expect(heading).not_to include('Nothing matches')
+  end
+
+  it 'carries type filters and namespace grouping through path mode back to name search' do
+    get '/woods/search', params: { q: 'user', in: 'path', types: ['model'], group: 'namespace' }
+    expect(response.body).to include('app/controllers/users_controller.rb')
+
+    name_href = html_response_document.css('[role="group"][aria-label="in"] a')
+                                      .find { |a| a.text.strip == 'name' }['href']
+    expect(parse_query(URI.parse(name_href).query)).to eq(
+      'q' => ['user'], 'in' => ['name'], 'types[]' => ['model'], 'group' => ['namespace']
+    )
+    get name_href
+    expect(html_response_document.css('h3.search-ns-head')).to be_present
+  end
+
+  it 'preserves search state across type pills, group toggle, and rail filter form' do
+    get '/woods/search', params: { q: 'user', in: 'name', types: ['model'], group: 'namespace', page: '2' }
+    doc = html_response_document
+
+    all_pill = parse_query(URI.parse(doc.at_css('.search-type-pills a')['href']).query)
+    flat_link = doc.css('[aria-label="Group results"] a').find { |a| a.text.strip == 'Flat' }
+    hidden = doc.css('nav[aria-label="Search filters"] input[type="hidden"]').to_h { |i| [i['name'], i['value']] }
+
+    expect(all_pill).to eq('q' => ['user'], 'in' => ['name'], 'group' => ['namespace'])
+    expect(parse_query(URI.parse(flat_link['href']).query)).to eq(
+      'q' => ['user'], 'in' => ['name'], 'types[]' => ['model']
+    )
+    expect(hidden).to eq('q' => 'user', 'in' => 'name', 'group' => 'namespace')
+  end
+
+  it 'preserves query, mode, type filters, and namespace grouping in pagination links' do
+    many = (1..60).map { |i| { 'identifier' => "Catalog::Item#{i}", 'type' => 'model' } }
+    allow_any_instance_of(WoodsMap::Repository).to receive(:search).and_return( # rubocop:disable RSpec/AnyInstance
+      'results' => many, 'completeness' => { 'status' => 'complete', 'reason' => 'exhausted' }
+    )
+    get '/woods/search', params: { q: 'Item', in: 'name', types: ['model'], group: 'namespace' }
+
+    next_href = html_response_document.at_css('nav.pager a[rel="next"]')['href']
+    expect(parse_query(URI.parse(next_href).query)).to eq(
+      'q' => ['Item'], 'in' => ['name'], 'types[]' => ['model'], 'group' => ['namespace'], 'page' => ['2']
+    )
+  end
+
+  it 'renders service unavailable rather than a zero-match state when the index is missing' do
+    WoodsMap.configuration.index_dir = '/nonexistent/woods-index'
+    get '/woods/search', params: { q: 'user', in: 'name' }
+
+    expect(response).to have_http_status(:service_unavailable)
+    expect(response.body).not_to include('Nothing matches')
+  end
+
+  it 'renders service unavailable rather than a zero-match state when the index is unreadable' do
+    allow(WoodsMap::Repository).to receive(:open).and_raise(WoodsMap::Repository::UnreadableIndex, 'corrupt')
+    get '/woods/search', params: { q: 'user', in: 'name' }
+
+    expect(response).to have_http_status(:service_unavailable)
+    expect(response.body).not_to include('Nothing matches')
+  end
 end

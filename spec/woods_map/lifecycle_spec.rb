@@ -46,7 +46,7 @@ RSpec.describe WoodsMap::Lifecycle do
     <<~MERMAID.chomp
       swimlane-beta TB
         subgraph l_transaction ["in the transaction"]
-          s1["1 · before_save set_slug"]
+          s1["1 · before_save set_slug · if: title_changed?"]
           s2["2 · before_save normalize_tags"]
         end
         subgraph l_commit ["after commit"]
@@ -58,6 +58,23 @@ RSpec.describe WoodsMap::Lifecycle do
         s1 --> s2
         s2 --> s3
         s3 -.->|enqueues| a0
+    MERMAID
+  end
+
+  def sequence_text
+    <<~MERMAID.chomp
+      sequenceDiagram
+        participant App
+        participant M as Post
+        participant A0 as NotifySubscribersJob
+        opt if: title_changed?
+        App->>M: 1 · before_save set_slug
+        end
+        App->>M: 2 · before_save normalize_tags
+        opt transaction commits
+        App->>M: 3 · after_commit notify
+        M-)A0: enqueues NotifySubscribersJob
+        end
     MERMAID
   end
 
@@ -151,16 +168,7 @@ RSpec.describe WoodsMap::Lifecycle do
   end
 
   it 'writes the chain as a numbered sequence, the async step handing off to its job' do
-    expect(lifecycle.mermaid('create')).to eq(<<~MERMAID.chomp)
-      sequenceDiagram
-        autonumber
-        participant App
-        participant M as Post
-        participant A0 as NotifySubscribersJob
-        App->>M: before_save set_slug
-        App->>M: before_save normalize_tags
-        M-)A0: notify
-    MERMAID
+    expect(lifecycle.mermaid('create')).to eq(sequence_text)
   end
 
   it 'counts participants and messages against the sequence budget, refusing only above it' do

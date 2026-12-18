@@ -29,8 +29,11 @@ RSpec.describe WoodsMap::LandscapeServices do
   end
 
   it 'relates the web and job processes to the services their units call, not shared code' do
-    rows = services.relationships.map { |r| [r.from, r.to, r.edges] }
-    expect(rows).to contain_exactly(['web', 'svc_stripe', 1], ['jobs', 'svc_stripe', 1])
+    rows = services.relationships.map { |r| [r.from, r.to, r.label, r.mechanism, r.edges, r.source] }
+    expect(rows).to contain_exactly(
+      ['web', 'svc_stripe', 'indexed calls', 'service_call', 1, 'service_call'],
+      ['jobs', 'svc_stripe', 'indexed calls', 'service_call', 1, 'service_call']
+    )
   end
 
   it 'says whether the generation publishes services at all' do

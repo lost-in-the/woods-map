@@ -10,10 +10,15 @@
       <header>
         <h2 class="t2">Runtime <%= count_tag("#{l.processes.size} #{'process'.pluralize(l.processes.size)}, #{l.stores.size} #{'store'.pluralize(l.stores.size)}, #{l.externals.size} external #{'system'.pluralize(l.externals.size)}") %><%= info_tip('Logical processes and data stores. Membership comes from each unit\'s container field, and technologies come from the BehavioralProfile configuration unit. The index does not record how many instances run or where.') %></h2>
       </header>
+      <p class="cap">Static index evidence, not observed execution.</p>
+      <p class="cap">Absent inputs are not established, not proven unused.<%= ' External service evidence: not established in this snapshot.' unless l.external_services.published? %></p>
+      <% if l.partially_attributed? %>
+        <p class="cap">Partial container attribution: no container is recorded for <%= l.unattributed_app_unit_count %> applicable app <%= 'unit'.pluralize(l.unattributed_app_unit_count) %>. Unattributed units are omitted from boxes and membership counts. Relationship counts and arrows may also be incomplete.</p>
+      <% end %>
       <% if l.attributed? %>
         <div class="<%= woods_map_config.landscape_actors.any? ? 'c4grid' : 'c4grid no-people' %>">
           <% if woods_map_config.landscape_actors.any? %>
-            <div class="c4col" aria-label="People">
+            <div class="c4col" role="group" aria-label="People">
               <div class="eyebrow">people</div>
               <% woods_map_config.landscape_actors.each do |actor| %>
                 <div class="c4box person"><span class="st">person</span><b><%= actor[:name] || actor['name'] %></b><span class="tech"><%= actor[:description] || actor['description'] %></span><% if (uses = actor[:uses] || actor['uses']) %><ul><li><span class="k" aria-hidden="true">→</span><span><%= uses %></span></li></ul><% end %></div>
@@ -25,16 +30,16 @@
             <div class="c4boxes"><% l.containers.each do |box| %><%= render 'woods_map/landscape/box', box: box, landscape: l %><% end %></div>
             <p class="cap">
               <% shared = l.shared %>
-              <% if shared.any? %>shared by every process: <%= safe_join(shared.map { |type, n| link_to("#{n} #{type_label(type, count: n)}", "#{woods_map.units_path}#type-#{type}") }, ', ') %><% end %><% if l.engines.any? %><%= shared.any? ? '; ' : '' %><%= l.engines.size %> <%= 'engine'.pluralize(l.engines.size) %> (<%= l.engines.first(6).join(', ') %><%= ', …' if l.engines.size > 6 %>)<% end %>
+              <% if shared.any? %>shared by every process: <%= safe_join(shared.map { |type, n| link_to("#{n} #{type_label(type, count: n)}", "#{woods_map.units_path}#type-#{type}") }, ', ') %> (links open all units by type)<% end %><% if l.engines.any? %><%= shared.any? ? '; ' : '' %><%= l.engines.size %> <%= 'engine'.pluralize(l.engines.size) %> (<%= l.engines.first(6).join(', ') %><%= ', …' if l.engines.size > 6 %>)<% end %>
             </p>
           </div>
-          <div class="c4col" aria-label="External systems">
+          <div class="c4col" role="group" aria-label="External systems">
             <div class="eyebrow">external systems</div>
             <% if l.externals.any? %><% l.externals.each do |box| %><%= render 'woods_map/landscape/box', box: box, landscape: l %><% end %><% else %><p class="cap">None the index records.</p><% end %>
           </div>
         </div>
         <% if woods_map_config.landscape_actors.empty? %>
-          <p class="cap c4-actors-note">No people configured. Set <code>config.landscape_actors</code> to list who uses this app.</p>
+          <p class="cap c4-actors-note">Optional: no people configured. Set <code>config.landscape_actors</code> to list who uses this app.</p>
         <% end %>
       <% end %>
     </section>
@@ -50,7 +55,7 @@
       <section class="sec">
         <header><h2 class="t2">Relationships <%= count_tag(l.relationships.size) %><%= info_tip('Counts are the published edges between members of two containers, by mechanism. Rows marked BehavioralProfile come from configuration, not from edges.') %></h2></header>
         <%= render 'woods_map/components/table', label: 'Relationships', min_width: '640px', columns: [{ label: 'from', width: '20%' }, { label: 'mechanism', width: '22%' }, { label: 'to', width: '20%' }, { label: 'edges' }],
-              rows: l.relationships.map { |r| { cells: [tag.b(l.name_of(r.from)), r.mechanism, l.name_of(r.to), r.edges || tag.span(r.source, class: 'dim')] } } %>
+              rows: l.relationships.map { |r| { cells: [tag.b(l.name_of(r.from)), r.edges ? r.mechanism : "#{r.label} (#{r.mechanism})", l.name_of(r.to), r.edges || tag.span(r.source, class: 'dim')] } } %>
       </section>
     <% end %>
     <section class="sec">
