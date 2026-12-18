@@ -5,7 +5,8 @@ module WoodsMap
   # database enforces them, the columns with their indexes, and the database
   # facts the schema and the graph analysis prove.
   class SchemaView
-    Association = Struct.new(:macro, :name, :target, :options, :foreign_key, :enforced, :finding, keyword_init: true)
+    Association = Struct.new(:macro, :name, :target, :options, :foreign_key, :enforced, :finding, :polymorphic,
+                             keyword_init: true)
     Column = Struct.new(:name, :type, :null, :default, :index, :written_by, keyword_init: true)
 
     # ER table budget (R-4): above it the panel names the budget and keeps
@@ -41,7 +42,7 @@ module WoodsMap
       @table = table
       @table_metadata = (table || (unit['type'] == 'database_table' ? unit : nil))&.dig('metadata') || {}
       @analysis = graph_analysis
-      @incoming = IncomingForeignKeys.new(table_name, table_lookup, incoming_associations.map { |a| target_table(a) })
+      @incoming = IncomingForeignKeys.new(table_name, table_lookup, incoming_assocs.map { |a| target_table(a) })
     end
 
     # @return [SchemaClassDiagram] the class diagram of the same model
@@ -49,6 +50,8 @@ module WoodsMap
 
     # @return [Boolean] whether this model is an abstract ActiveRecord base class (no table by design)
     def abstract? = @metadata['abstract_class'] == true
+
+    def table_unit? = @unit['type'] == 'database_table'
 
     # @return [String, nil]
     def table_name
@@ -60,10 +63,12 @@ module WoodsMap
 
     # @return [Array<Association>]
     def associations
-      Array(@metadata['associations']).map do |a|
+      owner = table_unit? && @repository ? SchemaNavigation.new(@repository).owning_model_for(@unit) : @unit
+      Array(owner&.dig('metadata', 'associations')).map do |a|
         fk = a['through'] ? nil : a['foreign_key']
         Association.new(macro: "#{a['type']} :#{a['name']}", name: a['name'], target: a['target'],
                         options: options_text(a), foreign_key: fk && key_text(a, fk),
+                        polymorphic: owning?(a) && a['polymorphic'],
                         enforced: enforcement(a, fk), finding: DeleteFinding.text(a, key: published_key(a)))
       end
     end
@@ -137,8 +142,6 @@ module WoodsMap
 
     def er_assocs = Array(@metadata['associations']).reject { |a| a['through'] || (a['polymorphic'] && owning?(a)) }
 
-    def table_unit? = @unit['type'] == 'database_table'
-
     def er_targets = table_unit? ? foreign_keys.pluck('to_table') : er_assocs.map { |a| target_table(a) }
 
     def er_edges
@@ -177,9 +180,7 @@ module WoodsMap
 
     def owning?(assoc) = assoc['type'].to_s == 'belongs_to'
 
-    def incoming_associations
-      Array(@metadata['associations']).reject { |a| a['through'] || a['polymorphic'] || owning?(a) }
-    end
+    def incoming_assocs = Array(@metadata['associations']).reject { |a| a['through'] || a['polymorphic'] || owning?(a) }
 
     def foreign_keys = Array(@table_metadata['foreign_keys'].presence || @metadata['foreign_keys'])
 
