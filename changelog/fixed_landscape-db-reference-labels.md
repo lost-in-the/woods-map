@@ -1,0 +1,1 @@
+- Label Landscape container edges into database containers as `references` with their recorded edge mechanisms instead of inferring `reads, writes` / `Active Record` from static references.

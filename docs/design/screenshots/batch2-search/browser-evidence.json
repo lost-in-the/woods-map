@@ -1,0 +1,388 @@
+{
+  "code_revision": "31e03d9dbb55183eea2390aa9b8e900b1f24a115 + dirty-source; pre-commit capture, not a committed candidate SHA",
+  "dirty_source_sha256": "979dfa108bfefc20d460c0853dd07f36f13eb836d3013d8b48678aff0c771eaa",
+  "dirty_source_path": "app/views/woods_map/search/show.html.erb",
+  "browser": "158.0.8127.107",
+  "axe": "4.14.1",
+  "interactions": [
+    {
+      "width": 1440,
+      "case": "native mode name\u2192path\u2192name, selected model/namespace continuity, page reset and Back/Forward",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "case": "native complete-empty alternative mode and clear-filter links, Back",
+      "passed": true
+    },
+    {
+      "width": 960,
+      "case": "native mode name\u2192path\u2192name, selected model/namespace continuity, page reset and Back/Forward",
+      "passed": true
+    },
+    {
+      "width": 960,
+      "case": "native complete-empty alternative mode and clear-filter links, Back",
+      "passed": true
+    },
+    {
+      "width": 640,
+      "case": "native mode name\u2192path\u2192name, selected model/namespace continuity, page reset and Back/Forward",
+      "passed": true
+    },
+    {
+      "width": 640,
+      "case": "native complete-empty alternative mode and clear-filter links, Back",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "case": "native mode name\u2192path\u2192name, selected model/namespace continuity, page reset and Back/Forward",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "case": "native complete-empty alternative mode and clear-filter links, Back",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "cases": [
+    {
+      "width": 1440,
+      "state": "path",
+      "filename": "path-1440.png",
+      "geometry": {
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440
+        },
+        "body": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440
+        },
+        "fonts": "loaded",
+        "heading": "Path search, user 33 files, 33 hits, complete\u24d8"
+      },
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "sha256": "fe8b4b95943ba23d2b34762ba08f80ec958c5f700e06c3362a89c28d32f4255a"
+      },
+      "violations": []
+    },
+    {
+      "width": 1440,
+      "state": "name",
+      "filename": "name-1440.png",
+      "geometry": {
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440
+        },
+        "body": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440
+        },
+        "fonts": "loaded",
+        "heading": "Name search, user 1 unit, 1 hit, complete\u24d8"
+      },
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "sha256": "56ee089ac310c2f6c1168e74932ea68489fcdb547486c797e18271346ddb7ec5"
+      },
+      "violations": []
+    },
+    {
+      "width": 1440,
+      "state": "complete-empty",
+      "filename": "complete-empty-1440.png",
+      "geometry": {
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440
+        },
+        "body": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440
+        },
+        "fonts": "loaded",
+        "heading": "Nothing matches \"zzNoSearchMatch72819\""
+      },
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "sha256": "46c2013d0b2d1cc0587d79e537361d9ae58aaae3e3c211ecf5d354718e299dfc"
+      },
+      "violations": []
+    },
+    {
+      "width": 960,
+      "state": "path",
+      "filename": "path-960.png",
+      "geometry": {
+        "viewport": {
+          "width": 960,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 960,
+          "scrollWidth": 960
+        },
+        "body": {
+          "clientWidth": 960,
+          "scrollWidth": 960
+        },
+        "fonts": "loaded",
+        "heading": "Path search, user 33 files, 33 hits, complete\u24d8"
+      },
+      "png": {
+        "width": 960,
+        "height": 900,
+        "sha256": "a5369bc8391e97dece3aeaef1da1948c141aa20702df3acf2a19f3073856739a"
+      },
+      "violations": []
+    },
+    {
+      "width": 960,
+      "state": "name",
+      "filename": "name-960.png",
+      "geometry": {
+        "viewport": {
+          "width": 960,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 960,
+          "scrollWidth": 960
+        },
+        "body": {
+          "clientWidth": 960,
+          "scrollWidth": 960
+        },
+        "fonts": "loaded",
+        "heading": "Name search, user 1 unit, 1 hit, complete\u24d8"
+      },
+      "png": {
+        "width": 960,
+        "height": 900,
+        "sha256": "555ab3d35aabaf3316a76c2c71e4e91dc6d5cfc7dbe68fb4079ac23f9067636d"
+      },
+      "violations": []
+    },
+    {
+      "width": 960,
+      "state": "complete-empty",
+      "filename": "complete-empty-960.png",
+      "geometry": {
+        "viewport": {
+          "width": 960,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 960,
+          "scrollWidth": 960
+        },
+        "body": {
+          "clientWidth": 960,
+          "scrollWidth": 960
+        },
+        "fonts": "loaded",
+        "heading": "Nothing matches \"zzNoSearchMatch72819\""
+      },
+      "png": {
+        "width": 960,
+        "height": 900,
+        "sha256": "48622a26a59eb76f3bb40eed25ef77810b4e3b23291dd431bb76c8c8f86e6db3"
+      },
+      "violations": []
+    },
+    {
+      "width": 640,
+      "state": "path",
+      "filename": "path-640.png",
+      "geometry": {
+        "viewport": {
+          "width": 640,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 640,
+          "scrollWidth": 640
+        },
+        "body": {
+          "clientWidth": 640,
+          "scrollWidth": 640
+        },
+        "fonts": "loaded",
+        "heading": "Path search, user 33 files, 33 hits, complete\u24d8"
+      },
+      "png": {
+        "width": 640,
+        "height": 900,
+        "sha256": "87e4da419155177222835492c674f91a7efc8e02cbea9340d637a1aae3d1af27"
+      },
+      "violations": []
+    },
+    {
+      "width": 640,
+      "state": "name",
+      "filename": "name-640.png",
+      "geometry": {
+        "viewport": {
+          "width": 640,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 640,
+          "scrollWidth": 640
+        },
+        "body": {
+          "clientWidth": 640,
+          "scrollWidth": 640
+        },
+        "fonts": "loaded",
+        "heading": "Name search, user 1 unit, 1 hit, complete\u24d8"
+      },
+      "png": {
+        "width": 640,
+        "height": 900,
+        "sha256": "706527002416da80e27785d947a7fbaaa11d733ca942add38b286cbb67c70787"
+      },
+      "violations": []
+    },
+    {
+      "width": 640,
+      "state": "complete-empty",
+      "filename": "complete-empty-640.png",
+      "geometry": {
+        "viewport": {
+          "width": 640,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 640,
+          "scrollWidth": 640
+        },
+        "body": {
+          "clientWidth": 640,
+          "scrollWidth": 640
+        },
+        "fonts": "loaded",
+        "heading": "Nothing matches \"zzNoSearchMatch72819\""
+      },
+      "png": {
+        "width": 640,
+        "height": 900,
+        "sha256": "6c8a73f2dc35c654ae6bab52bf391b7fb450ff50747fbb1424f6493f56201cd7"
+      },
+      "violations": []
+    },
+    {
+      "width": 390,
+      "state": "path",
+      "filename": "path-390.png",
+      "geometry": {
+        "viewport": {
+          "width": 390,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 390,
+          "scrollWidth": 390
+        },
+        "body": {
+          "clientWidth": 390,
+          "scrollWidth": 390
+        },
+        "fonts": "loaded",
+        "heading": "Path search, user 33 files, 33 hits, complete\u24d8"
+      },
+      "png": {
+        "width": 390,
+        "height": 900,
+        "sha256": "87f6ca478e6abb6c62c377a9e225e63fc215b82fe9e0e340d2ca7722f81d6da7"
+      },
+      "violations": []
+    },
+    {
+      "width": 390,
+      "state": "name",
+      "filename": "name-390.png",
+      "geometry": {
+        "viewport": {
+          "width": 390,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 390,
+          "scrollWidth": 390
+        },
+        "body": {
+          "clientWidth": 390,
+          "scrollWidth": 390
+        },
+        "fonts": "loaded",
+        "heading": "Name search, user 1 unit, 1 hit, complete\u24d8"
+      },
+      "png": {
+        "width": 390,
+        "height": 900,
+        "sha256": "a858fc479b6da8ac4a431e184efce6120337f5721f5ef9fef5f400c0988a369e"
+      },
+      "violations": []
+    },
+    {
+      "width": 390,
+      "state": "complete-empty",
+      "filename": "complete-empty-390.png",
+      "geometry": {
+        "viewport": {
+          "width": 390,
+          "height": 900,
+          "dsf": 1
+        },
+        "root": {
+          "clientWidth": 390,
+          "scrollWidth": 390
+        },
+        "body": {
+          "clientWidth": 390,
+          "scrollWidth": 390
+        },
+        "fonts": "loaded",
+        "heading": "Nothing matches \"zzNoSearchMatch72819\""
+      },
+      "png": {
+        "width": 390,
+        "height": 900,
+        "sha256": "268020c4430457989d2cff3c77a0552c4e6912fd88b64d73a0dd5c34e9323b18"
+      },
+      "violations": []
+    }
+  ]
+}

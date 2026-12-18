@@ -21,7 +21,7 @@
   </b>
   <% if box.technology %><span class="tech"><%= box.technology %></span><% end %>
   <% if box.counts.any? %>
-    <span class="cnts"><%= safe_join(box.counts.map { |type, n| link_to("#{n} #{type_label(type, count: n)}", "#{woods_map.units_path}#type-#{type}") }, ', ') %></span>
+    <span class="cnts"><%= safe_join(box.counts.map { |type, n| link_to("#{n} #{type_label(type, count: n)}", "#{woods_map.units_path}#type-#{type}") }, ', ') %> (links open all units by type)</span>
   <% elsif box.id == 'mail' && box.description %>
     <span class="cnts"><%= link_to box.description, woods_map.units_path(type: 'mailer') %></span>
   <% elsif box.id == 'storage' && box.description %>
@@ -32,5 +32,5 @@
     <span class="tech"><%= box.description %></span>
   <% end %>
   <% out = landscape.outgoing(box) %>
-  <% if out.any? %><ul><% out.each do |r| %><li><span class="k" aria-hidden="true">→</span><span><%= landscape.name_of(r.to) %>, <%= r.mechanism %></span></li><% end %></ul><% end %>
+  <% if out.any? %><ul><% out.each do |r| %><li><span class="k" aria-hidden="true">→</span><span><%= landscape.name_of(r.to) %>, <%= r.edges ? r.mechanism : "#{r.label} (#{r.mechanism})" %></span></li><% end %></ul><% end %>
 </div>

@@ -42,11 +42,12 @@ module WoodsMap
 
     # @return [String] a flowchart with the system as a subgraph (design study, "C4 in Mermaid")
     def mermaid
-      lines = ['flowchart LR', %(  subgraph system["#{text("#{name} · software system")}"]), '    direction LR']
-      lines += containers.map { |c| "    #{c.id}#{c.store? ? '[(' : '['}\"#{text(box(c))}\"#{c.store? ? ')]' : ']'}" }
-      lines << '  end'
-      lines += externals.map { |c| "  #{c.id}[[\"#{text(box(c))}\"]]" }
-      lines += relationships.map { |r| "  #{r.from} -->|\"#{text("#{r.label} [#{r.mechanism}]")}\"| #{r.to}" }
+      lines = ['flowchart LR', %(  subgraph system["#{text("#{name} · software system")}"]), '    direction LR',
+               *containers.map { |c| "    #{c.id}#{c.store? ? '[(' : '['}\"#{text(box(c))}\"#{c.store? ? ')]' : ']'}" },
+               '  end',
+               *externals.map { |c| "  #{c.id}[[\"#{text(box(c))}\"]]" },
+               *relationships.map { |r| "  #{r.from} -->|\"#{text("#{r.label} [#{r.mechanism}]")}\"| #{r.to}" },
+               comment_block('%%')]
       lines.join("\n")
     end
 
@@ -65,6 +66,7 @@ module WoodsMap
           }
           #{STRUCTURIZR_VIEWS}
         }
+        #{comment_block('//')}
       DSL
     end
 
@@ -89,14 +91,13 @@ module WoodsMap
         }
 
         #{likec4_views}
+        #{comment_block('//')}
       C4
     end
 
     # @param format [String] mermaid, structurizr or likec4
     # @return [String]
-    def text_for(format)
-      public_send(format)
-    end
+    def text_for(format) = public_send(format)
 
     # @param format [String]
     # @return [String] e.g. "blog-containers.dsl"
@@ -143,13 +144,11 @@ module WoodsMap
         %("#{dsl(container.technology)}"#{tags})
     end
 
-    def structurizr_external(container)
-      %(    #{container.id} = softwareSystem "#{dsl(container.name)}" "#{dsl(container.technology)}" "External")
+    def structurizr_external(ext)
+      %(    #{ext.id} = softwareSystem "#{dsl(ext.name)}" "#{dsl(ext.technology)}" "External")
     end
 
-    def structurizr_relationship(relationship)
-      %(    #{relationship.from} -> #{relationship.to} "#{dsl(relationship.label)}" "#{dsl(relationship.mechanism)}")
-    end
+    def structurizr_relationship(rel) = %(    #{rel.from} -> #{rel.to} "#{dsl(rel.label)}" "#{dsl(rel.mechanism)}")
 
     def likec4_container(container)
       kind = container.store? ? 'database' : 'container'
@@ -170,31 +169,38 @@ module WoodsMap
        counts.join(', ').presence].compact.join("\n")
     end
 
-    def stereotype(container)
-      return 'container, db' if container.store?
+    def stereotype(box) = box.store? ? 'container, db' : { 'external' => 'external' }.fetch(box.kind, 'container')
 
-      container.kind == 'external' ? 'external' : 'container'
-    end
+    def gen_note = @generation ? ", gen #{@generation}" : ''
 
-    def gen_note
-      @generation ? ", gen #{@generation}" : ''
-    end
-
-    def ref(id)
-      @landscape.externals.any? { |c| c.id == id } ? id : "app.#{id}"
-    end
+    def ref(id) = @landscape.externals.any? { |c| c.id == id } ? id : "app.#{id}"
 
     # Mermaid label text: quotes and markup as entities, never live HTML.
-    def text(value)
-      value.to_s.gsub('"', '#quot;').gsub('<', '#lt;').gsub('>', '#gt;')
+    def text(value) = value.to_s.gsub('"', '#quot;').gsub('<', '#lt;').gsub('>', '#gt;')
+
+    def dsl(value) = value.to_s.tr('"', "'").gsub(/\s+/, ' ')
+
+    def c4(value) = value.to_s.tr("'", '’').gsub(/\s+/, ' ')
+
+    def comment_block(prefix) = export_notes.map { |note| "#{prefix} #{note.to_s.gsub(/[\r\n]+/, ' ')}" }.join("\n")
+
+    def export_notes
+      notes = ['Static index evidence, not observed execution.']
+      if @landscape.partially_attributed?
+        count = @landscape.unattributed_app_unit_count
+        notes << "Partial container attribution: #{count} applicable app #{'unit'.pluralize(count)} unattributed. " \
+                 'Relationship counts and arrows may also be incomplete.'
+      end
+      notes + @landscape.services.map { |box| service_note(box) }
     end
 
-    def dsl(value)
-      value.to_s.tr('"', "'").gsub(/\s+/, ' ')
-    end
+    def service_note(box)
+      services = @landscape.external_services
+      callers = Array(services.callers[box.name])
+      return "Service #{box.name}: client declared (Gemfile); no service_call edges." if callers.empty?
 
-    def c4(value)
-      value.to_s.tr("'", '’').gsub(/\s+/, ' ')
+      source = services.declared?(box.name) ? 'Gemfile and service_call edges' : 'service_call edges'
+      "Service #{box.name}: indexed calls (#{callers.size} #{'unit'.pluralize(callers.size)}; #{source})."
     end
   end
 end

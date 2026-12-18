@@ -1,0 +1,12 @@
+{
+  "base_revision": "31e03d9dbb55183eea2390aa9b8e900b1f24a115",
+  "base_source_files_byte_verified": 700,
+  "scope": [
+    "app",
+    "lib",
+    "spec",
+    "woods-map.gemspec"
+  ],
+  "matched": true,
+  "note": "Existing base receipt retained; source files independently compared against git archive. No tests rerun."
+}

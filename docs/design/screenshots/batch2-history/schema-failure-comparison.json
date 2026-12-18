@@ -1,0 +1,62 @@
+{
+  "base_revision": "31e03d9dbb55183eea2390aa9b8e900b1f24a115",
+  "candidate": {
+    "scope": "full suite",
+    "summary": {
+      "duration": 253.195981883,
+      "example_count": 1647,
+      "failure_count": 1,
+      "pending_count": 6,
+      "errors_outside_of_examples_count": 0
+    },
+    "failure": {
+      "id": "./spec/woods_map/woods_diagrams_spec.rb[1:1]",
+      "full_description": "WoodsMap::WoodsDiagrams draws the same bytes as the map on every unit, depth, direction, filter and event",
+      "file_path": "./spec/woods_map/woods_diagrams_spec.rb",
+      "line_number": 49,
+      "exception_class": "RSpec::Expectations::ExpectationNotMetError",
+      "message_without_random_fixture_path": "Accounts::Model7 schema, Billing::Model7 schema, Blog::Model7 schema, Admin::Model7 schema, Catalog::Model7 schema",
+      "backtrace": [
+        "./spec/woods_map/woods_diagrams_spec.rb:57:in 'block (4 levels) in <top (required)>'",
+        "./lib/woods_map/repository.rb:45:in 'block in WoodsMap::Repository.open'",
+        "<producer-worktree>/lib/woods/published_index.rb:106:in 'Woods::PublishedIndex.open'",
+        "./lib/woods_map/repository.rb:45:in 'WoodsMap::Repository.open'",
+        "./spec/woods_map/woods_diagrams_spec.rb:54:in 'block (3 levels) in <top (required)>'",
+        "./spec/woods_map/woods_diagrams_spec.rb:53:in 'Array#each'",
+        "./spec/woods_map/woods_diagrams_spec.rb:53:in 'block (2 levels) in <top (required)>'"
+      ]
+    },
+    "original_receipt_sha256": "136d73b4d628cb10071a7caa9cbf980190ed2e572f60c2370870ab5d46390add"
+  },
+  "base": {
+    "scope": "woods_diagrams_spec.rb only",
+    "summary": {
+      "duration": 1.497221085,
+      "example_count": 4,
+      "failure_count": 1,
+      "pending_count": 0,
+      "errors_outside_of_examples_count": 0
+    },
+    "failure": {
+      "id": "./spec/woods_map/woods_diagrams_spec.rb[1:1]",
+      "full_description": "WoodsMap::WoodsDiagrams draws the same bytes as the map on every unit, depth, direction, filter and event",
+      "file_path": "./spec/woods_map/woods_diagrams_spec.rb",
+      "line_number": 49,
+      "exception_class": "RSpec::Expectations::ExpectationNotMetError",
+      "message_without_random_fixture_path": "Accounts::Model7 schema, Billing::Model7 schema, Blog::Model7 schema, Admin::Model7 schema, Catalog::Model7 schema",
+      "backtrace": [
+        "./spec/woods_map/woods_diagrams_spec.rb:57:in 'block (4 levels) in <top (required)>'",
+        "./lib/woods_map/repository.rb:45:in 'block in WoodsMap::Repository.open'",
+        "<producer-worktree>/lib/woods/published_index.rb:106:in 'Woods::PublishedIndex.open'",
+        "./lib/woods_map/repository.rb:45:in 'WoodsMap::Repository.open'",
+        "./spec/woods_map/woods_diagrams_spec.rb:54:in 'block (3 levels) in <top (required)>'",
+        "./spec/woods_map/woods_diagrams_spec.rb:53:in 'Array#each'",
+        "./spec/woods_map/woods_diagrams_spec.rb:53:in 'block (2 levels) in <top (required)>'"
+      ]
+    },
+    "original_receipt_sha256": "0e105a117963d44241327f52dccf1c7336e927342111bf43c0bc711ab64c707b"
+  },
+  "exact_normalized_failure_match": true,
+  "normalization": "Only random fixture root removed from message; environment paths replaced in backtrace. Identity, description, line, exception class, five schema cases and stack sequence compared.",
+  "limit": "Reproduces this exact failure on base; not a claim that the entire base suite passed."
+}
