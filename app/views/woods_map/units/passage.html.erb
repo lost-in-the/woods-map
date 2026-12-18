@@ -220,6 +220,12 @@
         </div>
       </details>
     </section>
+    <% unless p.mailer? %>
+      <% response_entry = "#{@page.identifier}##{p.action}" %>
+      <% response_flow = @repository.flow(response_entry, max_depth: WoodsMap::LifecycleBuilder::FLOW_DEPTH) %>
+      <% response_step = Array(response_flow[:steps]).find { |s| s[:unit] == response_entry } %>
+      <%= render 'woods_map/trails/response_branches', entry: response_entry, source: response_flow[:source], operations: response_step&.dig(:operations), file: response_step&.dig(:file_path) %>
+    <% end %>
     <% dynamic = WoodsMap::DynamicView.new(@repository) unless p.mailer? %>
     <% if dynamic&.attributed? %>
       <% dyn_steps = @ladder_linked ? @ladder.steps(@ladder_event) : [] %>

@@ -25,6 +25,7 @@ module ActionFactsFixture
     repository = instance_double(WoodsMap::Repository, graph: graph, graph_analysis: {}, graph_node: nil,
                                                        flow_document: nil,
                                                        flow_entry_points: nil,
+                                                       flow: { source: 'assembled', steps: [] },
                                                        flows_state: :absent,
                                                        generation_key: ['action facts fixture', graph.object_id],
                                                        units_with: nil)

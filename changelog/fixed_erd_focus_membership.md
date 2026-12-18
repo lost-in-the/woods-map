@@ -1,0 +1,1 @@
+- `/woods/erd` only renders the focused-table banner and row highlight when the requested `?focus=` table belongs to the selected chunk, preserving explicit chunk selection without misreporting out-of-chunk tables as missing from the index.

@@ -47,9 +47,17 @@ module WoodsMap
     # @param repository [WoodsMap::Repository, nil]
     # @param identifier [String] a model's identifier
     # @param event [String]
+    # @param expected_size [Integer, nil] complete consumer participant/message count
     # @return [String, nil] Woods' sequence at depth 0, the Lifecycle tab's
-    def lifecycle(repository, identifier, event)
-      repository && text(repository, kind: 'lifecycle', identifier: identifier, type: 'model', depth: 0, event: event)
+    def lifecycle(repository, identifier, event, expected_size: nil)
+      return unless repository
+
+      diagram = result(repository, kind: 'lifecycle', identifier: identifier, type: 'model', depth: 0, event: event)
+      # Older producers retain only the first async target and omit its callback message.
+      # A size mismatch must use the complete local sequence, not a truncated diagram.
+      return if expected_size && diagram&.details&.fetch('size', nil) != expected_size
+
+      diagram&.text
     end
 
     # @param repository [WoodsMap::Repository] the request's pinned generation
