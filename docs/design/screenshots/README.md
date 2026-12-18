@@ -10,6 +10,7 @@ mounted-testbed acceptance lane described below.
 |---|---|---|
 | Enlarged Display text and native Explain focus; known 640px body overflow retained | [C5-Chrome](../boards/C5-Chrome.html) | [Four-width review evidence](batch1-readability/README.md) |
 | Unavailable-type notice and all-types discovery | [C3-Navigation](../boards/C3-Navigation.html) | [Four-width review evidence](batch1-units/README.md) · [Mounted filter captures](batch1-units/mounted/README.md) |
+| Runtime and Integrations static evidence | [B8-Landscape](../boards/B8-Landscape.html) | [Mounted captures](batch1-runtime/mounted/README.md) · [Historical preview and limitations](batch1-runtime/README.md) |
 
 ## Mounted-testbed reference captures
 

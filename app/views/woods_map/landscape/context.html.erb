@@ -7,19 +7,21 @@
     <section class="sec">
       <header>
         <h2 class="t2">Integrations <%= count_tag("#{ctx.people.size} #{'person'.pluralize(ctx.people.size)}, 1 app, #{ctx.externals.size} external #{'system'.pluralize(ctx.externals.size)}") %><%= info_tip('External services your code calls, mail delivery, object storage, and declared external table consumers. Add people with config.landscape_actors to show user roles.') %></h2>
-        <span class="goto">export: <%= link_to('Mermaid', woods_map.landscape_diagram_mmd_path(diagram: 'context'), type: 'text/plain', rel: 'alternate') %><% if l.attributed? %>, <%= link_to('Structurizr DSL', woods_map.landscape_dsl_path, type: 'text/plain', rel: 'alternate') %>, <%= link_to('LikeC4', woods_map.landscape_c4_path, type: 'text/plain', rel: 'alternate') %><% end %></span>
+        <span class="goto">export: <%= link_to('System context Mermaid', woods_map.landscape_diagram_mmd_path(diagram: 'context'), type: 'text/plain', rel: 'alternate') %><% if l.attributed? %>, <%= link_to('Container Structurizr DSL', woods_map.landscape_dsl_path, type: 'text/plain', rel: 'alternate') %>, <%= link_to('Container LikeC4', woods_map.landscape_c4_path, type: 'text/plain', rel: 'alternate') %><% end %></span>
       </header>
-      <p class="cap">External systems that sit outside the Rails app: mail delivery, object storage, and external services your code calls.</p>
+      <p class="cap">Declared, configured, and statically detected external systems outside the Rails app.</p>
+      <p class="cap">Static index evidence, not observed execution.</p>
+      <p class="cap">Absent inputs are not established, not proven unused.<%= ' External service evidence: not established in this snapshot.' unless l.external_services.published? %></p>
       <div class="<%= ctx.people.any? ? 'c4grid' : 'c4grid no-people' %>">
         <% if ctx.people.any? %>
-          <div class="c4col" aria-label="People">
+          <div class="c4col" role="group" aria-label="People">
             <div class="eyebrow">people, from host config</div>
             <% ctx.people.each do |person| %>
               <div class="c4box person"><span class="st">person</span><b><%= person.name %></b><% if person.description.present? %><span class="tech"><%= person.description %></span><% end %><ul><li><span class="k" aria-hidden="true">→</span><span><%= l.system_name %>, <%= person.uses.presence || 'uses' %></span></li></ul></div>
             <% end %>
           </div>
         <% end %>
-        <div class="c4col" aria-label="The system">
+        <div class="c4col" role="group" aria-label="The system">
           <div class="eyebrow">this application</div>
           <div class="c4box web">
             <span class="st">Rails application</span>
@@ -28,7 +30,7 @@
               <%= link_to 'Structure →', woods_map.landscape_path(tab: 'components'), class: 'c4box-action' %>
             </div>
             <% if l.rails %><span class="tech"><%= l.rails %></span><% end %>
-            <span class="cnts"><%= link_to("#{l.unit_count} application #{'unit'.pluralize(l.unit_count)}", woods_map.units_path) %> · <%= link_to("#{l.processes.size} #{'process'.pluralize(l.processes.size)} and #{l.stores.size} #{'store'.pluralize(l.stores.size)}", woods_map.landscape_path(tab: 'containers')) %></span>
+            <span class="cnts"><%= link_to("#{l.unit_count} attributed #{'unit'.pluralize(l.unit_count)} (all units)", woods_map.units_path) %> · <%= link_to("#{l.processes.size} #{'process'.pluralize(l.processes.size)} and #{l.stores.size} #{'store'.pluralize(l.stores.size)}", woods_map.landscape_path(tab: 'containers')) %></span>
             <% if @app_type_counts.any? %>
               <span class="tech">includes <%= safe_join(@app_type_counts.first(6).map { |type, n| link_to("#{n} #{type_label(type, count: n)}", woods_map.units_path(type: type)) }, ', ') %></span>
             <% end %>
@@ -36,13 +38,13 @@
             <% if out.any? %><ul><% out.each do |link| %><li><span class="k" aria-hidden="true">→</span><span><%= link_to l.name_of(link.to), "#ext-#{link.to}" %>, <%= link.label %></span></li><% end %></ul><% end %>
           </div>
         </div>
-        <div class="c4col" aria-label="External systems">
+        <div class="c4col" role="group" aria-label="External systems">
           <div class="eyebrow">external systems</div>
           <% if ctx.externals.any? %><% ctx.externals.each do |box| %><%= render 'woods_map/landscape/box', box: box, landscape: l %><% end %><% else %><p class="cap">None the index records.</p><% end %>
         </div>
       </div>
       <% if ctx.people.empty? %>
-        <p class="cap c4-actors-note">No user roles declared. Set <code>config.landscape_actors</code> in your initializer if you want people shown in this boundary view.</p>
+        <p class="cap c4-actors-note">Optional: no user roles configured. Set <code>config.landscape_actors</code> in your initializer if you want people shown in this boundary view.</p>
       <% end %>
     </section>
     <section class="sec">
