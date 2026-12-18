@@ -1,0 +1,11 @@
+[WARN] desktop /woods/units/model/User/history
+       - empty-state-orphan-shortcuts: status bar advertises row/expand shortcuts on a page with no table rows
+[WARN] tablet  /woods/units/model/User/history
+       - empty-state-orphan-shortcuts: status bar advertises row/expand shortcuts on a page with no table rows
+[WARN] phone   /woods/units/model/User/history
+       - empty-state-orphan-shortcuts: status bar advertises row/expand shortcuts on a page with no table rows
+Saved layout baseline to <task-local>/native-base-snapshots.json (69 route×viewport snapshots).
+
+Layout baseline diff (<task-local>/native-candidate-snapshots.json): 0 regressions.
+
+Audited 69 route×viewport checks: 3 consistency issue(s) found.

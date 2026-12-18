@@ -1,0 +1,2 @@
+- Preserve search query, selected type filters, and namespace grouping across mode switcher links and empty-state alternative-mode and clear-filter links while resetting pagination.
+- Distinguish incomplete empty search results from complete zero-match results in the empty-state heading while keeping the scan-stop reason.
