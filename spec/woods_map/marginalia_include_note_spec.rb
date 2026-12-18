@@ -111,4 +111,53 @@ RSpec.describe WoodsMap::Marginalia do
     expect(note.text).to eq('concern Catalog::Formatting, inlined below')
     expect(note.link).to eq('Catalog::Formatting')
   end
+
+  it 'resolves enclosing namespaces against typed concern identity and skips non-concern models' do
+    repository = instance_double(WoodsMap::Repository)
+    allow(repository).to receive(:identifier_types).with('Catalog::Orders::Formatting').and_return(['model'])
+    allow(repository).to receive(:graph_node).with('Catalog::Orders::Formatting', type: 'concern').and_return(nil)
+    allow(repository).to receive(:unit).with('Catalog::Orders::Formatting', type: 'concern').and_return(nil)
+    allow(repository).to receive(:identifier_types).with('Catalog::Formatting').and_return(%w[model concern])
+    unit = { 'identifier' => 'Catalog::Orders::Pricing', 'metadata' => { 'inlined_concerns' => [] } }
+
+    note = described_class.new(unit, lifecycle: nil, repository: repository).for_line('  include Formatting')
+
+    expect(note.text).to eq('concern Catalog::Formatting')
+    expect(note.link).to eq('Catalog::Formatting')
+    expect(note.link_type).to eq('concern')
+    expect(note.layer).to eq('resolved ancestors')
+  end
+
+  it 'does not treat a framework or non-concern dependency as an indexed concern' do
+    repository = instance_double(WoodsMap::Repository)
+    allow(repository).to receive_messages(identifier_types: [], graph_node: nil, unit: nil)
+    unit = {
+      'identifier' => 'Catalog::Order', 'metadata' => { 'inlined_concerns' => [] },
+      'dependencies' => [{ 'target' => 'Catalog::Formatting', 'type' => 'framework', 'via' => 'include' }]
+    }
+    note = described_class.new(unit, lifecycle: nil, repository: repository).for_line('  include Formatting')
+
+    expect([note.text, note.layer, note.link_type]).to eq(['concern Formatting, not in the index', nil, 'concern'])
+  end
+
+  def code_view_rows(unit, repository:, callers: {})
+    WoodsMap::CodeView.new(unit, lens: 'written', references: WoodsMap::References.new(repository, unit),
+                                 marginalia: described_class.new(unit, lifecycle: nil, repository: repository),
+                                 unit_path: ->(id, type) { "/units/#{type}/#{id}" }, callers: callers).rows
+  end
+
+  it 'preserves provenance and caller lines alongside resolved lexical include notes in CodeView' do
+    repository = instance_double(WoodsMap::Repository)
+    allow(repository).to receive(:identifier_types).with('Catalog::Formatting').and_return(['concern'])
+    methods = [{ 'name' => 'total', 'kind' => 'instance', 'line' => 3, 'end_line' => 4, 'owner' => 'Catalog::Order' }]
+    unit = { 'identifier' => 'Catalog::Order', 'type' => 'model', 'file_path' => 'app/models/catalog/order.rb',
+             'source_code' => "class Catalog::Order\n  include Formatting\n  def total\n  end\nend\n",
+             'metadata' => { 'inlined_concerns' => [], 'methods' => methods } }
+    call = WoodsMap::Callers::Call.new(caller: 'Checkout', caller_type: 'service', line: 12,
+                                       method: 'total', confidence: 'verified')
+    rows = code_view_rows(unit, repository: repository, callers: { 'total' => [call] })
+    expect([rows[1].note.text, rows[1].note.layer, rows[1].note.link_type, rows[2].note.text, rows[2].note.links])
+      .to eq(['concern Catalog::Formatting', 'resolved ancestors', 'concern', 'called from 1: Checkout',
+              [['Checkout', '/units/service/Checkout#L12']]])
+  end
 end

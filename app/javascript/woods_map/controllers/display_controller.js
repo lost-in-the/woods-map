@@ -117,7 +117,7 @@ export default class extends Controller {
   // On narrow viewports, jumping to #L12 can horizontally scroll .cvwrap so
   // the start of each line slides under the sticky gutter. Keep scrollLeft at 0.
   resetCodeHorizontalScroll() {
-    if (!/^#L\d+$/.test(window.location.hash)) return
+    if (!/^#L\d+(?:-L\d+)?$/.test(window.location.hash)) return
     const reset = () => {
       const wrap = document.querySelector(".cvwrap")
       if (wrap && wrap.scrollLeft > 0) wrap.scrollLeft = 0

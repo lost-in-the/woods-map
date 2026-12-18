@@ -116,14 +116,15 @@ export default class extends Controller {
   }
 
   // On narrow viewports, wide flowcharts can leave the initial scroll window
-  // over empty canvas (or hide all but one lane); scroll to the leftmost node
-  // when needed and reveal an adjacent lanes table fold on phones.
+  // over empty canvas (or shrink lanes to illegible text); scroll to the
+  // leftmost node when full-size and reveal an adjacent lanes table fold on phones.
   ensureVisibleContent() {
     const scroller = this.scrollerTarget
     const svg = this.canvasTarget.querySelector("svg")
     if (!scroller || !svg) return
     const narrow = scroller.clientWidth > 0 && scroller.clientWidth < 500
-    if (narrow && !this.element.classList.contains("is-fit") && scroller.scrollWidth > scroller.clientWidth + 4) {
+    if (!narrow) return
+    if (!this.element.classList.contains("is-fit") && scroller.scrollWidth > scroller.clientWidth + 4) {
       const scrollerRect = scroller.getBoundingClientRect()
       const items = [...svg.querySelectorAll("g.pele-node, g.pele-cluster")]
       let minLeft = Infinity
@@ -136,10 +137,14 @@ export default class extends Controller {
       if (Number.isFinite(minLeft) && minLeft > scroller.clientWidth * 0.5) {
         scroller.scrollLeft = Math.max(0, minLeft - 16)
       }
-      const fold = this.element.parentElement?.querySelector(":scope > details.lanes-table-fold") ||
-        this.element.closest(".main")?.querySelector("details.lanes-table-fold")
-      if (fold && !fold.open) fold.open = true
     }
+    this.revealLanesTable()
+  }
+
+  revealLanesTable() {
+    const fold = this.element.parentElement?.querySelector(":scope > details.lanes-table-fold") ||
+      this.element.closest(".main")?.querySelector("details.lanes-table-fold")
+    if (fold && !fold.open) fold.open = true
   }
 
   // Name the drawing for assistive technology; the text beside it carries the detail.
@@ -211,6 +216,7 @@ export default class extends Controller {
       this.messageTarget.textContent = `The diagram could not be drawn${reason}. The Mermaid text is shown instead.`
       this.messageTarget.hidden = false
     }
+    this.revealLanesTable()
     console.warn("woods-map: diagram left as text", error)
   }
 }

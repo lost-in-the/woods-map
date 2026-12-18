@@ -137,8 +137,9 @@ html.js .wm .tbl.grouped tr.sub:not(.open){display:none}
 .wm .main.inset{margin-left:var(--s5)}
 /* The tiles share the row between them rather than leaving empty tracks, and a name breaks at its <wbr> before it breaks mid-word. */
 .wm .facts dd{overflow-wrap:break-word}
-/* Expand wrapped inline links vertically across line gaps so multi-line identifiers have no center dead-click zone. */
-.wm .facts dd a,.wm .det dd a{padding-block:1px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+/* Give wrapped tile links a full clickable box so multi-line identifiers have no center dead-click zone. */
+.wm .facts dd a{display:inline-block;vertical-align:top;padding-block:1px}
+.wm .det dd a{padding-block:1px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 /* Keep identifiers whole; oversized segments scroll inside the value rather than the document. */
 .wm .facts .fact-value{overflow-wrap:normal;overflow-x:auto;min-width:0}
 .wm .contents{display:contents}
@@ -362,7 +363,7 @@ html.js .wm .guide .guide-nojs{display:none}
 /* Inline "+N more" disclosures in edge tiles and bounded lists (woods-map#180, #182). */
 .wm .tile-more{display:inline-block;margin-left:var(--s1);vertical-align:baseline}
 .wm .tile-more[open]{display:block;margin-left:0;margin-top:var(--s1)}
-.wm .tile-more > summary.tile-more-toggle{display:inline-block;padding:2px 4px;margin:-2px -4px;list-style:none;cursor:pointer;color:var(--link);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--link) 55%,transparent);text-underline-offset:3px}
+.wm .tile-more > summary.tile-more-toggle{display:inline-block;padding:2px 0;margin:0;list-style:none;cursor:pointer;color:var(--link);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--link) 55%,transparent);text-underline-offset:3px}
 .wm .tile-more > summary.tile-more-toggle::-webkit-details-marker{display:none}
 .wm .tile-more > summary.tile-more-toggle:hover{text-decoration-color:var(--link)}
 .wm .tile-more[open] > summary.tile-more-toggle{color:var(--mut);margin-bottom:var(--s1)}
@@ -444,7 +445,7 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .sheet .sheet-scroll{flex:1;min-height:0;overflow:auto}
 .wm .sheet .tree .filter{position:sticky;top:0;z-index:1;background:var(--panel)}
 .wm .sheet .tree-status{margin:0;padding:0 var(--s4);color:var(--mut);font-size:var(--fs-12)}
-.wm .sheet .tree-status:empty{display:none}
+.wm .sheet .tree-status:empty{display:none!important}
 @container wm (max-width:639px){
   .wm .status{flex-wrap:wrap;height:auto;min-height:32px;row-gap:var(--s1);column-gap:var(--s4);padding-block:var(--s2);white-space:normal}
 }
@@ -585,7 +586,9 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .btn.outline:hover,.wm .btn.outline:focus-visible{background:var(--select-tint);color:var(--bright)}
 .wm .input-group .btn.outline{background:var(--select-tint);border-left-color:var(--rule2);color:var(--select)}
 .wm .input-group .btn.outline:hover,.wm .input-group .btn.outline:focus-visible{background:var(--select);color:var(--bg)}
-/* Clickable line numbers (Code View & Diffs), concern/schema fold links, and walkthrough stop pills. */
+/* Clickable line numbers (Code View & Diffs), source-only selection, concern/schema fold links, and walkthrough stop pills. */
+.wm .cv .heat,.wm .cv .ln,.wm .cv .mg,.wm .cv .fold,.wm .cv .hdr{user-select:none;-webkit-user-select:none}
+.wm .cv .src{user-select:text;-webkit-user-select:text}
 .wm .cv .row[id] > .ln{cursor:pointer}
 .wm .cv .row[id] > .ln:hover{color:var(--link)}
 .wm .ln-link{color:inherit;text-decoration:none}
@@ -1376,7 +1379,8 @@ html.no-js .wm .amb-pop[hidden]{display:block}
    is a sticky canvas gradient at the row's end, not a mask: both rows are sticky bars, and a mask would let the page
    scroll through them. It trails the last item, so at full scroll it covers empty canvas, never a label. */
 @container wm (max-width:959px){
-  .wm .tabs.page-tabs::after,.wm .type-pills.hscroll::after{content:"";position:sticky;right:0;flex:none;align-self:stretch;width:var(--s4);margin-left:calc(-1 * var(--s4));background:linear-gradient(to right,transparent,var(--canvas));pointer-events:none}
+  .wm .tabs.page-tabs.more::after,.wm .type-pills.hscroll.more::after{content:"";position:sticky;right:0;flex:none;align-self:stretch;width:var(--s4);margin-left:calc(-1 * var(--s4));background:linear-gradient(to right,transparent,var(--canvas));pointer-events:none}
+  .wm .tabs.page-tabs.more-left::before{display:none}
   .wm .tabs.page-tabs,.wm .type-pills{padding-right:var(--s4)}
 }
 @container wm (max-width:639px){

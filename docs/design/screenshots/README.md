@@ -184,3 +184,7 @@ Parent follow-up refreshed on the same merged runtime revision: emulated native 
 | table Schema distinct drawn count | [B6-Schema](../boards/B6-Schema.html), D-17 | [1440](wds152-table-schema-1440.png), [960](wds152-table-schema-960.png), [640](wds152-table-schema-640.png), [390](wds152-table-schema-390.png); [provenance and limits](wds152-evidence.json) |
 
 | Trail source-backed reading walkthrough (fresh isolated rails-8.0-large extraction; [receipt](walkthrough-validation.md)) | [Trail contract](../notes/trail.md) | [1440](walkthrough-1440.png), [960](walkthrough-960.png), [640](walkthrough-640.png), [390](walkthrough-390.png), [axe](walkthrough-axe.json) |
+
+## fix(code): preserve source selection and mobile navigation
+
+[Four-width native captures, provenance and limitations](batch3-code/README.md).

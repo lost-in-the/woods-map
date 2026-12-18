@@ -9,7 +9,7 @@ module WoodsMap
   class Marginalia
     # area names the metadata a note reads (a key of WoodsMap::Since::KEYS), so
     # ?since= can mark notes whose metadata moved.
-    Note = Struct.new(:text, :layer, :link, :links, :area, keyword_init: true)
+    Note = Struct.new(:text, :layer, :link, :link_type, :links, :area, keyword_init: true)
 
     ASSOCIATION = /\A\s*(belongs_to|has_many|has_one|has_and_belongs_to_many)\s+:(\w+)/
     CALLBACK = /\A\s*((?:before|after|around)_\w+)\s+:(\w+)/
@@ -105,18 +105,18 @@ module WoodsMap
     def include_note(name)
       written = name.delete_prefix('::')
       if (resolved = resolve_inlined_concern(name, written))
-        display = resolved == written ? name : resolved
-        return Note.new(text: "concern #{display}, inlined below", layer: 'resolved ancestors',
-                        link: resolved, area: :concerns)
+        text = "concern #{resolved == written ? name : resolved}, inlined below"
+        return concern_note(text, resolved, 'resolved ancestors')
       end
-
       if (resolved = resolve_indexed_concern(name, written))
-        display = resolved == written ? name : resolved
-        return Note.new(text: "concern #{display}", layer: 'resolved ancestors',
-                        link: resolved, area: :concerns)
+        return concern_note("concern #{resolved == written ? name : resolved}", resolved, 'resolved ancestors')
       end
 
-      Note.new(text: "concern #{name}, not in the index", layer: nil, link: written, area: :concerns)
+      concern_note("concern #{name}, not in the index", written, nil)
+    end
+
+    def concern_note(text, link, layer)
+      Note.new(text: text, layer: layer, link: link, link_type: 'concern', area: :concerns)
     end
 
     # Match +name+, the constant as an `include` line writes it, against the
@@ -149,7 +149,7 @@ module WoodsMap
     # @return [String, nil] the resolved indexed identifier, or nil
     def resolve_indexed_concern(name, written)
       candidates = name.start_with?('::') ? [written] : lexical_candidates(written)
-      from_dependency(candidates, name, written) || from_repository(candidates)
+      from_dependency(candidates, name, written) || candidates.find { |candidate| indexed_concern?(candidate) }
     end
 
     def lexical_candidates(written)
@@ -164,10 +164,7 @@ module WoodsMap
     end
 
     def from_dependency(candidates, name, written)
-      deps = Array(@unit['dependencies']).select do |dep|
-        dep.is_a?(Hash) && %w[include extend prepend].include?(dep['via'].to_s)
-      end
-      targets = deps.filter_map { |d| d['target'].to_s.presence }.uniq
+      targets = concern_dependency_targets
       match = candidates.find { |candidate| targets.include?(candidate) }
       return match if match
       return nil if name.start_with?('::')
@@ -176,13 +173,31 @@ module WoodsMap
       suffix.one? ? suffix.first : nil
     end
 
-    def from_repository(candidates)
-      return nil unless @repository
+    def concern_dependency_targets
+      Array(@unit['dependencies']).filter_map do |dep|
+        next unless concern_include_dep?(dep)
 
-      candidates.find do |candidate|
-        (@repository.respond_to?(:identifier_types) && Array(@repository.identifier_types(candidate)).any?) ||
-          (@repository.respond_to?(:graph_node) && @repository.graph_node(candidate))
-      end
+        target = dep['target'].to_s.presence
+        target if target && (!@repository || indexed_concern?(target))
+      end.uniq
+    end
+
+    def concern_include_dep?(dep)
+      dep.is_a?(Hash) && dep['type'].to_s == 'concern' && %w[include extend prepend].include?(dep['via'].to_s)
+    end
+
+    def indexed_concern?(candidate)
+      return false unless @repository
+
+      concern_in_types?(candidate) ||
+        (@repository.respond_to?(:graph_node) && !@repository.graph_node(candidate, type: 'concern').nil?) ||
+        (@repository.respond_to?(:unit) && !@repository.unit(candidate, type: 'concern').nil?)
+    rescue IOError
+      false
+    end
+
+    def concern_in_types?(candidate)
+      @repository.respond_to?(:identifier_types) && Array(@repository.identifier_types(candidate)).include?('concern')
     end
   end
 end
