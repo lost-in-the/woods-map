@@ -54,8 +54,8 @@
           <%= render 'woods_map/components/table', label: "Operations of #{el.entry}", min_width: '860px', columns: [{ label: '#', width: '48px' }, { label: 'step', width: '30%', cell_class: 'id inline-links' }, { label: 'operations, with lines', cell_class: 'inline-links' }, { label: 'flags', width: '26%' }],
                 rows: steps.map { |s|
                   all_ops = s.operations.flat_map { |op| [op] + %i[nested then_ops else_ops].flat_map { |k| Array(op[k]) } }
-                  ops = all_ops.reject { |op| op[:unexpanded] }
-                  hidden = all_ops.size - ops.size
+                  ops = s.operations.reject { |op| op[:unexpanded] }
+                  hidden = all_ops.count { |op| op[:unexpanded] }
                   step_flags = @flags.for_step(s)
                   { id: "step-#{s.n}",
                     cells: [s.n.to_s,
@@ -72,6 +72,10 @@
         <% end %>
         <% if trail %><p class="cap"><%= link_to("Follow #{el.entry} across processes in the Trail", trail) %>: pins, flags across units, the pinned graph and what changed together.</p><% end %>
       </section>
+    <% end %>
+    <% if @page.type == 'controller' && el.entry %>
+      <% response_step = el.steps.find { |s| s.label == el.entry } %>
+      <%= render 'woods_map/trails/response_branches', entry: el.entry, source: el.source, operations: response_step&.operations, file: response_step&.file_path %>
     <% end %>
     <%= render 'woods_map/shared/status', items: [@view, 'numbers match the steps', "gen #{gen}"], keys: [[%w[s f l], 'view'], [%w[y], 'copy Mermaid'], [%w[/], 'search']] %>
   </div>

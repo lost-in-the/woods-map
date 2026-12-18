@@ -1,0 +1,1 @@
+- Keep Focus units rows compact with expandable notes, move the affected-table bulk action below the rows, and explain affected units inline.
