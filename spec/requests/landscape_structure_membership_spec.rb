@@ -173,6 +173,18 @@ RSpec.describe 'Landscape structure exact component membership', type: :request 
     expect(browse[:members].map(&:first)).not_to include(*lookalike_units.pluck('identifier'))
   end
 
+  it 'reopens the selected package member page from its Share URL' do
+    stub_const('WoodsMap::Components::MEMBERS_PER_PAGE', 6)
+    original = fetch_document('/woods/landscape/components',
+                              params: { group: 'package', component: 'packs/billing', page: 2, private_note: 'omit' })
+    href = original.at_css('[data-share-target="copyUrl"]')['data-copy-text-value']
+    expect(query_for(href)).to eq('group' => 'package', 'component' => 'packs/billing', 'page' => '2')
+
+    reopened = section_summary(fetch_document(URI.parse(href).request_uri))
+    expect(reopened).to include(heading: a_string_including('packs/billing'),
+                                pager: a_string_including('page 2 of 2'), members: member_links(original))
+  end
+
   it 'serves exact package members directly on the component selector without depending on link labels' do
     document = fetch_document('/woods/landscape/components',
                               params: { group: 'package', component: 'packs/billing' })

@@ -1,19 +1,44 @@
-<%# The Share menu (E-6, E-7): the page's focus URL and copies of the Mermaid
-    text its diagram panels already carry. A native disclosure, so the URL
-    is readable without JavaScript; copy actions need a script. No Markdown
-    or JSON report: those stay with Woods (D-25, D-1). Locals: texts (Array of
-    [label, url] or nil), stable text exports of the page's diagrams in other
-    formats too, listed without a script. %>
-<% url = focus_url %>
+<%# The Share menu (E-6, E-7): the page's sanitized focus URL, an explicit
+    handoff preview of what the URL carries and excludes, and copies of the
+    Mermaid text its diagram panels already carry. A native disclosure, so the
+    URL and preview are readable without JavaScript; copy actions need a script.
+    No Markdown or JSON report: those stay with Woods (D-25, D-1). Locals:
+    texts (Array of [label, url] or nil), stable text exports of the page's
+    diagrams in other formats too, listed without a script. %>
+<% preview = share_preview(unretained_generation: @unretained_generation) %>
+<% url = preview[:url] %>
 <details class="share" data-controller="share" data-action="toggle->share#toggle keydown->share#key">
   <summary class="btn">Share ▾</summary>
   <div class="share-panel" role="group" aria-label="Share this view">
+    <div class="sh-head">
+      <span class="eyebrow">Share this view</span>
+      <button class="tool sh-close" type="button" aria-label="Close share menu" data-share-target="close" data-action="share#close" data-needs-js>Close</button>
+    </div>
     <div class="sh-row">
       <span class="eyebrow">focus URL</span>
       <button class="tool" type="button" data-controller="copy" data-copy-text-value="<%= url %>" data-share-target="copyUrl" data-action="copy#copy" data-needs-js>⎘ copy URL</button>
     </div>
     <code class="sh-url" data-share-target="url"><%= url %></code>
-    <p class="cap sh-carries">The link carries this page and its query: the entry and pins. It does not carry notes, a conclusion or questions. A generation or hop count in the address is applied again on opening, not a frozen copy of what you saw.</p>
+    <dl class="sh-preview">
+      <dt>Shared scope</dt>
+      <dd data-share-target="scope">
+        <span class="sh-scope-text"><%= preview[:scope] %></span>
+        <span class="sh-anchor" data-share-target="anchor" hidden></span>
+      </dd>
+      <dt>Snapshot</dt>
+      <dd data-share-target="snapshot">
+        <strong class="sh-snap-id"><%= preview[:snapshot] %></strong>
+        <span class="sh-snap-note"><%= preview[:snapshot_note] %></span>
+      </dd>
+      <dt>Not shared</dt>
+      <dd>
+        <span><%= preview[:excluded] %></span>
+        <% if preview[:stripped_count].positive? %>
+          <span class="sh-stripped">Omitted <%= preview[:stripped_count] %> non-shareable query <%= 'parameter'.pluralize(preview[:stripped_count]) %>.</span>
+        <% end %>
+      </dd>
+    </dl>
+    <p class="cap sh-carries">The link carries this page and its query: the entry and pins. It does not carry notes, a conclusion or questions, or browser Back state. A generation or hop count in the address is applied again on opening against the retained or current snapshot, not a frozen copy of what you saw.</p>
     <% if local_assigns[:texts].present? %>
       <div class="sh-dia sh-texts"><span class="eyebrow">text</span><% texts.each do |label, href| %><%= link_to label, href, class: 'tool', type: 'text/plain', rel: 'alternate', data: { share_text: true } %><% end %></div>
     <% end %>

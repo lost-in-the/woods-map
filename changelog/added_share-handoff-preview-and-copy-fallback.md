@@ -1,0 +1,3 @@
+- Share menu now previews the exact sanitized focus URL, admitted scope parameters, line anchor or explicit inclusive line range (`#L14` vs `#L3-L8`), pinned snapshot with current-vs-retained reapplication semantics, and explicit exclusions (private local notes, browser Back state, auth tokens, and return parameters).
+  - Non-shareable query parameters (such as `token`, `return_to`, `back`, and unrecognized private parameters) are stripped from shared focus URLs and PR comment links.
+  - Denied clipboard copies now open a visible, selectable manual-copy fallback pre-selected with the exact intended content, honest error status, and keyboard `Escape` / `Select all` / `Close` controls.
