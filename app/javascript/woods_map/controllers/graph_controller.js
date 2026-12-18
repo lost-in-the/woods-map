@@ -32,7 +32,7 @@ import { Controller } from "@hotwired/stimulus"
 // the set the guide panel sends as context; a "woods-map:graph-pick" event
 // carries the set and "woods-map:graph-pick-clear" empties it.
 export default class extends Controller {
-  static targets = ["panel", "canvas", "facts", "status", "message", "fallback", "flowchart", "positions", "resetLayout", "list", "play", "scrub", "scrubFrom", "scrubTo", "window", "openCode"]
+  static targets = ["panel", "canvas", "facts", "status", "message", "fallback", "flowchart", "positions", "resetLayout", "list", "play", "scrub", "scrubFrom", "scrubTo", "window", "openCode", "lensBar", "lensButtons", "lensKey", "legendNote", "edgePicker", "edgePickerTitle", "edgePickerList", "focusZoom"]
   static values = { url: String, unitUrl: String, codeUrl: String, label: String, generation: Number, cache: String, blast: Array, emphasis: String, flow: Object, timeline: Array, pick: Boolean, fitAll: Boolean }
 
   static POSITIONS_KEY = "woods-map:graph-positions"
@@ -46,7 +46,26 @@ export default class extends Controller {
   // The direction in the facts line, as the direction control names it (PlainWords::DIRECTION).
   static DIRECTION_WORDS = { both: "both", dependents: "used by", dependencies: "uses" }
   static MAX_ZOOM = 1.6
+  static FOCUS_MAX_ZOOM = 1.45
   static FIT_ZOOM = 0.02
+  static LENSES = {
+    type: {
+      key: "type", label: "Type", field: null,
+      note: "Position = layout only · tint = unit type · height = PageRank weight · absence reflects this snapshot slice only, not dead code or runtime coverage"
+    },
+    pagerank: {
+      key: "pagerank", label: "Weight", field: "pagerank", scale: "sqrt", unit: "", missing: "not indexed",
+      note: "Position = layout only · fill = PageRank weight (low to high, dashed = not indexed) · outlines keep focus/change/flow cues · identifier-scoped in this snapshot"
+    },
+    churn: {
+      key: "churn", label: "Churn", field: "commit_count", scale: "log", unit: "commits in published window", missing: "not recorded in this commit window",
+      note: "Position = layout only · fill = commits in published window (low to high, dashed = not recorded) · outlines keep focus/change/flow cues · 0 reflects this published window only (does not by itself establish history availability or inactivity), not dead code or runtime coverage"
+    },
+    loc: {
+      key: "loc", label: "Size", field: "loc", scale: "log", unit: "source-file nonblank LOC", missing: "not indexed",
+      note: "Position = layout only · fill = source-file nonblank LOC (low to high, dashed = not indexed; shared across units in the same file) · outlines keep focus/change/flow cues · reflects this snapshot only"
+    }
+  }
 
   connect() {
     this.picked = new Map()
@@ -74,12 +93,9 @@ export default class extends Controller {
 
   restyle() {
     if (!this.cy || !this.payload) return
-    const palette = this.palette(this.payload.elements.nodes)
+    this.typePalette = this.palette(this.payload.elements.nodes)
     this.cy.batch(() => {
-      this.cy.nodes().forEach((node) => {
-        const tone = palette.get(this.byId.get(node.id())?.type)
-        if (tone) node.data({ fill: tone.fill, border: tone.border })
-      })
+      this.applyLensColors(this.activeLens || "type")
       this.cy.style(this.stylesheet(this.font()))
     })
   }
@@ -162,29 +178,45 @@ export default class extends Controller {
     const nodes = data.elements.nodes
     const edges = data.elements.edges
     this.byId = new Map(nodes.map((node) => [node.data.id, node.data]))
+    this.byEdgeId = new Map(edges.map((edge) => [edge.data.id, edge.data]))
+    this.edgesByPair = new Map()
+    for (const edge of edges) {
+      const key = this.constructor.pairKey(edge.data.source, edge.data.target)
+      if (!this.edgesByPair.has(key)) this.edgesByPair.set(key, [])
+      this.edgesByPair.get(key).push(edge.data)
+    }
     this.byIdentity = new Map(nodes.map((node) => [this.constructor.identity(node.data), node.data.id]))
     this.focusId = nodes.find((node) => node.data.focus)?.data.id || nodes[0]?.data.id
+    this.selectedEdgeId = null
+    this.previousViewport = null
+    this.focusZoomTargetId = null
+    this.activeLens = "type"
+    this.availableLenses = this.constructor.availableLenses(nodes)
     const hidden = new Map((data.truncation?.boundaries || []).map((b) => [b.node_id, b]))
     const palette = this.palette(nodes)
+    this.typePalette = palette
     const font = this.font()
     const ranks = nodes.map((node) => node.data.pagerank).filter((rank) => typeof rank === "number")
     const maxRank = Math.max(0, ...ranks)
+    const shortLabels = this.constructor.abbreviateLabels(nodes)
+    this.shortLabels = shortLabels
 
     const elements = []
     for (const node of nodes) {
       const d = node.data
-      const meta = [d.type_label || d.type, d.hub ? "key unit" : null, d.cycle ? "cycle" : null].filter(Boolean).join(" · ")
+      const meta = [d.type_label || d.type, d.hub ? "key unit" : null, d.cycle ? "cycle" : null, d.bridge_score != null ? "bridge" : null].filter(Boolean).join(" · ")
       const boundary = hidden.get(d.id)
       const more = boundary && boundary.hidden_nodes > 0
         ? `  +${boundary.hidden_nodes} hidden`
         : (boundary && boundary.hidden_edges > 0 ? `  +${boundary.hidden_edges} edges` : "")
-      const name = d.label.length > 44 ? `${d.label.slice(0, 43)}…` : d.label
-      const width = Math.ceil(Math.max(this.measure(name, font), this.measure(meta + more, font))) + 26
+      const name = shortLabels.get(d.id) || d.label
+      const measureFont = d.focus ? { ...font, css: `bold ${font.css}` } : font
+      const width = Math.ceil(Math.max(this.measure(name, measureFont), this.measure(meta + more, measureFont))) + 26
       const weight = maxRank > 0 && typeof d.pagerank === "number" ? Math.sqrt(d.pagerank / maxRank) : 0
       const tone = palette.get(d.type)
       elements.push({
         group: "nodes",
-        data: { id: d.id, label: `${meta}${more}\n${name}`, w: width, h: Math.round(40 + 16 * weight), fill: tone.fill, border: tone.border },
+        data: { id: d.id, label: `${meta}${more}\n${name}`, fullLabel: d.label || d.identifier, w: width, h: Math.round(40 + 16 * weight), fill: tone.fill, border: tone.border },
         classes: [d.focus ? "focus" : "", boundary ? "boundary" : ""].join(" ").trim()
       })
     }
@@ -243,8 +275,11 @@ export default class extends Controller {
       if (this.pickValue && pointer && (pointer.shiftKey || pointer.ctrlKey || pointer.metaKey)) this.togglePick(event.target.id())
       else this.open(event.target.id())
     })
+    this.cy.on("tap", "edge", (event) => this.handleEdgeTap(event))
     this.cy.on("mouseover", "node", (event) => { this.canvasTarget.style.cursor = "pointer"; this.light(event.target) })
-    this.cy.on("mouseout", "node", () => { this.canvasTarget.style.cursor = ""; this.light(this.cy.nodes(".sel")) })
+    this.cy.on("mouseout", "node", () => { this.canvasTarget.style.cursor = ""; this.restoreLighting() })
+    this.cy.on("mouseover", "edge", () => { this.canvasTarget.style.cursor = "pointer" })
+    this.cy.on("mouseout", "edge", () => { this.canvasTarget.style.cursor = "" })
     this.cy.on("grab", "node", () => { this.canvasTarget.classList.add("is-grabbing") })
     this.cy.on("free", "node", () => { this.canvasTarget.classList.remove("is-grabbing") })
     this.cy.on("mousedown", (event) => { if (event.target === this.cy) this.canvasTarget.classList.add("is-grabbing") })
@@ -254,6 +289,9 @@ export default class extends Controller {
     this.tint()
     this.overlayFlow()
     this.showScrub()
+    this.renderLensBar()
+    this.syncLensUI()
+    this.closeEdgePicker({ restoreFocus: false })
     this.picked.forEach((_, id) => this.cy.getElementById(id).addClass("pick"))
 
     marks.cytoscape = performance.now() - started
@@ -364,13 +402,22 @@ export default class extends Controller {
       const linked = (near.get(id) || []).filter((other) => toward.includes(column.get(other)))
       return linked.length ? linked.reduce((sum, other) => sum + y.get(other), 0) / linked.length : y.get(id)
     }
+    const metaById = new Map(nodes.map(({ data }) => [data.id, data]))
+    const compareNodeId = (a, b) => {
+      const da = metaById.get(a), db = metaById.get(b)
+      const ia = da?.identifier || a, ib = db?.identifier || b
+      if (ia !== ib) return ia < ib ? -1 : 1
+      const ta = da?.type || "", tb = db?.type || ""
+      if (ta !== tb) return ta < tb ? -1 : 1
+      return a < b ? -1 : (a > b ? 1 : 0)
+    }
     const sweep = (order, both) => {
       for (const c of order) {
         if (!columns.has(c)) continue
         const toward = c === 0 ? [-1, 1] : (both ? [c - 1, c + 1] : [c > 0 ? c - 1 : c + 1])
         const ids = c === 0 ? columns.get(c).filter((id) => id !== focusId) : columns.get(c)
         const centre = new Map(ids.map((id) => [id, mean(id, toward)]))
-        ids.sort((a, b) => centre.get(a) - centre.get(b) || y.get(a) - y.get(b))
+        ids.sort((a, b) => centre.get(a) - centre.get(b) || y.get(a) - y.get(b) || compareNodeId(a, b))
         if (c === 0) columns.set(0, [...ids, focusId])
         place(c)
       }
@@ -457,7 +504,10 @@ export default class extends Controller {
       if (!lines.has(line)) lines.set(line, [])
       lines.get(line).push([trunk, t.y])
     }
-    for (const list of lines.values()) list.sort((p, q) => p[1] - q[1]).forEach(([trunk], i) => slot.set(trunk, i % SLOTS))
+    for (const list of lines.values()) {
+      list.sort((p, q) => p[1] - q[1] || (p[0] < q[0] ? -1 : (p[0] > q[0] ? 1 : 0)))
+        .forEach(([trunk], i) => slot.set(trunk, i % SLOTS))
+    }
 
     const routes = new Map()
     for (const [key, group] of pairs) {
@@ -488,11 +538,229 @@ export default class extends Controller {
   // One label for the edges between two units, in plain words (PlainWords): the
   // published mechanism's via_label, the raw via only when the label is absent.
   static pairLabel(group) {
-    const vias = [...new Set(group.map((data) => data.via_label || data.via))]
+    const vias = [...new Set(group.map((data) => data.via_label || data.via))].sort((a, b) => (a < b ? -1 : (a > b ? 1 : 0)))
     if (vias.length === 1) return group.length > 1 ? `${vias[0]} ×${group.length}` : vias[0]
     const two = `${vias[0]}, ${vias[1]}`
     if (vias.length === 2 && two.length <= 24) return two
     return `${vias[0]} +${vias.length - 1}`
+  }
+
+  static pairKey(source, target) {
+    return source < target ? `${source}\u0000${target}` : `${target}\u0000${source}`
+  }
+
+  static availableLenses(nodes) {
+    const lenses = ["type"]
+    for (const key of ["pagerank", "churn", "loc"]) {
+      const field = this.LENSES[key].field
+      if (nodes.some(({ data }) => typeof data?.[field] === "number" && Number.isFinite(data[field]))) {
+        lenses.push(key)
+      }
+    }
+    return lenses
+  }
+
+  // Deterministic namespace/path abbreviation: preserves the distinguishing
+  // leaf identifier (never truncating from the right over a namespace prefix)
+  // and disambiguates collisions across drawn nodes. Full identifiers stay in
+  // node data, status announcements and the edge list.
+  static abbreviateLabels(nodes, maxLength = 44) {
+    const fullOf = (d) => String(d.label || d.identifier || "")
+    const resolved = new Map()
+    const byShort = new Map()
+    for (const { data } of nodes) {
+      const short = this.abbreviateOne(fullOf(data), maxLength)
+      resolved.set(data.id, short)
+      if (!byShort.has(short)) byShort.set(short, [])
+      byShort.get(short).push(data)
+    }
+    const lockedIds = new Set()
+    for (const group of byShort.values()) {
+      const distinctFull = new Set(group.map(fullOf))
+      if (distinctFull.size < 2) {
+        for (const d of group) lockedIds.add(d.id)
+      }
+    }
+    for (const group of byShort.values()) {
+      const distinctFull = new Set(group.map(fullOf))
+      if (distinctFull.size < 2) continue
+      for (const [id, label] of this.disambiguateGroup(group, maxLength)) {
+        resolved.set(id, label)
+      }
+    }
+    // Global uniqueness pass: ensure no two nodes with distinct full identifiers
+    // share a resolved label, including cross-group collisions and collisions with
+    // originally unique labels.
+    for (let pass = 0; pass < 3; pass += 1) {
+      const byResolved = new Map()
+      for (const { data } of nodes) {
+        const label = resolved.get(data.id)
+        if (!byResolved.has(label)) byResolved.set(label, [])
+        byResolved.get(label).push(data)
+      }
+      const collisions = [...byResolved.entries()].filter(([, group]) => new Set(group.map(fullOf)).size >= 2)
+      if (!collisions.length) break
+      const taken = new Set(resolved.values())
+      for (const [label, group] of collisions) {
+        const locked = group.filter((d) => lockedIds.has(d.id))
+        const mutable = locked.length ? group.filter((d) => !lockedIds.has(d.id)) : group
+        const groupTaken = new Set(taken)
+        if (!locked.length) groupTaken.delete(label)
+        for (const [id, next] of this.disambiguateGroup(mutable, maxLength, groupTaken, resolved)) {
+          resolved.set(id, next)
+          taken.add(next)
+        }
+      }
+    }
+    return resolved
+  }
+
+  static abbreviateOne(full, maxLength = 44) {
+    if (full.length <= maxLength) return full
+    if (full.includes("::")) {
+      const parts = full.split("::")
+      const leaf = parts[parts.length - 1]
+      for (let keep = parts.length - 1; keep >= 1; keep -= 1) {
+        const prefix = parts.slice(0, parts.length - keep).map((part) => part.slice(0, 1))
+        const candidate = [...prefix, ...parts.slice(parts.length - keep)].join("::")
+        if (candidate.length <= maxLength) return candidate
+      }
+      if (leaf.length + 3 <= maxLength) return `…::${leaf}`
+      const avail = Math.max(8, maxLength - 4)
+      const head = Math.ceil(avail / 2)
+      const tail = avail - head
+      return `…::${leaf.slice(0, head)}…${leaf.slice(-tail)}`
+    }
+    if (full.includes("/")) {
+      const verbMatch = full.match(/^([A-Z]+ )(\/.*)$/)
+      const prefix = verbMatch ? verbMatch[1] : ""
+      const rest = verbMatch ? verbMatch[2] : full
+      const leadingSlash = rest.startsWith("/") ? "/" : ""
+      const parts = rest.replace(/^\/+/, "").split("/").filter(Boolean)
+      if (parts.length > 1) {
+        const leaf = parts[parts.length - 1]
+        for (let keep = parts.length - 1; keep >= 1; keep -= 1) {
+          const headParts = parts.slice(0, parts.length - keep).map((part) => part.slice(0, 1))
+          const candidate = `${prefix}${leadingSlash}${[...headParts, ...parts.slice(parts.length - keep)].join("/")}`
+          if (candidate.length <= maxLength) return candidate
+        }
+        const shortLeaf = `${prefix}${leadingSlash}…/${leaf}`
+        if (shortLeaf.length <= maxLength) return shortLeaf
+      }
+    }
+    const head = Math.ceil((maxLength - 1) / 2)
+    const tail = maxLength - 1 - head
+    return `${full.slice(0, head)}…${full.slice(-tail)}`
+  }
+
+  static disambiguateGroup(group, maxLength = 44, taken = null, current = null) {
+    const resolved = new Map()
+    const fullOf = (d) => String(d.label || d.identifier || "")
+    const sep = group.length > 1 && group.every((d) => fullOf(d).includes("::"))
+      ? "::"
+      : (group.length > 1 && group.every((d) => fullOf(d).includes("/")) ? "/" : null)
+    if (sep) {
+      const split = group.map((d) => ({ d, parts: fullOf(d).split(sep) }))
+      const maxDepth = Math.max(...split.map((item) => item.parts.length))
+      let diffFromRight = -1
+      for (let offset = 2; offset <= maxDepth; offset += 1) {
+        const values = new Set(split.map((item) => item.parts[item.parts.length - offset] || ""))
+        if (values.size > 1) { diffFromRight = offset; break }
+      }
+      if (diffFromRight > 0) {
+        for (const { d, parts } of split) {
+          const idx = Math.max(0, parts.length - diffFromRight)
+          const leaf = parts[parts.length - 1]
+          const seg = parts[idx]
+          let candidate = idx === parts.length - 2
+            ? `${idx > 0 ? `…${sep}` : ""}${seg}${sep}${leaf}`
+            : `${idx > 0 ? `…${sep}` : ""}${seg}${sep}…${sep}${leaf}`
+          if (candidate.length > maxLength) {
+            const room = Math.max(6, maxLength - leaf.length - sep.length - 4)
+            candidate = `…${sep}${seg.slice(0, room)}…${sep}${leaf}`
+          }
+          resolved.set(d.id, candidate)
+        }
+        const counts = new Map()
+        for (const val of resolved.values()) counts.set(val, (counts.get(val) || 0) + 1)
+        const allDistinct = [...counts.values()].every((c) => c === 1)
+        const noneTaken = !taken || [...resolved.values()].every((val) => !taken.has(val))
+        if (allDistinct && noneTaken) return resolved
+      }
+    }
+    const sorted = [...group].sort((a, b) => (fullOf(a) < fullOf(b) ? -1 : (fullOf(a) > fullOf(b) ? 1 : (a.id < b.id ? -1 : 1))))
+    const typesDiffer = sorted.length > 1 && new Set(sorted.map((d) => d.type_label || d.type)).size === sorted.length
+    const used = new Set()
+    const fitSuffix = (base, suffix) => (
+      base.length + suffix.length <= maxLength
+        ? `${base}${suffix}`
+        : `${base.slice(0, Math.max(8, maxLength - suffix.length - 1))}…${suffix}`
+    )
+    sorted.forEach((d, idx) => {
+      const base = resolved.get(d.id) || current?.get(d.id) || this.abbreviateOne(fullOf(d), maxLength)
+      let candidate = null
+      if (typesDiffer) {
+        const typed = fitSuffix(base, ` (${d.type_label || d.type})`)
+        if (!taken?.has(typed) && !used.has(typed)) candidate = typed
+      }
+      let n = idx + 1
+      while (!candidate) {
+        const numbered = fitSuffix(base, ` #${n}`)
+        if (!taken?.has(numbered) && !used.has(numbered)) candidate = numbered
+        n += 1
+      }
+      used.add(candidate)
+      resolved.set(d.id, candidate)
+    })
+    return resolved
+  }
+
+  // Bounded focus magnification scale for narrow/touch screens: fits the
+  // selected card (including rendered label bounds) inside the available
+  // canvas width with margin for incident edges, capped at FOCUS_MAX_ZOOM
+  // (1.45×, clamped to MAX_ZOOM) and scaling down for wide cards rather than
+  // forcing a minimum zoom that clips on 390px viewports.
+  static focusScale(canvasWidth, nodeWidth) {
+    const width = Math.max(1, canvasWidth || 390)
+    const margin = Math.min(48, Math.floor(width * 0.2))
+    const usable = Math.max(1, width - margin)
+    const targetWidth = Math.max(1, nodeWidth || 160)
+    const raw = usable / targetWidth
+    return Math.min(this.MAX_ZOOM, this.FOCUS_MAX_ZOOM, Math.max(this.FIT_ZOOM, raw))
+  }
+
+  static pointToSegmentDistance(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1
+    const dy = y2 - y1
+    const lenSq = dx * dx + dy * dy
+    if (lenSq === 0) return Math.hypot(px - x1, py - y1)
+    const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq))
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
+  }
+
+  // Sample Cytoscape's chained quadratic Bézier curve (used by self-loops,
+  // bezier and multibezier edges) from its public rendered endpoints and
+  // control points. Intermediate join points sit halfway between consecutive
+  // control points, matching the vendored renderer's quadraticCurveTo loop.
+  static sampleQuadraticChain(src, controls, tgt, stepsPerSegment = 12) {
+    const pts = [src]
+    let start = src
+    for (let i = 0; i < controls.length; i += 1) {
+      const ctrl = controls[i]
+      const end = i + 1 < controls.length
+        ? { x: (ctrl.x + controls[i + 1].x) / 2, y: (ctrl.y + controls[i + 1].y) / 2 }
+        : tgt
+      for (let s = 1; s <= stepsPerSegment; s += 1) {
+        const t = s / stepsPerSegment
+        const u = 1 - t
+        pts.push({
+          x: u * u * start.x + 2 * u * t * ctrl.x + t * t * end.x,
+          y: u * u * start.y + 2 * u * t * ctrl.y + t * t * end.y
+        })
+      }
+      start = end
+    }
+    return pts
   }
 
   stylesheet(font) {
@@ -516,6 +784,10 @@ export default class extends Controller {
       // selection hue, a heavier ring and a bold name.
       { selector: "node.focus", style: { "background-color": focusFill, "border-color": t.select, "border-width": 3, color: t.bright, "font-weight": "bold" } },
       { selector: "node.boundary", style: { "border-style": "dashed" } },
+      // In metric lenses only, dashes are reserved for unknown metrics; known
+      // boundary nodes switch to solid while keeping their +hidden label text.
+      { selector: "node.metric-lens.boundary", style: { "border-style": "solid" } },
+      { selector: "node.metric-unknown, node.metric-lens.boundary.metric-unknown", style: { "border-style": "dashed" } },
       { selector: "node.br1", style: { "border-color": t.hot, "border-width": 2.5 } },
       { selector: "node.br2", style: { "border-color": t.mod, "border-width": 2 } },
       { selector: "node.chg", style: { "background-color": changedFill, "border-color": t.mod, "border-width": 2.5, color: t.bright } },
@@ -523,7 +795,13 @@ export default class extends Controller {
       { selector: "node.flow", style: { "border-color": t.link, "border-width": 2.5 } },
       { selector: "node.flowcur", style: { "border-color": t.link, "border-width": 4, "overlay-color": t.link, "overlay-opacity": 0.16, "overlay-padding": 5, color: t.bright } },
       { selector: "node.sel", style: { "border-color": t.select, "border-width": 3, "overlay-color": t.select, "overlay-opacity": 0.12, "overlay-padding": 4, color: t.bright } },
+      // Keep changed/timeline border hue when selected while selection retains its overlay and width.
+      { selector: "node.sel.chg, node.sel.tl", style: { "border-color": t.mod } },
       { selector: "node.pick", style: { "border-style": "double", "border-color": t.select, "border-width": 5 } },
+      // Explicit metric-lens fill precedence (D-32): when a metric lens is active,
+      // fill always encodes the active metric (or neutral panel for unknown), while
+      // focus, selection, blast/change, timeline and flow keep their border/overlay cues.
+      { selector: "node.metric-lens", style: { "background-color": "data(fill)" } },
       { selector: "edge", style: { width: 1, "line-color": t.dim, "curve-style": "haystack", "haystack-radius": 0 } },
       { selector: "edge.detail", style: {
         "target-arrow-color": t.dim, "target-arrow-shape": "triangle", "arrow-scale": 0.8,
@@ -764,10 +1042,57 @@ tintWindow(from, to) {
 
   fit() {
     if (!this.cy) return
+    this.previousViewport = null
+    this.focusZoomTargetId = null
+    this.cy.minZoom(this.floor())
     const focus = this.cy.getElementById(this.focusId)
-    if (!focus.nonempty()) { this.cy.fit(undefined, 21); return }
+    if (!focus.nonempty()) { this.cy.fit(undefined, 21); this.syncFocusZoom(false); return }
     const box = this.cy.nodes().boundingBox({ includeLabels: false, includeOverlays: false })
     this.cy.viewport(this.constructor.view(box, this.cy.nodes().map((node) => node.position()), focus.position(), this.cy.width(), this.cy.height(), this.floor()))
+    this.syncFocusZoom(false)
+  }
+
+  // Bounded focus magnification for narrow/touch screens: centres on the
+  // selected unit at a width-fitted scale (including rendered label bounds,
+  // capped at FOCUS_MAX_ZOOM) with incident-edge margin, toggling back to the
+  // previous viewport.
+  focusZoom() {
+    if (!this.cy) return
+    if (this.focusZoomActive) {
+      const previous = this.previousViewport
+      this.previousViewport = null
+      this.focusZoomTargetId = null
+      this.cy.minZoom(this.floor())
+      if (previous) {
+        this.cy.viewport(previous)
+        this.syncFocusZoom(false)
+        if (this.hasStatusTarget) this.statusTarget.textContent = "Returned to previous view."
+      } else {
+        this.fit()
+        if (this.hasStatusTarget) this.statusTarget.textContent = "Returned to fitted view."
+      }
+      return
+    }
+    const targetId = this.selectedId || this.focusId
+    const node = this.cy.getElementById(targetId)
+    if (!node.nonempty()) return
+    const cardBox = node.boundingBox({ includeLabels: true, includeOverlays: false })
+    const cardWidth = Math.max(node.outerWidth(), cardBox.w)
+    const scale = this.constructor.focusScale(this.cy.width(), cardWidth)
+    this.previousViewport = { zoom: this.cy.zoom(), pan: { ...this.cy.pan() } }
+    this.cy.minZoom(Math.min(this.floor(), scale))
+    this.cy.zoom({ level: scale, position: node.position() })
+    this.cy.center(node)
+    this.focusZoomTargetId = targetId
+    this.syncFocusZoom(true)
+    this.announce(targetId, `focused at ${scale.toFixed(2)}×`)
+  }
+
+  syncFocusZoom(active) {
+    this.focusZoomActive = Boolean(active)
+    if (this.hasFocusZoomTarget) {
+      this.focusZoomTarget.setAttribute("aria-pressed", String(this.focusZoomActive))
+    }
   }
 
   // The fitted view with this unit in the middle of the canvas. The zoom
@@ -832,8 +1157,393 @@ tintWindow(from, to) {
 
   zoom(factor) {
     if (!this.cy) return
+    this.previousViewport = null
+    this.focusZoomTargetId = null
+    this.cy.minZoom(this.floor())
     const extent = this.cy.extent()
     this.cy.zoom({ level: this.cy.zoom() * factor, position: { x: (extent.x1 + extent.x2) / 2, y: (extent.y1 + extent.y2) / 2 } })
+    this.syncFocusZoom(false)
+  }
+
+  // --- fixed-frame metric lenses ------------------------------------------
+  // Switching lenses changes only fill/border encoding and the key: node
+  // positions, box sizes, zoom, pan, selection and hit targets never move.
+  // Missing metrics remain unknown (dashed neutral), never coerced to zero.
+  renderLensBar() {
+    if (!this.hasLensBarTarget || !this.hasLensButtonsTarget) return
+    const available = this.availableLenses || ["type"]
+    if (available.length < 2) {
+      this.lensBarTarget.hidden = true
+      this.lensButtonsTarget.replaceChildren()
+      return
+    }
+    this.lensBarTarget.hidden = false
+    const buttons = available.map((key) => {
+      const spec = this.constructor.LENSES[key]
+      const button = document.createElement("button")
+      button.type = "button"
+      button.dataset.lens = key
+      button.dataset.action = "graph#pickLens"
+      button.setAttribute("aria-pressed", String(key === this.activeLens))
+      button.textContent = spec.label
+      return button
+    })
+    this.lensButtonsTarget.replaceChildren(...buttons)
+  }
+
+  pickLens(event) {
+    const lens = event.currentTarget?.dataset?.lens
+    if (lens) this.setLens(lens)
+  }
+
+  setLens(lens, { announce = true } = {}) {
+    if (!this.cy || !this.availableLenses?.includes(lens)) return
+    this.activeLens = lens
+    this.element.dataset.graphLens = lens
+    this.cy.batch(() => this.applyLensColors(lens))
+    this.syncLensUI()
+    if (this.payload?.truncation?.truncated) this.facts()
+    if (!announce) return
+    const spec = this.constructor.LENSES[lens]
+    if (this.selectedEdgeId) {
+      this.announceEdge(this.selectedEdgeId, `${spec.label} lens active`)
+    } else {
+      this.announce(this.selectedId || this.focusId, `${spec.label} lens active`)
+    }
+  }
+
+  applyLensColors(lens) {
+    if (!this.cy) return
+    const spec = this.constructor.LENSES[lens] || this.constructor.LENSES.type
+    if (!spec.field) {
+      this.cy.nodes().forEach((node) => {
+        node.removeClass("metric-lens metric-unknown")
+        const tone = this.typePalette?.get(this.byId?.get(node.id())?.type)
+        if (tone) node.data({ fill: tone.fill, border: tone.border })
+      })
+      return
+    }
+    const values = []
+    for (const d of this.byId.values()) {
+      const v = d?.[spec.field]
+      if (typeof v === "number" && Number.isFinite(v)) values.push(v)
+    }
+    const min = values.length ? Math.min(...values) : 0
+    const max = values.length ? Math.max(...values) : 0
+    const t = this.tokens()
+    const panel = this.rgb(t.panel)
+    const link = this.rgb(t.link)
+    const mod = this.rgb(t.mod)
+    const hot = this.rgb(t.hot)
+    const stepColor = (ratio) => {
+      if (!panel) return { fill: t.panel, border: t.rule2 }
+      if (ratio < 0.25) return { fill: link ? this.mix(link, panel, 0.12) : t.panel, border: link ? this.mix(link, panel, 0.45) : t.rule2 }
+      if (ratio < 0.55) return { fill: mod ? this.mix(mod, panel, 0.20) : t.panel, border: mod ? this.mix(mod, panel, 0.60) : t.rule2 }
+      if (ratio < 0.85) return { fill: hot ? this.mix(hot, panel, 0.28) : t.panel, border: hot ? this.mix(hot, panel, 0.74) : t.rule2 }
+      return { fill: hot ? this.mix(hot, panel, 0.40) : t.panel, border: hot ? this.mix(hot, panel, 0.92) : t.hot }
+    }
+    const normalize = (v) => {
+      if (max <= min) return max === 0 ? 0 : 0.5
+      if (spec.scale === "log") return Math.log1p(v - min) / Math.log1p(max - min)
+      return Math.sqrt((v - min) / (max - min))
+    }
+    this.cy.nodes().forEach((node) => {
+      node.addClass("metric-lens")
+      const d = this.byId?.get(node.id())
+      const v = d?.[spec.field]
+      if (typeof v !== "number" || !Number.isFinite(v)) {
+        node.addClass("metric-unknown")
+        node.data({ fill: t.panel, border: t.dim })
+        return
+      }
+      node.removeClass("metric-unknown")
+      node.data(stepColor(normalize(v)))
+    })
+  }
+
+  syncLensUI() {
+    const spec = this.constructor.LENSES[this.activeLens || "type"] || this.constructor.LENSES.type
+    if (this.hasLensButtonsTarget) {
+      this.lensButtonsTarget.querySelectorAll("button[data-lens]").forEach((button) => {
+        button.setAttribute("aria-pressed", String(button.dataset.lens === spec.key))
+      })
+    }
+    if (this.hasLensKeyTarget) {
+      this.lensKeyTarget.hidden = spec.key === "type"
+      this.lensKeyTarget.dataset.activeLens = spec.key
+      this.lensKeyTarget.querySelectorAll("[data-lens-key]").forEach((el) => {
+        el.setAttribute("aria-hidden", String(spec.key === "type" || el.dataset.lensKey !== spec.key))
+      })
+    }
+    const noteEl = this.hasLegendNoteTarget ? this.legendNoteTarget : this.panelTarget?.querySelector(".legend .lg-note")
+    if (noteEl) noteEl.textContent = spec.note
+  }
+
+  metricSummary(d) {
+    const spec = this.constructor.LENSES[this.activeLens || "type"]
+    if (!spec?.field) return null
+    const v = d?.[spec.field]
+    if (typeof v !== "number" || !Number.isFinite(v)) return `${spec.label.toLowerCase()}: ${spec.missing}`
+    if (spec.key === "pagerank") return `weight ${v.toFixed(3)}`
+    if (spec.key === "churn") {
+      if (v === 0) return "churn: 0 commits in published window (does not establish history availability or inactivity)"
+      return `churn: ${v} ${v === 1 ? "commit" : "commits"} in published window`
+    }
+    return `${spec.label.toLowerCase()}: ${v} ${spec.unit}`.trim()
+  }
+
+  // --- owned reachable edge / bridge picking ------------------------------
+  // Parallel edges and overlapping taxi trunks never depend on draw order:
+  // tapping an ambiguous hit region (or pressing `e` on a unit) opens an
+  // accessible picker where every edge owns its own clickable button.
+  handleEdgeTap(event) {
+    const tapped = event.target
+    if (!tapped?.nonempty?.()) return
+    const candidates = this.edgesNearTap(tapped, event.renderedPosition)
+    if (!candidates.length) return
+    if (candidates.length === 1) {
+      this.selectEdge(candidates[0].id)
+      this.renderEdgePicker(candidates, { heading: "Selected edge", focus: false })
+      return
+    }
+    this.renderEdgePicker(candidates, { heading: `${candidates.length} edges here — pick one`, focus: true })
+    if (this.hasStatusTarget) {
+      this.statusTarget.textContent = `${candidates.length} parallel or overlapping edges at this target. Choose one from the edge picker below.`
+    }
+  }
+
+  edgesNearTap(tapped, renderedPos) {
+    const found = new Map()
+    const tappedData = this.byEdgeId?.get(tapped.id())
+    if (tappedData) {
+      const pair = this.edgesByPair?.get(this.constructor.pairKey(tappedData.source, tappedData.target)) || [tappedData]
+      for (const edgeData of pair) found.set(edgeData.id, edgeData)
+    }
+    if (renderedPos && this.cy) {
+      const coarse = window.matchMedia?.("(pointer: coarse)")?.matches
+      const radius = coarse ? 16 : 10
+      this.cy.edges().forEach((edge) => {
+        if (found.has(edge.id())) return
+        const pts = this.edgePolyline(edge)
+        for (let i = 1; i < pts.length; i += 1) {
+          const dist = this.constructor.pointToSegmentDistance(renderedPos.x, renderedPos.y, pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y)
+          if (dist <= radius) {
+            const data = this.byEdgeId?.get(edge.id())
+            if (data) found.set(data.id, data)
+            break
+          }
+        }
+      })
+    }
+    return [...found.values()].sort((a, b) => this.compareEdgeData(a, b))
+  }
+
+  edgePolyline(edge) {
+    const finite = (pt) => pt && Number.isFinite(pt.x) && Number.isFinite(pt.y)
+    let src = null
+    let tgt = null
+    try { src = edge.renderedSourceEndpoint?.() } catch (_error) { /* omit before layout */ }
+    try { tgt = edge.renderedTargetEndpoint?.() } catch (_error) { /* omit before layout */ }
+    if (!finite(src) || !finite(tgt)) return []
+    const isLoop = Boolean(edge.isLoop?.())
+    let controls = null
+    try {
+      const raw = edge.renderedControlPoints?.()
+      if (Array.isArray(raw)) {
+        const valid = raw.filter(finite)
+        if (valid.length) controls = valid
+      }
+    } catch (_error) { /* not a bezier or loop edge */ }
+    if (controls) return this.constructor.sampleQuadraticChain(src, controls, tgt)
+    if (isLoop) return []
+    const pts = [src]
+    try {
+      const segs = edge.renderedSegmentPoints?.()
+      if (Array.isArray(segs)) {
+        for (const pt of segs) if (finite(pt)) pts.push(pt)
+      }
+    } catch (_error) { /* not a segments or taxi edge */ }
+    pts.push(tgt)
+    return pts
+  }
+
+  endpointLabel(nodeId) {
+    const d = this.byId?.get(nodeId)
+    if (!d) return String(nodeId || "")
+    const name = d.identifier || d.label || nodeId
+    const type = d.type_label || d.type
+    return type ? `${name} (${type})` : name
+  }
+
+  compareEdgeData(a, b) {
+    const sa = this.byId?.get(a.source), sb = this.byId?.get(b.source)
+    const fa = sa?.identifier || a.source, fb = sb?.identifier || b.source
+    if (fa !== fb) return fa < fb ? -1 : 1
+    const fta = sa?.type_label || sa?.type || "", ftb = sb?.type_label || sb?.type || ""
+    if (fta !== ftb) return fta < ftb ? -1 : 1
+    const va = a.via_label || a.via || ""
+    const vb = b.via_label || b.via || ""
+    if (va !== vb) return va < vb ? -1 : 1
+    const ta = this.byId?.get(a.target), tb = this.byId?.get(b.target)
+    const tna = ta?.identifier || a.target, tnb = tb?.identifier || b.target
+    if (tna !== tnb) return tna < tnb ? -1 : 1
+    const tta = ta?.type_label || ta?.type || "", ttb = tb?.type_label || tb?.type || ""
+    if (tta !== ttb) return tta < ttb ? -1 : 1
+    return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0)
+  }
+
+  openNodeEdges(nodeId) {
+    if (!this.cy || !nodeId) return
+    const node = this.cy.getElementById(nodeId)
+    if (!node.nonempty()) return
+    const candidates = node.connectedEdges().map((edge) => this.byEdgeId?.get(edge.id())).filter(Boolean).sort((a, b) => this.compareEdgeData(a, b))
+    if (!candidates.length) {
+      this.announce(nodeId, "no drawn edges connected to this unit")
+      return
+    }
+    const name = this.endpointLabel(nodeId)
+    this.renderEdgePicker(candidates, { heading: `${candidates.length} ${candidates.length === 1 ? "edge" : "edges"} on ${name}`, focus: true })
+  }
+
+  renderEdgePicker(candidates, { heading = "Edges", focus = false } = {}) {
+    if (!this.hasEdgePickerTarget || !this.hasEdgePickerListTarget) return
+    this.edgePickerTarget.hidden = false
+    if (this.hasEdgePickerTitleTarget) this.edgePickerTitleTarget.textContent = heading
+    const prefix = this.element?.id ? `${this.element.id}-` : ""
+    const baseLabels = candidates.map((edgeData) => {
+      const from = this.endpointLabel(edgeData.source)
+      const to = this.endpointLabel(edgeData.target)
+      const via = edgeData.via_label || edgeData.via
+      const extras = [edgeData.through ? `via ${edgeData.through}` : null, edgeData.cross_database ? "cross-database" : null].filter(Boolean)
+      return extras.length ? `${from} → ${via} → ${to} (${extras.join(", ")})` : `${from} → ${via} → ${to}`
+    })
+    const totals = new Map()
+    for (const label of baseLabels) totals.set(label, (totals.get(label) || 0) + 1)
+    const seen = new Map()
+    const buttons = candidates.map((edgeData, idx) => {
+      const base = baseLabels[idx]
+      const count = totals.get(base) || 1
+      const index = (seen.get(base) || 0) + 1
+      seen.set(base, index)
+      const button = document.createElement("button")
+      button.type = "button"
+      button.id = `${prefix}edge-pick-${String(edgeData.id).replace(/[^A-Za-z0-9_-]/g, "_")}`
+      button.className = "edge-pick-item"
+      button.dataset.edgeId = edgeData.id
+      button.dataset.action = "graph#pickEdge"
+      button.setAttribute("aria-pressed", String(edgeData.id === this.selectedEdgeId))
+      button.textContent = count > 1 ? `${base} (#${index} of ${count})` : base
+      return button
+    })
+    this.edgePickerListTarget.replaceChildren(...buttons)
+    if (focus && buttons[0]) buttons[0].focus()
+  }
+
+  pickEdge(event) {
+    const edgeId = event.currentTarget?.dataset?.edgeId
+    if (edgeId) this.selectEdge(edgeId)
+  }
+
+  selectEdge(edgeId) {
+    if (!this.cy || !edgeId) return
+    const edge = this.cy.getElementById(edgeId)
+    if (!edge.nonempty()) return
+    this.selectedEdgeId = edgeId
+    const lit = this.cy.edges(".lit")
+    lit.removeClass("lit")
+    if (this.lightEdges) lit.removeClass("detail")
+    edge.addClass("lit")
+    if (this.lightEdges) {
+      edge.data("off", this.edgeOffset(edge.data("label")))
+      edge.addClass("detail")
+    }
+    if (this.hasEdgePickerListTarget) {
+      this.edgePickerListTarget.querySelectorAll("button[data-edge-id]").forEach((button) => {
+        button.setAttribute("aria-pressed", String(button.dataset.edgeId === edgeId))
+      })
+    }
+    if (this.hasListTarget) {
+      this.listTarget.querySelectorAll("tr[data-edge].focus").forEach((row) => row.classList.remove("focus"))
+      const row = this.listTarget.querySelector(`tr[data-edge="${CSS.escape ? CSS.escape(edgeId) : edgeId}"]`)
+      if (row) row.classList.add("focus")
+    }
+    this.announceEdge(edgeId)
+  }
+
+  announceEdge(edgeId, extra = null) {
+    if (!this.hasStatusTarget) return
+    const edgeData = this.byEdgeId?.get(edgeId)
+    if (!edgeData) return
+    const from = this.endpointLabel(edgeData.source)
+    const to = this.endpointLabel(edgeData.target)
+    const via = edgeData.via_label || edgeData.via
+    const details = [
+      `${from} ${via} ${to}`,
+      edgeData.depth ? `${edgeData.depth} ${edgeData.depth === 1 ? "hop" : "hops"}` : null,
+      edgeData.through ? `through ${edgeData.through}` : null,
+      edgeData.cross_database ? "cross-database" : null,
+      extra
+    ]
+    this.statusTarget.textContent = details.filter(Boolean).join(", ")
+  }
+
+  clearEdgeSelection() {
+    this.selectedEdgeId = null
+    if (this.hasEdgePickerListTarget) {
+      this.edgePickerListTarget.querySelectorAll("button[data-edge-id]").forEach((button) => {
+        button.setAttribute("aria-pressed", "false")
+      })
+    }
+    if (this.hasListTarget) {
+      this.listTarget.querySelectorAll("tr[data-edge].focus").forEach((row) => row.classList.remove("focus"))
+    }
+  }
+
+  closeEdgePicker({ restoreFocus = true } = {}) {
+    const hadFocus = this.hasEdgePickerTarget && this.edgePickerTarget.contains(document.activeElement)
+    this.clearEdgeSelection()
+    if (this.hasEdgePickerTarget) this.edgePickerTarget.hidden = true
+    if (this.hasEdgePickerListTarget) this.edgePickerListTarget.replaceChildren()
+    this.restoreLighting()
+    if (restoreFocus && hadFocus && this.hasCanvasTarget) this.canvasTarget.focus()
+  }
+
+  onEdgePickerKey(event) {
+    if (event.key === "Escape") {
+      this.closeEdgePicker({ restoreFocus: true })
+      event.preventDefault()
+      event.stopPropagation()
+      return
+    }
+    if (!this.hasEdgePickerListTarget) return
+    const buttons = Array.from(this.edgePickerListTarget.querySelectorAll("button[data-edge-id]"))
+    const current = buttons.indexOf(document.activeElement)
+    if (current < 0 || buttons.length < 2) return
+    let next = -1
+    if (event.key === "ArrowDown" || event.key === "ArrowRight") next = (current + 1) % buttons.length
+    else if (event.key === "ArrowUp" || event.key === "ArrowLeft") next = (current - 1 + buttons.length) % buttons.length
+    else if (event.key === "Home") next = 0
+    else if (event.key === "End") next = buttons.length - 1
+    if (next < 0) return
+    buttons[next].focus()
+    event.preventDefault()
+    event.stopPropagation()
+  }
+
+  restoreLighting() {
+    if (!this.cy) return
+    if (this.selectedEdgeId) {
+      const edge = this.cy.getElementById(this.selectedEdgeId)
+      if (edge.nonempty()) {
+        const lit = this.cy.edges(".lit")
+        lit.removeClass("lit")
+        if (this.lightEdges) lit.removeClass("detail")
+        edge.addClass("lit")
+        if (this.lightEdges) edge.addClass("detail")
+        return
+      }
+    }
+    this.light(this.cy.nodes(".sel"))
   }
 
   // Swap between the interactive Cytoscape canvas and the Mermaid flowchart/source (D-21).
@@ -864,6 +1574,13 @@ tintWindow(from, to) {
       this.open(this.selectedId)
     } else if (event.key === "o") {
       this.openCode(this.selectedId)
+    } else if (event.key === "e") {
+      this.openNodeEdges(this.selectedId)
+    } else if (event.key === "f") {
+      this.focusZoom()
+    } else if (event.key === "Escape") {
+      if (this.hasEdgePickerTarget && !this.edgePickerTarget.hidden) this.closeEdgePicker({ restoreFocus: true })
+      else return
     } else if (event.key === " " && this.pickValue) {
       this.togglePick(this.selectedId)
     } else if (event.key === "Home") {
@@ -903,7 +1620,7 @@ tintWindow(from, to) {
       let low = Infinity
       collection.forEach((node) => {
         const s = score(node)
-        if (s < low) { low = s; pick = node }
+        if (s < low || (s === low && pick && node.id() < pick.id())) { low = s; pick = node }
       })
       return pick
     }
@@ -919,6 +1636,7 @@ tintWindow(from, to) {
     this.selectedId = id
     this.syncOpenCode(id)
     if (!announce) return
+    this.clearEdgeSelection()
     node.addClass("sel")
     this.light(node)
     const extent = this.cy.extent()
@@ -947,10 +1665,11 @@ tintWindow(from, to) {
     const node = this.cy.getElementById(id)
     const outgoing = node.outgoers("edge").length
     const incoming = node.incomers("edge").length
-    const marks = [d.hub ? "hub" : null, d.cycle ? "in a cycle" : null].filter(Boolean)
+    const marks = [d.hub ? "hub" : null, d.cycle ? "in a cycle" : null, d.bridge_score != null ? `bridge (score ${d.bridge_score})` : null].filter(Boolean)
     const parts = [
       `${d.identifier}, ${d.type}${d.focus ? ", this unit" : ""}`,
       marks.length ? `${marks.join(", ")} (graph_analysis, per identifier)` : null,
+      this.metricSummary(d),
       this.emphasisNote(this.cy.getElementById(id)),
       `${outgoing} ${outgoing === 1 ? "dependency" : "dependencies"} and ${incoming} ${incoming === 1 ? "dependent" : "dependents"} drawn`,
       extra,
@@ -1056,7 +1775,10 @@ tintWindow(from, to) {
       }
     }
     if (this.flowSteps?.length) facts.push(`flow ${this.flowValue.entry_point}, ${this.flowSteps.length} of ${this.flowValue.total || this.flowSteps.length} steps drawn`)
-    if (t.truncated) facts.push(`${t.omitted_nodes} more units and ${t.omitted_edges} edges hidden past the ${t.node_limit}-unit limit; dashed units have more`)
+    if (t.truncated) {
+      const boundaryHint = this.activeLens && this.activeLens !== "type" ? "+hidden units have more" : "dashed units have more"
+      facts.push(`${t.omitted_nodes} more units and ${t.omitted_edges} edges hidden past the ${t.node_limit}-unit limit; ${boundaryHint}`)
+    }
     const generation = this.payload.provenance?.generation
     if (this.hasGenerationValue && generation != null && generation !== this.generationValue) {
       facts.push(`drawn from gen ${generation}, newer than this page's gen ${this.generationValue}: reload`)

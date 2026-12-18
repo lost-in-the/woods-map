@@ -15,6 +15,9 @@ module WoodsMap
       @focus = focus
       @hubs = Array(@analysis['hubs']).to_h { |hub| [hub['identifier'], true] }
       @cycles = Array(@analysis['cycles']).flatten.index_with(true)
+      @bridges = Array(@analysis['bridges']).each_with_object({}) do |bridge, map|
+        map[bridge['identifier']] = bridge['score'] if bridge.is_a?(Hash) && bridge['identifier']
+      end
     end
 
     # Stable, unambiguous typed identity; the full digest avoids truncating collisions.
@@ -51,11 +54,8 @@ module WoodsMap
       { 'data' => {
         'id' => node_id(identity), 'identifier' => identifier, 'type' => type,
         'label' => PlainWords.unit_name(identifier, type), 'type_label' => CopyHelper.type_label(type),
-        'focus' => identity == @focus, 'file_path' => raw['file_path'],
-        'pagerank' => @graph.dig('pagerank', identifier), 'change_frequency' => raw['change_frequency'],
-        'hub' => (@hubs.key?(identifier) if @analysis.key?('hubs')),
-        'cycle' => (@cycles.key?(identifier) if @analysis.key?('cycles')), 'package' => raw['package']
-      } }
+        'focus' => identity == @focus, 'file_path' => raw['file_path'], 'package' => raw['package']
+      }.merge(node_metrics(identifier, raw)) }
     end
 
     # @param edge [Neighbourhood::Edge]
@@ -70,6 +70,18 @@ module WoodsMap
     end
 
     private
+
+    def node_metrics(identifier, raw)
+      {
+        'pagerank' => @graph.dig('pagerank', identifier),
+        'change_frequency' => raw['change_frequency'],
+        'commit_count' => (raw['commit_count'] if raw['commit_count'].is_a?(Integer)),
+        'loc' => (raw['loc'] if raw['loc'].is_a?(Integer)),
+        'hub' => (@hubs.key?(identifier) if @analysis.key?('hubs')),
+        'cycle' => (@cycles.key?(identifier) if @analysis.key?('cycles')),
+        'bridge_score' => (@bridges[identifier] if @analysis.key?('bridges'))
+      }
+    end
 
     def record(identity)
       @repository.graph_node(identity.first, type: identity.last)

@@ -37,4 +37,13 @@ RSpec.describe 'Full-screen graph', type: :request do
     expect(JSON.parse(tinted['data-graph-blast-value'])).to all(include('identifier', 'type', 'distance'))
     expect(html_response_document.css('.legend i.gblast').size).to eq(2)
   end
+
+  it 'renders the fixed-frame lens bar, owned edge picker, focus control and honest layout/absence legend' do
+    html = page_for('/woods/graph', centre: 'User', type: 'model')
+    targets = %w[lensBar edgePicker focusZoom].map { |name| html.at_css("[data-graph-target='#{name}']") }
+    expect(targets).to all(be_present)
+    expect(html.at_css('.dia.graph .legend .lg-note')&.text.to_s)
+      .to include('Position = layout only', 'not dead code or runtime coverage')
+    expect(html.css('.dia.graph [style]')).to be_empty
+  end
 end
