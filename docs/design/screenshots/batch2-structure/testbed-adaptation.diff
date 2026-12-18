@@ -1,0 +1,13 @@
+diff --git a/apps/rails-8.0/config/initializers/woods_console.rb b/apps/rails-8.0/config/initializers/woods_console.rb
+index b7b2955..580b336 100644
+--- a/apps/rails-8.0/config/initializers/woods_console.rb
++++ b/apps/rails-8.0/config/initializers/woods_console.rb
+@@ -6,7 +6,4 @@
+ # WOODS_CONSOLE_MCP_TOKEN, which docker-compose.yml sets to a fixed
+ # test-only value; without it the gem refuses every guarded request with
+ # 401. Never copy that token, or this initializer, into a real app.
+-Woods.configure do |config|
+-  config.console_mcp_enabled = true
+-  config.console_redacted_columns = %w[password password_digest encrypted_password]
+-end
++# Isolated native validation: removed retired Console settings per docs/CONSOLE_REMOVED.md.
