@@ -1,0 +1,46 @@
+[
+  {
+    "width": 390,
+    "file": "partial-390.png",
+    "pngWidth": 390,
+    "bodyWidth": 390,
+    "heading": "Search incomplete: no matches found for \"capture_partial_search_fixture\"",
+    "axe": "4.14.1",
+    "errors": [],
+    "violations": [],
+    "incomplete": []
+  },
+  {
+    "width": 640,
+    "file": "partial-640.png",
+    "pngWidth": 640,
+    "bodyWidth": 640,
+    "heading": "Search incomplete: no matches found for \"capture_partial_search_fixture\"",
+    "axe": "4.14.1",
+    "errors": [],
+    "violations": [],
+    "incomplete": []
+  },
+  {
+    "width": 960,
+    "file": "partial-960.png",
+    "pngWidth": 960,
+    "bodyWidth": 960,
+    "heading": "Search incomplete: no matches found for \"capture_partial_search_fixture\"",
+    "axe": "4.14.1",
+    "errors": [],
+    "violations": [],
+    "incomplete": []
+  },
+  {
+    "width": 1440,
+    "file": "partial-1440.png",
+    "pngWidth": 1440,
+    "bodyWidth": 1440,
+    "heading": "Search incomplete: no matches found for \"capture_partial_search_fixture\"",
+    "axe": "4.14.1",
+    "errors": [],
+    "violations": [],
+    "incomplete": []
+  }
+]

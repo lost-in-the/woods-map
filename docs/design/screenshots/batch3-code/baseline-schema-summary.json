@@ -1,0 +1,13 @@
+{
+  "summary": {
+    "duration": 1.314529236,
+    "example_count": 4,
+    "failure_count": 1,
+    "pending_count": 0,
+    "errors_outside_of_examples_count": 0
+  },
+  "same_failure_id": "./spec/woods_map/woods_diagrams_spec.rb[1:1]",
+  "same_schema_witnesses": "Accounts::Model7 schema, Billing::Model7 schema, Blog::Model7 schema, Admin::Model7 schema, Catalog::Model7 schema",
+  "producer_revision": "3e8454ce29e9ff8ce88dfbe57363f85139a0b2ec",
+  "base_revision": "31e03d9dbb55183eea2390aa9b8e900b1f24a115"
+}

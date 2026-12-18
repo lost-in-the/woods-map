@@ -32,7 +32,7 @@ module WoodsMap
     def valid_record?(record)
       return false unless record.is_a?(Hash) && KINDS.include?(record['kind']) &&
                           CONFIDENCES.include?(record['confidence']) && valid_position?(record)
-      return false if record.key?('method') && !valid_identity?(record['method'])
+      return false if !record['method'].nil? && !valid_identity?(record['method'])
       return valid_candidates?(record['candidates']) if record['confidence'] == 'ambiguous'
 
       %w[target target_type].all? { |key| valid_identity?(record[key]) }

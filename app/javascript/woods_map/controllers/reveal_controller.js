@@ -25,10 +25,39 @@ export default class extends Controller {
 
   reveal() {
     const hash = window.location.hash
-    const match = /^#L(\d+)$/.exec(hash)
-    if (!match) { this.open(hash.slice(1)); return }
-    const source = document.querySelector(`.cv [id="L${match[1]}"] .src`)
+    this.clearRangeHighlight()
+    const parsed = this.constructor.parseLineHash(hash)
+    if (!parsed) { this.open(hash.slice(1)); return }
+    if (parsed.end !== null) {
+      for (const row of document.querySelectorAll(".cv .row[id]")) {
+        const match = /^L(\d+)$/.exec(row.id)
+        if (!match) continue
+        const line = Number(match[1])
+        if (Number.isSafeInteger(line) && line >= parsed.start && line <= parsed.end) {
+          row.classList.add("row-hl")
+        }
+      }
+    }
+    const source = document.querySelector(`.cv [id="L${parsed.start}"] .src`)
     if (source) source.scrollIntoView({ block: "center", inline: "nearest" })
+  }
+
+  clearRangeHighlight() {
+    document.querySelectorAll(".cv .row.row-hl").forEach((row) => row.classList.remove("row-hl"))
+  }
+
+  // #L14 is a single source anchor (end: null); #L3-L8 is an explicit inclusive range.
+  static parseLineHash(hash) {
+    const match = /^#L(\d+)(?:-L(\d+))?$/.exec(hash || "")
+    if (!match) return null
+    const first = Number(match[1])
+    if (!Number.isSafeInteger(first) || first <= 0) return null
+    if (!match[2]) return { start: first, end: null }
+    const second = Number(match[2])
+    if (!Number.isSafeInteger(second) || second <= 0) return null
+    const start = Math.min(first, second)
+    const end = Math.max(first, second)
+    return start === end ? { start, end: null } : { start, end }
   }
 
   // @param id [String] a fragment, without the #

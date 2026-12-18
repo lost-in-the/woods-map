@@ -1,0 +1,27 @@
+{
+  "summary": {
+    "duration": 160.457555857,
+    "example_count": 1659,
+    "failure_count": 2,
+    "pending_count": 6,
+    "errors_outside_of_examples_count": 0
+  },
+  "failures": [
+    {
+      "id": "./spec/woods_map_code_mobile_browser_spec.rb[1:4]",
+      "description": "keeps the active Impact Tests tab unclipped at 390px",
+      "exception": {
+        "class": "RuntimeError",
+        "message": "Browser script failed: {\"exceptionId\" => 1, \"text\" => \"Uncaught\", \"lineNumber\" => 3011, \"columnNumber\" => 74, \"scriptId\" => \"4\", \"url\" => \"file://[task-local path] \"exception\" => {\"type\" => \"object\", \"subtype\" => \"error\", \"className\" => \"SyntaxError\", \"description\" => \"SyntaxError: Illegal return statement\", \"objectId\" => \"850111919792868888.2.1\", \"preview\" => {\"type\" => \"object\", \"subtype\" => \"error\", \"description\" => \"SyntaxError: Illegal return statement\", \"overflow\" => false, \"properties\" => [{\"name\" => \"stack\", \"type\" => \"string\", \"value\" => \"SyntaxError: Illegal return statement\"}, {\"name\" => \"message\", \"type\" => \"string\", \"value\" => \"Illegal return statement\"}]}}, \"executionContextId\" => 2}"
+      }
+    },
+    {
+      "id": "./spec/woods_map/woods_diagrams_spec.rb[1:1]",
+      "description": "draws the same bytes as the map on every unit, depth, direction, filter and event",
+      "exception": {
+        "class": "RSpec::Expectations::ExpectationNotMetError",
+        "message": "[task-local path]: Accounts::Model7 schema, Billing::Model7 schema, Blog::Model7 schema, Admin::Model7 schema, Catalog::Model7 schema"
+      }
+    }
+  ]
+}

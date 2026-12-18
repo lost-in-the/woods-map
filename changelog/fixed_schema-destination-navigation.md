@@ -1,0 +1,1 @@
+Schema pages now offer direct links to uniquely identified published table counterparts and related model Schema pages, with validated local return links to the originating association. Missing or ambiguous identities stay unlinked and explained. Supported grouping, columns and retained comparison scope carry through without sharing layout or private notes.

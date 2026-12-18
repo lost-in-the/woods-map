@@ -89,7 +89,7 @@ export default class extends Controller {
   refreshEditor() {
     if (!this.hasEditorTarget) return
     const link = this.editorTarget
-    const hash = /^#L(\d+)$/.exec(window.location.hash)
+    const hash = /^#L(\d+)(?:-L(\d+))?$/.exec(window.location.hash)
     const line = hash ? Number(hash[1]) : Number(link.dataset.line || 1)
     const url = editorUrl(this.settings, link.dataset.file, line)
     link.hidden = !url

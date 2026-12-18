@@ -18,6 +18,42 @@
         </span>
       </span>
     </div>
+    <% if !c.limit && @selected_component_name %>
+      <section class="sec" id="component-members" aria-labelledby="component-members-h">
+        <% if @selected_component %>
+          <header>
+            <h2 class="t2" id="component-members-h"><%= @selected_component.name %> <%= count_tag("#{@selected_component.members.size} #{'unit'.pluralize(@selected_component.members.size)}") %></h2>
+            <span class="goto"><%= link_to('All groups', woods_map.landscape_path(tab: 'components', group: c.group)) %></span>
+          </header>
+          <% member_rows = @component_members.items.map do |id, type|
+               file_path = @repository.graph_node(id, type: type)&.dig('file_path')
+               {
+                 cells: [
+                   unit_link(id, type, label: breakable(id)),
+                   type_label(type),
+                   file_path.presence || empty_value(applicable: false)
+                 ]
+               }
+             end %>
+          <%= render 'woods_map/components/table', label: "Units in #{@selected_component.name}", min_width: '680px',
+                columns: [
+                  { label: 'unit', width: '36%', cell_class: 'wrap-id' },
+                  { label: 'type', width: '16%', cell_class: 'nw' },
+                  { label: 'indexed file', cell_class: 'wrap-id' }
+                ],
+                rows: member_rows %>
+          <%= render 'woods_map/components/pager', list: @component_members, noun: 'units', anchor: 'component-members' %>
+        <% else %>
+          <header>
+            <h2 class="t2" id="component-members-h">Group not found</h2>
+            <span class="goto"><%= link_to('All groups', woods_map.landscape_path(tab: 'components', group: c.group)) %></span>
+          </header>
+          <%= render 'woods_map/components/empty_state', title: 'Group not found in this snapshot',
+                text: safe_join(["No #{by} group named ", tag.code(@selected_component_name), ' exists in this snapshot. ',
+                                 link_to('View all groups', woods_map.landscape_path(tab: 'components', group: c.group)), '.']) %>
+        <% end %>
+      </section>
+    <% end %>
     <% unless c.limit %>
       <section class="sec">
         <% top_level_toggle = if d.ungrouped_present?
@@ -84,18 +120,13 @@
                              empty_value(applicable: false)
                            end
              sample_members = component.members.first(8)
-             remaining = component.members.size - sample_members.size
              ungrouped = component.name == WoodsMap::Components::UNGROUPED[c.group]
              members_list = tag.ul(safe_join(sample_members.map { |id, type| tag.li(unit_link(id, type)) }), class: 'struct-units')
-             more_link = if component.name == 'Views' && c.group == 'namespace'
-                           tag.p(link_to("Browse all #{component.members.size} views →", woods_map.units_path(type: 'view_template')), class: 'struct-more')
-                         elsif remaining.positive?
-                           if ungrouped
-                             tag.p(safe_join(["+#{remaining} more in #{component.name}. ", link_to('Browse all units →', woods_map.units_path)]), class: 'struct-more')
-                           else
-                             tag.p(link_to("Search all #{component.members.size} in #{component.name} →", woods_map.search_path(q: component.name, in: 'name')), class: 'struct-more')
-                           end
-                         end
+             more_link = tag.p(
+               link_to("Browse all #{component.members.size} #{'unit'.pluralize(component.members.size)} in #{component.name} →",
+                       woods_map.landscape_path(tab: 'components', group: c.group, component: component.name)),
+               class: 'struct-more'
+             )
              detail_rows = []
              if c.group == 'namespace' && !ungrouped && component.name != 'Views'
                if component.root_unit
@@ -104,7 +135,7 @@
                  file_val = @repository.file_map.key?(component.root_file) ? link_to(component.root_file, woods_map.file_path(path: component.root_file)) : tag.code(component.root_file)
                  detail_rows << [tag.dt('base file'), tag.dd(file_val)]
                else
-                 detail_rows << [tag.dt('base file'), tag.dd(tag.span('directory namespace (no base file)', class: 'dim'))]
+                 detail_rows << [tag.dt('base file'), tag.dd(tag.span('Base file data unavailable', class: 'dim'))]
                end
              end
              detail_rows << [tag.dt('top units'), tag.dd(safe_join([members_list, more_link].compact))]
@@ -141,7 +172,7 @@
                  component.hub ? unit_link(*component.hub, label: breakable(component.hub.first)) : empty_value(applicable: false),
                  in_summary,
                  out_summary,
-                 component.hub ? link_to('Inspect →', woods_map.graph_path(centre: component.hub.first, type: component.hub.last, depth: 2), title: "Open graph of #{component.hub.first}", aria: { label: "Inspect key unit graph for #{component.name}" }) : empty_value(applicable: false)
+                 component.hub ? link_to('Key unit graph →', woods_map.graph_path(centre: component.hub.first, type: component.hub.last, depth: 2), title: "Open graph of #{component.hub.first}", aria: { label: "Key unit graph for #{component.name}" }) : empty_value(applicable: false)
                ],
                detail: detail_html
              }

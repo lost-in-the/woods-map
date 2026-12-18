@@ -137,8 +137,9 @@ html.js .wm .tbl.grouped tr.sub:not(.open){display:none}
 .wm .main.inset{margin-left:var(--s5)}
 /* The tiles share the row between them rather than leaving empty tracks, and a name breaks at its <wbr> before it breaks mid-word. */
 .wm .facts dd{overflow-wrap:break-word}
-/* Expand wrapped inline links vertically across line gaps so multi-line identifiers have no center dead-click zone. */
-.wm .facts dd a,.wm .det dd a{padding-block:1px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+/* Give wrapped tile links a full clickable box so multi-line identifiers have no center dead-click zone. */
+.wm .facts dd a{display:inline-block;vertical-align:top;padding-block:1px}
+.wm .det dd a{padding-block:1px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 /* Keep identifiers whole; oversized segments scroll inside the value rather than the document. */
 .wm .facts .fact-value{overflow-wrap:normal;overflow-x:auto;min-width:0}
 .wm .contents{display:contents}
@@ -286,6 +287,10 @@ html.js .wm .guide .guide-nojs{display:none}
 .wm .legend i.gblast[data-distance="2"]{border-color:var(--mod)}
 /* Cytoscape's container rule, which it would otherwise inject as an inline <style> the policy refuses. */
 .wm .__________cytoscape_container{position:relative}
+/* Request flow facts are prose, unlike the matrix and diagrams' scrollable data surfaces.
+   Long source paths may break inside a segment; inline value chips must not defeat wrapping. */
+.wm .psg .rows > div > span:last-child{min-width:0;overflow-wrap:anywhere}
+.wm .psg .rows .iv{white-space:normal;overflow-wrap:anywhere}
 /* Filter matrix owners (B8-Passage): muted, regular weight, like the board's owner line */
 .wm .matrix td.id .mut a{font-weight:inherit}
 
@@ -358,7 +363,7 @@ html.js .wm .guide .guide-nojs{display:none}
 /* Inline "+N more" disclosures in edge tiles and bounded lists (woods-map#180, #182). */
 .wm .tile-more{display:inline-block;margin-left:var(--s1);vertical-align:baseline}
 .wm .tile-more[open]{display:block;margin-left:0;margin-top:var(--s1)}
-.wm .tile-more > summary.tile-more-toggle{display:inline-block;padding:2px 4px;margin:-2px -4px;list-style:none;cursor:pointer;color:var(--link);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--link) 55%,transparent);text-underline-offset:3px}
+.wm .tile-more > summary.tile-more-toggle{display:inline-block;padding:2px 0;margin:0;list-style:none;cursor:pointer;color:var(--link);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--link) 55%,transparent);text-underline-offset:3px}
 .wm .tile-more > summary.tile-more-toggle::-webkit-details-marker{display:none}
 .wm .tile-more > summary.tile-more-toggle:hover{text-decoration-color:var(--link)}
 .wm .tile-more[open] > summary.tile-more-toggle{color:var(--mut);margin-bottom:var(--s1)}
@@ -440,7 +445,7 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .sheet .sheet-scroll{flex:1;min-height:0;overflow:auto}
 .wm .sheet .tree .filter{position:sticky;top:0;z-index:1;background:var(--panel)}
 .wm .sheet .tree-status{margin:0;padding:0 var(--s4);color:var(--mut);font-size:var(--fs-12)}
-.wm .sheet .tree-status:empty{display:none}
+.wm .sheet .tree-status:empty{display:none!important}
 @container wm (max-width:639px){
   .wm .status{flex-wrap:wrap;height:auto;min-height:32px;row-gap:var(--s1);column-gap:var(--s4);padding-block:var(--s2);white-space:normal}
 }
@@ -489,7 +494,7 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .cv .row-hl > .heat,.wm .cv .row-hl > .ln,.wm .cv .row-hl > .mg{
   background:linear-gradient(var(--select-tint),var(--select-tint)),var(--bg)
 }
-/* D-19 / WDS-148: reclaim the repeated horizontal inset on mobile while retaining
+/* D-19: reclaim the repeated horizontal inset on mobile while retaining
    breathing room for focus rings. Vertical rhythm and scroll regions stay intact. */
 
 /* ===== UX & legibility pass (separate review branch) =====
@@ -581,7 +586,9 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .btn.outline:hover,.wm .btn.outline:focus-visible{background:var(--select-tint);color:var(--bright)}
 .wm .input-group .btn.outline{background:var(--select-tint);border-left-color:var(--rule2);color:var(--select)}
 .wm .input-group .btn.outline:hover,.wm .input-group .btn.outline:focus-visible{background:var(--select);color:var(--bg)}
-/* Clickable line numbers (Code View & Diffs), concern/schema fold links, and walkthrough stop pills. */
+/* Clickable line numbers (Code View & Diffs), source-only selection, concern/schema fold links, and walkthrough stop pills. */
+.wm .cv .heat,.wm .cv .ln,.wm .cv .mg,.wm .cv .fold,.wm .cv .hdr{user-select:none;-webkit-user-select:none}
+.wm .cv .src{user-select:text;-webkit-user-select:text}
 .wm .cv .row[id] > .ln{cursor:pointer}
 .wm .cv .row[id] > .ln:hover{color:var(--link)}
 .wm .ln-link{color:inherit;text-decoration:none}
@@ -914,7 +921,7 @@ html.no-js .wm .amb-pop[hidden]{display:block}
    a 48px bar (Files, mark, current crumb, build warning, search, Aa) and a fixed bottom
    nav with More. All navigation is plain links and native disclosures. */
 .wm .app-shell{display:grid;grid-template-columns:64px minmax(0,1fr);flex:1 0 auto;min-width:0}
-.wm[data-text=lg] .app-shell,.wm[data-text=xl] .app-shell{grid-template-columns:80px minmax(0,1fr)}
+@container wm (min-width:640px){.wm[data-text=lg] .app-shell,.wm[data-text=xl] .app-shell{grid-template-columns:80px minmax(0,1fr)}}
 .wm .app-col{display:flex;flex-direction:column;min-width:0}
 .wm.page.guide-open .app-shell{flex:1 1 auto;min-height:0}
 .wm.page.guide-open .app-col{min-height:0;overflow:hidden}
@@ -1021,6 +1028,8 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .bottom-nav{display:none}
 @container wm (max-width:639px){
   .wm .bottom-nav{display:block;position:fixed;right:0;bottom:0;left:0;z-index:4;box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--rule);font-family:var(--ff-ui)}
+  /* Keep end-aligned focus targets above the fixed mobile navigation. */
+  .wm :is(a,button,input,select,textarea,summary,[tabindex]){scroll-margin-block-end:calc(64px + env(safe-area-inset-bottom))}
   .wm .bottom-nav > ul{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:0;padding:0;list-style:none}
   .wm .bottom-nav .bn-link{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:56px;color:var(--mut);font-size:var(--fs-11);font-weight:500;text-decoration:none;list-style:none;cursor:pointer}
   .wm .bottom-nav .bn-link::-webkit-details-marker{display:none}
@@ -1319,6 +1328,9 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .page-main[data-layout=reading] .empty-state .t2{margin-top:0}
 .wm .ident .t1{line-height:1.2}
 .wm .ident .t1 .sub{line-height:1.45}
+@container wm (max-width:959px){
+  .wm .ident:has(+ .tabs[aria-label="Landscape tabs"]) .t1 .sub{display:block;margin:var(--s2) 0 0;white-space:normal}
+}
 /* Unified full-bleed page tab bar: standalone .page-tabs (Landscape, Impact) shares the same full-width hairline and left gutter as .ws-tabs (Unit pages), and the first tab label aligns flush with .ident .t1. */
 .wm .page-main > .tabs.page-tabs{margin:var(--s3) 0 0;padding-inline:var(--s5)}
 .wm .tabs.page-tabs{scroll-padding-inline:var(--s5)}
@@ -1367,7 +1379,8 @@ html.no-js .wm .amb-pop[hidden]{display:block}
    is a sticky canvas gradient at the row's end, not a mask: both rows are sticky bars, and a mask would let the page
    scroll through them. It trails the last item, so at full scroll it covers empty canvas, never a label. */
 @container wm (max-width:959px){
-  .wm .tabs.page-tabs::after,.wm .type-pills.hscroll::after{content:"";position:sticky;right:0;flex:none;align-self:stretch;width:var(--s4);margin-left:calc(-1 * var(--s4));background:linear-gradient(to right,transparent,var(--canvas));pointer-events:none}
+  .wm .tabs.page-tabs.more::after,.wm .type-pills.hscroll.more::after{content:"";position:sticky;right:0;flex:none;align-self:stretch;width:var(--s4);margin-left:calc(-1 * var(--s4));background:linear-gradient(to right,transparent,var(--canvas));pointer-events:none}
+  .wm .tabs.page-tabs.more-left::before{display:none}
   .wm .tabs.page-tabs,.wm .type-pills{padding-right:var(--s4)}
 }
 @container wm (max-width:639px){
@@ -2004,12 +2017,13 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .wm .dia .dh .tools .tool,.wm .dia .dh .tools .dia-export > summary{display:inline-flex;align-items:center;box-sizing:border-box;min-height:28px;height:28px;padding:0 10px;line-height:1}
 .wm .dia .dh .tools .dia-fit-seg{display:inline-flex;align-items:stretch;gap:0;box-sizing:border-box;height:28px;border:1px solid var(--rule2);border-radius:var(--r-ctl);overflow:hidden;background:var(--bg)}
 .wm .dia .dh .tools .dia-fit-seg[hidden]{display:none}
-.wm .dia .dh .tools .dia-fit-seg button{display:inline-flex;align-items:center;box-sizing:border-box;height:100%;margin:0;border:0;border-right:0;border-bottom:0;border-radius:0;background:transparent;color:var(--mut);padding:0 10px;font-family:var(--ff-ui);font-size:var(--fs-11);line-height:1;cursor:pointer;white-space:nowrap}
+.wm .dia .dh .tools .dia-fit-seg button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:auto;min-height:0;margin:0;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--mut);padding:0 10px;font-family:var(--ff-ui);font-size:var(--fs-11);font-weight:600;line-height:1;cursor:pointer;white-space:nowrap}
 .wm .dia .dh .tools .dia-fit-seg button + button{border-left:1px solid var(--rule2)}
 .wm .dia .dh .tools .dia-fit-seg button:hover{color:var(--bright)}
-.wm .dia .dh .tools .dia-fit-seg button[aria-pressed="true"]{background:var(--select-tint);color:var(--bright);font-weight:600;box-shadow:inset 0 -2px 0 var(--select)}
+.wm .dia .dh .tools .dia-fit-seg button[aria-pressed="true"]{background:var(--select-tint);color:var(--bright);border-bottom-color:var(--select);box-shadow:none}
 @container wm (max-width:639px){
-  .wm .dia .dh .tools .tool,.wm .dia .dh .tools .dia-export > summary,.wm .dia .dh .tools .dia-fit-seg{min-height:36px;height:36px}
+  /* Keep a 44px button interior on mobile, plus the group's two 1px borders. */
+  .wm .dia .dh .tools .tool,.wm .dia .dh .tools .dia-export > summary,.wm .dia .dh .tools .dia-fit-seg{min-height:46px;height:46px}
   .wm .tabs.page-tabs{scrollbar-width:none}
   .wm .tabs.page-tabs::-webkit-scrollbar{display:none}
 }
