@@ -76,8 +76,15 @@ module WoodsMap
     private
 
     def shared_query_parameters
-      allowed = trail_route? || unit_history_route? ? [*SHARED_QUERY_PARAMS, 'gen'] : SHARED_QUERY_PARAMS
+      allowed = SHARED_QUERY_PARAMS.dup
+      allowed << 'gen' if trail_route? || unit_history_route?
+      allowed << 'component' if landscape_components_route?
       request.query_parameters.slice(*allowed)
+    end
+
+    def landscape_components_route?
+      tab = request.path_parameters[:tab]
+      controller_name == 'landscape' && action_name == 'show' && (tab.nil? || tab == 'components')
     end
 
     def trail_route?
