@@ -918,7 +918,7 @@ html.no-js .wm .amb-pop[hidden]{display:block}
    a 48px bar (Files, mark, current crumb, build warning, search, Aa) and a fixed bottom
    nav with More. All navigation is plain links and native disclosures. */
 .wm .app-shell{display:grid;grid-template-columns:64px minmax(0,1fr);flex:1 0 auto;min-width:0}
-.wm[data-text=lg] .app-shell,.wm[data-text=xl] .app-shell{grid-template-columns:80px minmax(0,1fr)}
+@container wm (min-width:640px){.wm[data-text=lg] .app-shell,.wm[data-text=xl] .app-shell{grid-template-columns:80px minmax(0,1fr)}}
 .wm .app-col{display:flex;flex-direction:column;min-width:0}
 .wm.page.guide-open .app-shell{flex:1 1 auto;min-height:0}
 .wm.page.guide-open .app-col{min-height:0;overflow:hidden}
@@ -1025,6 +1025,8 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .bottom-nav{display:none}
 @container wm (max-width:639px){
   .wm .bottom-nav{display:block;position:fixed;right:0;bottom:0;left:0;z-index:4;box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--rule);font-family:var(--ff-ui)}
+  /* Keep end-aligned focus targets above the fixed mobile navigation. */
+  .wm :is(a,button,input,select,textarea,summary,[tabindex]){scroll-margin-block-end:calc(64px + env(safe-area-inset-bottom))}
   .wm .bottom-nav > ul{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:0;padding:0;list-style:none}
   .wm .bottom-nav .bn-link{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:56px;color:var(--mut);font-size:var(--fs-11);font-weight:500;text-decoration:none;list-style:none;cursor:pointer}
   .wm .bottom-nav .bn-link::-webkit-details-marker{display:none}
@@ -1323,6 +1325,9 @@ html.no-js .wm .amb-pop[hidden]{display:block}
 .wm .page-main[data-layout=reading] .empty-state .t2{margin-top:0}
 .wm .ident .t1{line-height:1.2}
 .wm .ident .t1 .sub{line-height:1.45}
+@container wm (max-width:959px){
+  .wm .ident:has(+ .tabs[aria-label="Landscape tabs"]) .t1 .sub{display:block;margin:var(--s2) 0 0;white-space:normal}
+}
 /* Unified full-bleed page tab bar: standalone .page-tabs (Landscape, Impact) shares the same full-width hairline and left gutter as .ws-tabs (Unit pages), and the first tab label aligns flush with .ident .t1. */
 .wm .page-main > .tabs.page-tabs{margin:var(--s3) 0 0;padding-inline:var(--s5)}
 .wm .tabs.page-tabs{scroll-padding-inline:var(--s5)}
