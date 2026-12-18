@@ -75,3 +75,17 @@ The pre-change page also gains the Graph tab. It centres on the first focus unit
 - **Flows** come from Woods' inverted membership (W-13); the Flows tab draws the pinned generation's steps ([Impact Flows](impact-flows.md)). The facets the report carries (W-10) are shown as Woods computed them, and the report's `snapshot_facets` coverage says how they were bound.
 - **Retention:** a `from` the index no longer retains gets Woods' resolution message, which names the retained generations, plus the pinned generations or how to pin a review base (W-11).
 - **Saved reports** live with the index that computed them. The map shows a missing ID as missing, not as empty.
+
+### Direct relationship evidence spike
+
+In Changed, open an existing unit's row and choose **Compare relationships**
+(E-2, E-6). The focused, typed unit shows Woods' optional relationship change
+records before the wide table. The two lists name what was removed and added,
+with snapshot, destination type when recorded, and relationship kind. The
+current snapshot can link to a matching unit; a historical row does not link to
+today's source. Missing or older reports do not imply no change. Where Woods
+truncated either list, the panel keeps the exact total visible.
+
+This compares indexed outgoing dependencies, not incoming paths, runtime calls,
+or association roles the report does not publish. Map does not derive the diff.
+Canopy's proposal/verification and boundary matrix are separate workflows.

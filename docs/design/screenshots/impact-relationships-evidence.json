@@ -1,0 +1,116 @@
+{
+  "map_base": "c8dcf7ce66b419d245040e64620d3f5d5194d144",
+  "woods_code": "5a53dfeeef63917f3182fefeba82a8f1467308bc",
+  "testbed_base": "97a1b394565020411be184ee972ef82627ecb9f8",
+  "fixture": "Woods Testbed Canopy rails-8.0-large. Temporary association target edit, not a testbed commit or runtime trace.",
+  "configuration": "Ruby 3.3.11, Rails 8.0.5.2, SQLite, lexical retrieval; local path gems and obsolete Console initializer removed for the fixture boot.",
+  "snapshots": "Two full extractions in one index. ActivityEvent had nine dependencies in both; Author removed and Subscriber added (belongs_to).",
+  "journey": "Changed without focus \u2192 expand ActivityEvent row \u2192 Compare relationships \u2192 verify old and new endpoints; only Subscriber links to current source.",
+  "capture": "Native PNGs at device scale factor 1, after fonts loaded; height 1050, browser viewport emulation, not physical device testing.",
+  "axe": [
+    {
+      "width": 1440,
+      "browser": "158.0.8127.0",
+      "version": "4.14.1",
+      "violations": [
+        [
+          "label-content-name-mismatch",
+          [
+            [
+              "button[aria-label=\"Keyboard shortcuts\"]"
+            ],
+            [
+              ".rail-tool.display-toggle[aria-label=\"Accessibility and display\"]"
+            ],
+            [
+              ".chip"
+            ],
+            [
+              "a[data-target=\"Subscriber\"]"
+            ],
+            [
+              "a[data-target=\"WebhookDelivery\"]"
+            ]
+          ]
+        ]
+      ],
+      "baselineIdentical": true
+    },
+    {
+      "width": 960,
+      "browser": "158.0.8127.0",
+      "version": "4.14.1",
+      "violations": [
+        [
+          "label-content-name-mismatch",
+          [
+            [
+              "button[aria-label=\"Keyboard shortcuts\"]"
+            ],
+            [
+              ".rail-tool.display-toggle[aria-label=\"Accessibility and display\"]"
+            ],
+            [
+              ".chip"
+            ],
+            [
+              "a[data-target=\"Subscriber\"]"
+            ],
+            [
+              "a[data-target=\"WebhookDelivery\"]"
+            ]
+          ]
+        ]
+      ],
+      "baselineIdentical": true
+    },
+    {
+      "width": 640,
+      "browser": "158.0.8127.0",
+      "version": "4.14.1",
+      "violations": [
+        [
+          "label-content-name-mismatch",
+          [
+            [
+              "button[aria-label=\"Keyboard shortcuts\"]"
+            ],
+            [
+              ".rail-tool.display-toggle[aria-label=\"Accessibility and display\"]"
+            ],
+            [
+              ".chip"
+            ],
+            [
+              "a[data-target=\"Subscriber\"]"
+            ],
+            [
+              "a[data-target=\"WebhookDelivery\"]"
+            ]
+          ]
+        ]
+      ],
+      "baselineIdentical": true
+    },
+    {
+      "width": 390,
+      "browser": "158.0.8127.0",
+      "version": "4.14.1",
+      "violations": [
+        [
+          "label-content-name-mismatch",
+          [
+            [
+              "a[data-target=\"Subscriber\"]"
+            ],
+            [
+              "a[data-target=\"WebhookDelivery\"]"
+            ]
+          ]
+        ]
+      ],
+      "baselineIdentical": true
+    }
+  ],
+  "layout_audit": "Repository UI consistency audit with the selected Impact range as the sole route: three route-width cases before and after, zero consistency issues or geometry regressions."
+}
