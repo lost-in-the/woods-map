@@ -30,6 +30,24 @@ RSpec.describe WoodsMap::HistoryTimeline do
     end
   end
 
+  %w[billing:CreateEvents migration:billing:CreateEvents].each do |selection|
+    it "resolves a secondary migration selected as #{selection}" do
+      WoodsMap::Repository.open(FIXTURE_INDEX) do |repository|
+        identifier = 'billing:CreateEvents'
+        migration = { 'identifier' => identifier, 'type' => 'migration',
+                      'file_path' => 'db/billing_migrate/1_events.rb' }
+        allow(repository).to receive(:identifier_types).and_call_original
+        allow(repository).to receive(:identifier_types).with(identifier).and_return(['migration'])
+        allow(repository).to receive(:unit).and_call_original
+        allow(repository).to receive(:unit).with(identifier, type: 'migration').and_return(migration)
+
+        timeline = described_class.new(repository, [selection], now: now)
+        expect(timeline.selection).to eq(["migration:#{identifier}"])
+        expect(timeline.unknown).to be_empty
+      end
+    end
+  end
+
   it 'positions commits in the window and exports a timeline' do
     timeline(%w[Micropost job:ApplicationJob]) do |t|
       expect([t.position(now.iso8601), t.position('2020-01-01T00:00:00Z')]).to eq([1.0, 0.0])
