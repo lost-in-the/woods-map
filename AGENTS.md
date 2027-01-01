@@ -10,6 +10,12 @@ implementation gotchas, and they apply to every agent, not only Claude.
 [CONTRIBUTING.md](CONTRIBUTING.md) holds the shared work-tracking and
 pull-request policy.
 
+## Mission
+
+Help people and agents trace problems to their causes and changes to their effects. Show the evidence and its limits.
+
+Help people follow a symptom to a decision in the code and explore its effects. After a detour, can they return to that decision and its evidence without remembering a name?
+
 ## Read before editing
 
 1. Run `git status --short --branch` and `git diff HEAD`; preserve unrelated changes.
