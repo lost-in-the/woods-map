@@ -9,10 +9,17 @@ export default class extends Controller {
   static values = { text: String, url: String }
 
   async copy() {
+    // URL and diagram buttons share one fallback for this disclosure.
+    const share = this.element.closest("details.share")
+    const owner = share || this.element
+    const request = Symbol()
+    owner.copyRequest = request
+    const current = () => owner.copyRequest === request && this.element.isConnected && (!share || share.open)
     let intended = null
     try {
       if (this.urlValue) {
-        const result = await this.copyFromUrl()
+        const result = await this.copyFromUrl(current)
+        if (!current()) return
         intended = result.text
         if (!result.copied) {
           this.showFallback(intended)
@@ -21,11 +28,13 @@ export default class extends Controller {
         }
       } else {
         intended = this.textValue || this.element.textContent
-        await this.writeText(intended)
+        await this.writeText(intended, current)
+        if (!current()) return
       }
       this.clearFallback()
       this.announce("Copied", true)
     } catch (_) {
+      if (!current()) return
       if (intended != null) {
         this.showFallback(intended)
         this.announce("Clipboard access was denied. Copy the selected text manually.", false, "Copy manually")
@@ -35,7 +44,7 @@ export default class extends Controller {
     }
   }
 
-  async writeText(value) {
+  async writeText(value, current) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       try {
         await navigator.clipboard.writeText(value)
@@ -44,6 +53,7 @@ export default class extends Controller {
         // Fall through to execCommand fallback (e.g. non-HTTPS Tailscale/LAN origin).
       }
     }
+    if (!current()) return
     const prior = document.activeElement
     const area = document.createElement("textarea")
     area.value = value
@@ -68,7 +78,7 @@ export default class extends Controller {
   }
 
   // A ClipboardItem keeps the click's activation while the text arrives.
-  async copyFromUrl() {
+  async copyFromUrl(current) {
     let pending = null
     const fetchBody = () => {
       if (!pending) {
@@ -91,7 +101,8 @@ export default class extends Controller {
     }
     const body = await fetchBody()
     try {
-      await this.writeText(body)
+      if (!current()) return
+      await this.writeText(body, current)
       return { copied: true, text: body }
     } catch (_) {
       return { copied: false, text: body }

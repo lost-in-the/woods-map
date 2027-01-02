@@ -64,6 +64,7 @@ export default class extends Controller {
   }
 
   clearFallbacks() {
+    delete this.element.copyRequest
     this.element.querySelectorAll(".sh-fallback").forEach((node) => node.remove())
   }
 

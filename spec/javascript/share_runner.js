@@ -214,6 +214,32 @@ async function runShareRegression() {
       check(details.open && details.querySelector('.sh-url').textContent.endsWith('/schema#L3') && !details.querySelector('.sh-fallback'), 'reopening after normal-height Close shows updated preview with no stale fallback')
     }
 
+    // A pending copy belongs only to the open panel and the latest copy action.
+    const deniedWrite = win.navigator.clipboard.writeText
+    let rejectOld, resolveOld
+    win.navigator.clipboard.writeText = () => new Promise((resolve, reject) => {
+      rejectOld = reject
+      resolveOld = resolve
+    })
+    const oldCopy = copyUrlCtrl.copy()
+    share.close()
+    win.location.hash = '#L14'
+    summary.click(); await wait(40)
+    rejectOld(new Error('late denial'))
+    await oldCopy
+    check(!details.querySelector('.sh-fallback') && doc.activeElement === summary,
+      'a late denial cannot restore the old URL or move focus after reopening')
+
+    const oldSuccess = copyUrlCtrl.copy()
+    win.navigator.clipboard.writeText = deniedWrite
+    await copyUrlCtrl.copy()
+    const currentField = details.querySelector('.sh-fallback textarea')
+    resolveOld()
+    await oldSuccess
+    check(currentField?.isConnected && currentField.value.endsWith('#L14') && doc.activeElement === currentField,
+      'a late success cannot remove a newer manual copy')
+    share.clearFallbacks()
+
     // Standalone raw Ruby source copy with denied clipboard renders floating fallback with raw Ruby only.
     const rawRuby = 'def full_name\n  [first_name, last_name].join(" ")\nend'
     const rawBtn = doc.createElement('button')
