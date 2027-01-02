@@ -10,7 +10,7 @@
   <p class="cap">Open a row to see how it was reached along one shortest path.
     We count distinct sequences of typed units within depth <%= r.depth %> before filters.
     Paths never repeat a unit or return to the focus.
-    If a missing type could change the count, we show “Unknown” and a possible path. Weight is PageRank. The status bar shows the count before filtering.</p>
+    A missing type can leave the example uncertain even when the count is known. We show “Unknown” if we cannot verify the count. Weight is PageRank. The status bar shows the count before filtering.</p>
   <% if r.affected.empty? %>
     <%= render 'woods_map/components/empty_state', title: 'Nothing depends on the focus within this depth', text: 'No reverse edge reaches another unit, or the filters hid every one. Raise the depth or show every type.' %>
   <% else %>

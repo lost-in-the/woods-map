@@ -18,13 +18,61 @@ RSpec.describe WoodsMap::BlastPathCounter do
     end
   end
 
-  it 'marks only counts that depend on an ambiguous target, including downstream units' do
+  it 'counts one edge once when either target gives the same number of paths' do
     graph = graph_for('F' => %w[A B], 'A' => ['C'], 'B' => [], 'C' => ['D'], 'D' => [])
     graph['reverse_via']['F'].first['source_type'] = 'model'
     graph['reverse_via']['F'] << { 'source' => 'A', 'source_type' => 'factory' }
-    expect(counts(graph)).to include(%w[C model] => nil, %w[D model] => nil, %w[B model] => 1)
+    expect(counts(graph)).to include(%w[C model] => 1, %w[D model] => 1, %w[B model] => 1)
+    graph['reverse_via']['F'].reverse!
+    expect(counts(graph)).to include(%w[C model] => 1, %w[D model] => 1)
     graph['reverse_via']['A'].first['type'] = 'factory'
     expect(counts(graph)).to include(%w[C model] => 1, %w[D model] => 1)
+  end
+
+  it 'leaves downstream counts unknown when only one possible target is reachable' do
+    graph = graph_for('F' => %w[A B], 'A' => ['C'], 'B' => [], 'C' => ['D'], 'D' => [])
+    graph['type_index'] = { 'factory' => ['A'] }
+    graph['reverse_via']['F'].first['source_type'] = 'model'
+    expect(counts(graph)).to include(%w[C model] => nil, %w[D model] => nil, %w[B model] => 1)
+  end
+
+  it 'distinguishes unequal path counts even when both targets are reachable' do
+    graph = graph_for('F' => %w[A B], 'A' => ['C'], 'B' => ['A'], 'C' => [])
+    graph['reverse_via']['F'].first['source_type'] = 'model'
+    graph['reverse_via']['F'] << { 'source' => 'A', 'source_type' => 'factory' }
+    graph['reverse_via']['B'].first['source_type'] = 'model'
+    expect(counts(graph)).to include(%w[C model] => nil)
+    expect(counts(graph, depth: 2)).to include(%w[C model] => 1)
+  end
+
+  it 'distinguishes two independent edges that may or may not describe the same path' do
+    graph = graph_for('F' => ['A'], 'A' => %w[C C], 'C' => [])
+    graph['reverse_via']['F'].first['source_type'] = 'model'
+    graph['reverse_via']['F'] << { 'source' => 'A', 'source_type' => 'factory' }
+    graph['reverse_via']['A'].last['via'] = 'association'
+    expect(counts(graph)).to include(%w[C model] => nil)
+  end
+
+  it 'combines independent equal alternatives without multiplying the choice space' do
+    ids = Array.new(20) { |n| "A#{n}" }
+    graph = graph_for(ids.index_with { ['C'] }.merge('F' => [], 'C' => []))
+    graph['reverse_via']['F'] = %w[model factory].product(ids).map do |type, id|
+      { 'source' => id, 'source_type' => type }
+    end
+    expect(counts(graph)).to include(%w[C model] => 20)
+  end
+
+  it 'keeps correlated choices when a source type is missing and both variants lead to the same unit' do
+    graph = graph_for('F' => ['A'], 'A' => %w[C C], 'C' => ['D'], 'D' => [])
+    graph['reverse_via']['A'].first['type'] = 'model'
+    graph['reverse_via']['A'].last['type'] = 'factory'
+    expect(counts(graph)).to include(%w[A model] => nil, %w[A factory] => nil, %w[C model] => 1, %w[D model] => 1)
+  end
+
+  it 'does not assume a unit type when none is recorded' do
+    graph = graph_for('F' => ['A'], 'A' => ['C'], 'C' => [])
+    graph['nodes'].delete('A')
+    expect(counts(graph)).to include(['A', ''] => nil, %w[C model] => nil)
   end
 
   it 'keeps an explicit path when a duplicate has an ambiguous source' do
