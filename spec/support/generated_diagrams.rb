@@ -216,7 +216,9 @@ module GeneratedDiagrams # rubocop:disable Metrics/ModuleLength -- one catalogue
     sources = [%w[reports model], %w[reports factory], %w[Admin::User model], %w[Admin__User model],
                %w[wm_1 model], %w[class model], %w[end model], ['A"B', 'model']]
     edges = sources.map { |name, type| { 'source' => name, 'source_type' => type, 'via' => 'uses' } }
-    graph = { 'nodes' => { 'Focus' => { 'type' => 'model' } }, 'reverse_via' => { 'Focus' => edges } }
+    edges << { 'source' => 'Legacy', 'via' => 'uses' }
+    graph = { 'nodes' => { 'Focus' => { 'type' => 'model' }, 'Legacy' => { 'type' => 'model' } },
+              'reverse_via' => { 'Focus' => edges } }
     repo = instance_double(WoodsMap::Repository, graph: graph, graph_analysis: {})
     ['flowchart', 'impact typed identifiers', WoodsMap::BlastRadius.new(repo, focus: 'Focus').mermaid]
   end

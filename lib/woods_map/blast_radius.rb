@@ -146,7 +146,7 @@ module WoodsMap
 
     # @return [String] a flowchart of the paths, focus to affected, with the mechanism on each edge
     def mermaid
-      BlastMermaid.new(focus.map { |id| [id, type_of(id)] }, affected).render
+      BlastMermaid.new(focus.map { |id| [id, type_of(id)] }, affected, @graph, reached).render
     end
 
     private

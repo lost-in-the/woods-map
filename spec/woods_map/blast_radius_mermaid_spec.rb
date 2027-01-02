@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 RSpec.describe WoodsMap::BlastRadius, '#mermaid' do
-  def export(reverse, filters: {})
-    graph = { 'nodes' => { 'Focus' => { 'type' => 'model' } }, 'reverse_via' => reverse }
+  def export(reverse, filters: {}, nodes: {})
+    graph = { 'nodes' => { 'Focus' => { 'type' => 'model' } }.merge(nodes), 'reverse_via' => reverse }
     repo = instance_double(WoodsMap::Repository, graph: graph, graph_analysis: {})
     described_class.new(repo, focus: 'Focus', depth: 3, filters: filters).mermaid
   end
@@ -28,6 +28,26 @@ RSpec.describe WoodsMap::BlastRadius, '#mermaid' do
     expect(ids).not_to include('end')
     expect(text).to include('reports (model)', 'reports (factory)', 'Admin__User["Admin__User"]')
     expect(text.scan(/--> (\w+)/).flatten).to match_array(ids - ['Focus'])
+  end
+
+  it 'marks the assumed primary type only on the legacy step, even with a typed sibling' do
+    nodes = { 'X' => { 'type' => 'model' } }
+    reverse = { 'Focus' => [edge('X', 'factory'), edge('X')] }
+    explicit = export(reverse, nodes: nodes)
+    expect(explicit).to include('X (factory)', 'X (model)')
+    expect(explicit).not_to include('possible')
+    reverse['Focus'].last.delete('source_type')
+    legacy = export(reverse, nodes: nodes)
+    model = legacy[/^(?:  )(\w+)\["X \(model\)"/, 1]
+    expect(legacy).to include("Focus -- possible uses --> #{model}")
+    expect(legacy.scan('possible').size).to eq(1)
+  end
+
+  it 'qualifies an untyped target even if the second variant is filtered out' do
+    nodes = { 'X' => { 'type' => 'model' } }
+    reverse = { 'Focus' => [edge('X'), edge('X', 'factory')], 'X' => [edge('Y')] }
+    text = export(reverse, nodes: nodes, filters: { types: 'model' })
+    expect(text).to include('X -- possible uses --> Y')
   end
 
   it 'declares a shared prefix once and keeps quote characters inside the label' do
