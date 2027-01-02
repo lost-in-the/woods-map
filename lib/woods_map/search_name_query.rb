@@ -75,14 +75,13 @@ module WoodsMap
     end
 
     def result_page(main, ranked)
-      result = main.merge('results' => ranked, **completeness(main, ranked.size))
-      return result unless exhaustive?(main)
+      return main.merge('results' => ranked, **completeness(main, ranked.size)) unless exhaustive?(main)
 
-      result['total_matches'] = ranked.size
-      result['completeness'].merge!('total_matches' => ranked.size, 'matched_lower_bound' => ranked.size,
-                                    'has_more' => ranked.size > FETCH_LIMIT)
-      result['results'] = ranked.first(FETCH_LIMIT)
-      result
+      # The reader limit applies to index lookups. SearchResults paginates all
+      # locally ranked rows, including token matches from the full graph.
+      details = main.fetch('completeness').merge('total_matches' => ranked.size, 'matched_lower_bound' => ranked.size,
+                                                 'has_more' => false)
+      main.merge('results' => ranked, 'total_matches' => ranked.size, 'complete' => true, 'completeness' => details)
     end
 
     def fetch_rows(tokens, types:, main:)

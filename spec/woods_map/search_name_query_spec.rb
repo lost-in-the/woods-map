@@ -39,14 +39,16 @@ RSpec.describe WoodsMap::SearchNameQuery do
     expect(repo).to have_received(:search).once
   end
 
-  it 'keeps the full type count when the fallback exceeds the display limit' do
+  it 'paginates every token match even beyond the reader limit' do
     stub_const('WoodsMap::SearchNameQuery::FETCH_LIMIT', 1)
+    stub_const('WoodsMap::SearchResults::LIMIT', 1)
     graph['nodes'] = %w[UsersController UsersControllerTest].index_with { { 'type' => 'controller' } }
     allow(repo).to receive(:search).and_return(response([]))
-    result, all = described_class.new(repo, 'users controller').call
-    expect(all.size).to eq(2)
-    expect(result['results'].size).to eq(1)
-    expect(result['completeness']).to include('status' => 'partial', 'has_more' => true, 'total_matches' => 2)
+    page = WoodsMap::SearchResults.new(repo, 'users controller', page: 2)
+    expect(page.hits.map(&:identifier)).to eq(['UsersControllerTest'])
+    expect(page).to have_attributes(total_hits: 2, type_counts: { 'controller' => 2 })
+    expect(page).to be_complete
+    expect(repo).to have_received(:search).once
   end
 
   it 'still requests typed results when the broad scan stopped early' do
