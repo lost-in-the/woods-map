@@ -5,6 +5,7 @@ RSpec.describe 'Impact', type: :request do
     get '/woods/impact', params: { focus: 'User', depth: 2 }
     expect(response).to have_http_status(:ok)
     expect(response.body).to include('<h1 class="t1">Change reach<span class="sub">User, depth 2, gen 1</span></h1>')
+      .and include('one shortest path', 'recorded paths', 'before filters', 'even when the count is known')
     expect(response.body).to include('Warnings <span class="cnt">2</span>')
       .and include('Tests <span class="cnt">0</span>')
     expect(response.body).to include('href="/woods/units/controller/MicropostsController"').and include('2 hops')

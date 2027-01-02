@@ -16,6 +16,17 @@ RSpec.describe WoodsMap::BlastRadius do
                              ['UsersController', 'view_render', 'users/show.html.erb']])
   end
 
+  it 'counts paths before filtering and retains one shortest example' do
+    graph = { 'nodes' => %w[F A B].index_with { { 'type' => 'model' } },
+              'reverse_via' => { 'F' => [{ 'source' => 'A' }, { 'source' => 'B', 'via' => 'call' }],
+                                 'A' => [{ 'source' => 'B' }] } }
+    repo = instance_double(WoodsMap::Repository, graph: graph, graph_analysis: {})
+    radius = described_class.new(repo, focus: 'F', filters: { via: 'call' })
+    expect(radius.affected.map(&:identifier)).to eq(['B'])
+    expect(radius.affected.first.path).to eq([%w[F call B]])
+    expect(radius.path_count(radius.affected.first)).to eq(2)
+  end
+
   it 'filters by depth, type and mechanism' do
     expect(radius(focus: 'User', depth: 1).affected.map(&:distance).uniq).to eq([1])
     expect(radius(focus: 'User', filters: { types: 'controller' }).affected.map(&:type).uniq).to eq(['controller'])

@@ -7,7 +7,10 @@
 </section>
 <section class="sec" aria-labelledby="aff" data-controller="rows">
   <header><h2 class="t2" id="aff">Affected <%= count_tag("#{r.counted.size} within depth #{r.depth}, #{r.direct.size} direct, #{r.documentation.size} documentation") %></h2></header>
-  <p class="cap">Open a row to see how it was reached. Weight is PageRank. The status bar shows the count before filtering.</p>
+  <p class="cap">Open a row to see how it was reached along one shortest path.
+    We count distinct sequences of typed units within depth <%= r.depth %> before filters.
+    Paths never repeat a unit or return to the focus.
+    A missing type can leave the example uncertain even when the count is known. We show “Unknown” if we cannot verify the count. Weight is PageRank. The status bar shows the count before filtering.</p>
   <% if r.affected.empty? %>
     <%= render 'woods_map/components/empty_state', title: 'Nothing depends on the focus within this depth', text: 'No reverse edge reaches another unit, or the filters hid every one. Raise the depth or show every type.' %>
   <% else %>
@@ -20,7 +23,7 @@
     <% rows = family.map do |a| %>
       <% path = safe_join(a.typed_path.map { |from, from_type, via, to, to_type| safe_join([unit_link(to, to_type || r.type_of(to)), ' ', tag.span(via, class: 'mut'), ' ', tag.span('←', class: 'ar'), ' ', unit_link(from, from_type || r.type_of(from))]) }, tag.br) %>
       <% specs = covering.fetch([a.identifier, a.type], []).uniq %>
-      <% detail = tag.dl(safe_join([tag.dt('why affected'), tag.dd(path, class: 'p'), tag.dt('weight'), tag.dd(format('%.3f, %s', r.weight(a.identifier), r.notes(a.identifier).join(', ').presence || 'no analysis note')), (a.type == 'doc' ? nil : safe_join([tag.dt('covered by'), tag.dd(specs.any? ? safe_join(specs.map { |t| unit_link(t.spec, t.spec_type || 'test_mapping') }, ', ') : 'no mapped test', class: 'p')]))].compact), class: 'det') %>
+      <% detail = tag.dl(safe_join([tag.dt('why affected'), tag.dd(path, class: 'p'), tag.dt('recorded paths'), tag.dd(r.path_count(a) || 'Unknown (ambiguous unit type)'), tag.dt('weight'), tag.dd(format('%.3f, %s', r.weight(a.identifier), r.notes(a.identifier).join(', ').presence || 'no analysis note')), (a.type == 'doc' ? nil : safe_join([tag.dt('covered by'), tag.dd(specs.any? ? safe_join(specs.map { |t| unit_link(t.spec, t.spec_type || 'test_mapping') }, ', ') : 'no mapped test', class: 'p')]))].compact), class: 'det') %>
       <% { tip: identity_tip(a.identifier, a.type, a.path_mechanisms.join(', ')), cells: [unit_link(a.identifier, a.type), a.type.tr('_', ' '), a.distance == 1 ? 'direct' : "#{a.distance} hops", a.vias.join(', '), unit_link(a.from, a.from_type || r.type_of(a.from)), format('%.3f', r.weight(a.identifier)), r.notes(a.identifier).join(', ').presence || empty_value], detail: detail } %>
     <% end %>
     <%= render 'woods_map/components/table', label: (family_index == 1 ? 'Documentation units' : 'Affected units'), min_width: '960px', grouped: true,

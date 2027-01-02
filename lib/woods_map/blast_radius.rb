@@ -78,6 +78,12 @@ module WoodsMap
         .map { |record| [record['source'], record['source_type'] || type_of(record['source'].to_s)] }.uniq.size
     end
 
+    # @return [Integer, nil] distinct paths within depth, or nil for ambiguous evidence
+    def path_count(unit)
+      @path_counts ||= BlastPathCounter.new(@graph, focus: focus, depth: depth).counts
+      @path_counts[[unit.identifier, unit.type]]
+    end
+
     # @return [Array<Affected>] every unit within reach, breadth first, before the filters
     def reached = @reached ||= collect
 
