@@ -1,0 +1,1 @@
+- Share caller and freshness work across concurrent requests for the same generation. Prepare file tree rows before sharing the cached tree (#202).

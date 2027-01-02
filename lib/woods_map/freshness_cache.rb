@@ -4,7 +4,7 @@ module WoodsMap
   # Woods' quick source check, kept per index and generation for a short
   # while. The check reads and hashes source files, so running it on
   # every request costs each page that time for an answer that rarely
-  # changes within seconds. A source edit shows within {TTL} seconds; a new
+  # changes within seconds. Reuse each completed check for {TTL} seconds. A new
   # generation is a new key and is checked at once.
   module FreshnessCache
     # Seconds a freshness answer is reused.
@@ -14,23 +14,17 @@ module WoodsMap
 
     @mutex = Mutex.new
     @entries = {}
+    @builds = GenerationLocks.new
 
     class << self
       # @param key [Array] index directory, payload directory and generation
       # @yieldreturn [Hash] a fresh Woods freshness report
       # @return [Hash] the cached report, or the block's
-      def fetch(key)
-        now = Time.current
-        cached = @mutex.synchronize { @entries[key] }
-        return cached.last if cached && now - cached.first < TTL
+      def fetch(key, &block)
+        cached = fresh_entry(key)
+        return cached if cached
 
-        report = yield
-        @mutex.synchronize do
-          @entries.delete(key)
-          @entries[key] = [now, report]
-          @entries.shift while @entries.size > MAX_ENTRIES
-        end
-        report
+        @builds.synchronize(key) { compute_once(key, &block) }
       end
 
       # Run or return the cached quick freshness check for a served generation,
@@ -57,6 +51,25 @@ module WoodsMap
       end
 
       private
+
+      def fresh_entry(key)
+        now = Time.current
+        cached = @mutex.synchronize { @entries[key] }
+        cached.last if cached && now - cached.first < TTL
+      end
+
+      def compute_once(key)
+        cached = fresh_entry(key)
+        return cached if cached
+
+        report = yield
+        @mutex.synchronize do
+          @entries.delete(key)
+          @entries[key] = [Time.current, report]
+          @entries.shift while @entries.size > MAX_ENTRIES
+        end
+        report
+      end
 
       def explicit_source_root
         value = ENV.fetch('WOODS_SOURCE_ROOT', '').to_s
