@@ -31,6 +31,17 @@ RSpec.describe WoodsMap::DynamicView do
     end
   end
 
+  it 'branches after a neutral write and keeps each outcome on its own path' do
+    with_landscape do |repository|
+      callbacks = steps + [step(3, 'after_rollback', 'undo'), step(4, 'after_rollback', 'restore')]
+      text = described_class.new(repository).lifecycle(repository.unit('User', type: 'model'), callbacks, 'create')
+      expect(text).to include('Same process · after commit', 'Same process · after rollback')
+      expect(text).to include('s1 -->|"INSERT users"| w', 'w -->|"commit"| s2', 'w -->|"rollback"| s3', 's3 --> s4')
+      expect(text).not_to include('INSERT users, commit')
+      expect(text).not_to include('s2 --> s3')
+    end
+  end
+
   it 'draws an action passage in the web process with its model save' do
     with_landscape do |repository|
       unit = repository.unit('UsersController', type: 'controller')

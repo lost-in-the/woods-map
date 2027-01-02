@@ -177,12 +177,15 @@ module WoodsMap
       # @param via [String, nil]
       # @return [String] the id the chain ends on
       def chain(from, save, box, via: nil)
-        transaction, commit = save.steps.partition { |s| !s.commit? }.map { |list| list.map { |s| "s#{s.n}" } }
-        box(box, nil, save.steps.map { |s| step_node(s) })
-        enter(from, transaction, via, write_node(save.model, save.event))
-        sequence(['w'] + commit)
+        transaction, aftermath = save.steps.partition(&:transaction?)
+        commit, rollback = aftermath.partition(&:commit?)
+        callback_boxes(box, transaction, aftermath)
+        write = write_node(save.model, save.event, rollback.empty?)
+        enter(from, transaction.map { |step| "s#{step.n}" }, via, write)
+        last_commit = outcome(commit, rollback.any? ? 'commit' : nil)
+        outcome(rollback, 'rollback')
         save.steps.each { |s| async(s) }
-        commit.last || 'w'
+        last_commit || 'w'
       end
 
       # @return [String] Mermaid text
@@ -200,14 +203,35 @@ module WoodsMap
 
       private
 
+      # A separate group keeps the two return paths from overlapping the write.
+      def callback_boxes(process, transaction, aftermath)
+        unless aftermath.any?(&:rollback?)
+          return box(process, nil, (transaction + aftermath).map { |step| step_node(step) })
+        end
+
+        box(process, nil, transaction.map { |step| step_node(step) })
+        aftermath.group_by(&:phase).each do |phase, steps|
+          box(phase, "Same process · after #{phase}", steps.map { |step| step_node(step) })
+        end
+      end
+
+      def outcome(steps, label)
+        return if steps.empty?
+
+        ids = steps.map { |step| "s#{step.n}" }
+        @edges << arrow('w', ids.first, label)
+        sequence(ids)
+        ids.last
+      end
+
       # The database box and its write node; returns the write arrow's label.
-      def write_node(model, event)
+      def write_node(model, event, committed)
         database = @view.node_for(model['identifier'])&.dig('database') || 'primary'
         table = model.dig('metadata', 'table_name') || model['identifier'].to_s.tableize
         statement = WRITES.fetch(event, 'write')
         box("db_#{database}", @view.box_label(@view.container("db_#{database}"), "#{database.to_s.humanize} database"),
             [Node.new(id: 'w', text: "#{table} · #{statement}", shape: :cylinder)])
-        "#{statement} #{table}, commit"
+        "#{statement} #{table}#{', commit' if committed}"
       end
 
       def step_node(step)

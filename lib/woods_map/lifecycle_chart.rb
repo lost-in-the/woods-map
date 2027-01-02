@@ -15,6 +15,7 @@ module WoodsMap
     # @param title [String] the start node, such as "Post create"
     def initialize(steps, title)
       @steps = steps
+      @rollback = steps.any?(&:rollback?)
       @title = title
       @targets = steps.flat_map(&:async_targets).uniq
     end
@@ -52,9 +53,9 @@ module WoodsMap
       @steps.size + @steps.count { |s| s.conditions.present? } + @targets.size + 2 + boundary_count
     end
 
-    # @return [Integer] nodes in the lanes: every step and async target
+    # @return [Integer] nodes in the lanes: steps, async targets and any outcome node
     def lanes_size
-      @steps.size + @targets.size
+      @steps.size + @targets.size + (@rollback ? 1 : 0)
     end
 
     private
@@ -102,14 +103,19 @@ module WoodsMap
     end
 
     def lane_edges
-      main_steps, rollback_steps = @steps.partition { |s| !s.rollback? }
-      edges = main_steps.each_cons(2).map { |a, b| "  s#{a.n} --> s#{b.n}" }
-      if rollback_steps.any?
-        anchor = main_steps.select(&:transaction?).last
-        edges << "  s#{anchor.n} -.->|rollback| s#{rollback_steps.first.n}" if anchor
-        edges.concat(rollback_steps.each_cons(2).map { |a, b| "  s#{a.n} --> s#{b.n}" })
-      end
-      edges
+      return sequence_edges(@steps) unless @rollback
+
+      transaction, aftermath = @steps.partition(&:transaction?)
+      commits, rollbacks = aftermath.partition(&:commit?)
+      edges = sequence_edges(transaction)
+      edges << "  s#{transaction.last.n} --> outcome" if transaction.any?
+      edges << "  outcome -->|commit| s#{commits.first.n}" if commits.any?
+      edges << "  outcome -->|rollback| s#{rollbacks.first.n}"
+      edges + sequence_edges(commits) + sequence_edges(rollbacks)
+    end
+
+    def sequence_edges(steps)
+      steps.each_cons(2).map { |a, b| "  s#{a.n} --> s#{b.n}" }
     end
 
     # Draws one step, behind a decision when it is conditional, and returns
@@ -133,8 +139,12 @@ module WoodsMap
     # `?since=` (E-8): the steps whose method or declaration moved, drawn
     # with map.css' `chg` rule. Without a change the text is unchanged.
     def step_lanes
-      @steps.group_by(&:phase).sort_by { |phase, _| LANES.keys.index(phase) }.flat_map do |phase, members|
-        lane(phase, members.map { |s| ["s#{s.n}", lane_text(s)] })
+      groups = @steps.group_by(&:phase)
+      groups['transaction'] ||= [] if @rollback
+      groups.sort_by { |phase, _| LANES.keys.index(phase) }.flat_map do |phase, members|
+        nodes = members.map { |s| ["s#{s.n}", lane_text(s)] }
+        nodes << ['outcome', 'Transaction outcome'] if @rollback && phase == 'transaction'
+        lane(phase, nodes)
       end
     end
 

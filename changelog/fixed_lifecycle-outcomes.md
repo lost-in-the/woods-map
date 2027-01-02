@@ -1,0 +1,1 @@
+- Lifecycle lanes and dynamic diagrams show commit and rollback callbacks on separate paths.

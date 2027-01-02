@@ -39,6 +39,25 @@ RSpec.describe WoodsMap::Lifecycle do
     expect(lifecycle.size('flowchart', 'create')).to eq(10)
   end
 
+  it 'branches from the transaction outcome even without a before callback' do
+    unit['source_code'] += "def undo; end\n"
+    unit['metadata']['callbacks'] = [{ 'type' => 'after_commit', 'filter' => 'notify' },
+                                     { 'type' => 'after_rollback', 'filter' => 'undo' }]
+    lifecycle = described_class.new(unit)
+    lanes = lifecycle.lanes('destroy')
+    expect(lanes).to include('outcome["Transaction outcome"]', 'outcome -->|commit| s1', 'outcome -->|rollback| s2')
+    expect(lanes).not_to include('s1 --> s2')
+    expect(lifecycle.size('lanes', 'destroy')).to eq(3)
+  end
+
+  it 'connects a rollback-only chain without inventing a commit callback' do
+    unit['source_code'] += "def undo; end\ndef restore; end\n"
+    unit['metadata']['callbacks'] = %w[undo restore].map { |name| { 'type' => 'after_rollback', 'filter' => name } }
+    lanes = described_class.new(unit).lanes('destroy')
+    expect(lanes).to include('outcome -->|rollback| s1', 's1 --> s2')
+    expect(lanes).not_to include('|commit|')
+  end
+
   it 'still delegates a simple unconditional transaction chain' do
     unit['metadata']['callbacks'] = [{ 'type' => 'before_save', 'filter' => 'set_slug' }]
     allow(WoodsMap::WoodsDiagrams).to receive(:lifecycle).and_return("sequenceDiagram\n  App->>M: before_save set_slug")
