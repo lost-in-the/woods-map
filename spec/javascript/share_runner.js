@@ -258,6 +258,27 @@ async function runShareRegression() {
     check(floatField.selectionStart === 0 && floatField.selectionEnd === rawRuby.length, 'Select all button re-selects the full fallback text')
     floatFallback.querySelector('[data-copy-close]').click()
     check(!doc.querySelector('.sh-fallback.sh-fallback-floating') && doc.activeElement === rawBtn, 'Close button dismisses floating fallback and returns focus to copy button')
+    // All standalone buttons share the document's one floating fallback.
+    const secondBtn = rawBtn.cloneNode()
+    secondBtn.dataset.copyTextValue = 'Latest diagram'
+    rawBtn.after(secondBtn)
+    const secondCtrl = make('copy', secondBtn)
+    for (const outcome of ['success', 'denial']) {
+      let finishFirst
+      win.navigator.clipboard.writeText = () => new Promise((resolve, reject) => {
+        finishFirst = outcome === 'success' ? resolve : reject
+      })
+      const pending = rawCtrl.copy()
+      win.navigator.clipboard.writeText = deniedWrite
+      await secondCtrl.copy()
+      const latest = doc.querySelector('.sh-fallback-floating textarea')
+      finishFirst()
+      await pending
+      check(latest?.isConnected && latest.value === 'Latest diagram' && doc.activeElement === latest,
+        'a late standalone ' + outcome + ' preserves the newer button’s text and focus')
+    }
+    secondCtrl.clearFallback()
+    secondBtn.remove()
     rawBtn.remove()
     doc.execCommand = origExecCommand
     if (origClipboard) Object.defineProperty(win.navigator, 'clipboard', origClipboard)

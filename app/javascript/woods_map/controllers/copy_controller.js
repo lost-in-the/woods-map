@@ -11,7 +11,7 @@ export default class extends Controller {
   async copy() {
     // URL and diagram buttons share one fallback for this disclosure.
     const share = this.element.closest("details.share")
-    const owner = share || this.element
+    const owner = share || this.element.ownerDocument
     const request = Symbol()
     owner.copyRequest = request
     const current = () => owner.copyRequest === request && this.element.isConnected && (!share || share.open)
