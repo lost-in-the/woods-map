@@ -1,0 +1,1 @@
+- Unrelated Guide sessions no longer have to wait for each other’s updates.
