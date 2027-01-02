@@ -1,0 +1,1 @@
+- Reuse typed node IDs, outgoing edges and neighbourhood notes within each graph request (#203).
