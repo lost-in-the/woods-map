@@ -19,15 +19,17 @@ module WoodsMap
     # @return [Array(Hash, Array<Hash>)] [raw_response, unfiltered_rows]
     def call
       tokens = self.class.tokens(@query)
-      main, rows, preserve_order = fetch_rows(tokens, types: nil)
+      broad = identifier_search(Regexp.escape(@query), types: nil)
+
+      main, rows, preserve_order = fetch_rows(tokens, types: nil, main: broad)
       if @types
-        main, filtered, preserve_order = fetch_rows(tokens, types: @types)
+        main, filtered, preserve_order = fetch_rows(tokens, types: @types, main: typed_response(broad))
         filtered = filtered.select { |r| @types.include?(r['type']) }
       else
         filtered = rows
       end
       ranked = preserve_order ? order_preserving_rank(filtered) : rank(filtered)
-      [main.merge('results' => ranked, **completeness(main, ranked.size)), rows]
+      [result_page(main, ranked), rows]
     end
 
     # @param text [String]
@@ -57,20 +59,46 @@ module WoodsMap
 
     private
 
-    def fetch_rows(tokens, types:)
+    # Woods has already scanned the typed identifier index. Older readers
+    # and partial pages still need the prefix, suffix and type-specific calls.
+    def exhaustive?(response)
+      response['results'].is_a?(Array) && response.dig('completeness', 'status') == 'complete' &&
+        response['total_matches'] == response['results'].size &&
+        response['complete'] != false
+    end
+
+    def typed_response(broad)
+      return identifier_search(Regexp.escape(@query), types: @types) unless exhaustive?(broad)
+
+      selected = broad['results'].select { |row| @types.include?(row['type']) }
+      broad.merge('results' => selected, 'total_matches' => selected.size)
+    end
+
+    def result_page(main, ranked)
+      result = main.merge('results' => ranked, **completeness(main, ranked.size))
+      return result unless exhaustive?(main)
+
+      result['total_matches'] = ranked.size
+      result['completeness'].merge!('total_matches' => ranked.size, 'matched_lower_bound' => ranked.size,
+                                    'has_more' => ranked.size > FETCH_LIMIT)
+      result['results'] = ranked.first(FETCH_LIMIT)
+      result
+    end
+
+    def fetch_rows(tokens, types:, main:)
       main, rows, preserve_order =
-        tokens.size > 1 ? multiword_rows(tokens, types: types) : singleword_rows(types: types)
+        tokens.size > 1 ? multiword_rows(main, tokens, types: types) : singleword_rows(main, types: types)
       [main, rows.uniq { |r| [r['identifier'], r['type']] }, preserve_order]
     end
 
-    def singleword_rows(types:)
-      main = identifier_search(Regexp.escape(@query), types: types)
+    def singleword_rows(main, types:)
+      return [main, main['results'], false] if exhaustive?(main)
+
       rows = ([main] + side_searches(types: types)).flat_map { |result| Array(result['results']) }
       [main, rows, false]
     end
 
-    def multiword_rows(tokens, types:)
-      main = identifier_search(Regexp.escape(@query), types: types)
+    def multiword_rows(main, tokens, types:)
       rows = Array(main['results'])
       return [main, rows, true] if rows.any?
 
