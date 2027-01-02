@@ -102,14 +102,7 @@ module WoodsMap
 
     def outgoing(identity)
       identifier, type = identity
-      primary = @repository.graph_node(identifier)&.dig('type') == type
-      raw = if primary
-              @repository.graph.dig('edges',
-                                    identifier)
-            else
-              @repository.graph_node(identifier, type: type)&.dig('edges')
-            end
-      Array(raw).map do |edge|
+      @repository.edges_from(identifier, type: type).map do |edge|
         Neighbourhood::Edge.new(from: identifier, from_type: type, via: edge['via'].to_s, to: edge['target'],
                                 to_type: edge['type'] || @repository.graph_node(edge['target'])&.dig('type'), depth: 1)
       end
