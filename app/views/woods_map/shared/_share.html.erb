@@ -38,7 +38,9 @@
         <% end %>
       </dd>
     </dl>
-    <p class="cap sh-carries">The link carries this page and its query: the entry and pins. It does not carry notes, a conclusion or questions, or browser Back state. A generation or hop count in the address is applied again on opening against the retained or current snapshot, not a frozen copy of what you saw.</p>
+    <% unless saved_impact_route? %>
+      <p class="cap sh-carries">The link carries this page and its query: the entry and pins. It does not carry notes, a conclusion or questions, or browser Back state. A generation or hop count in the address is applied again on opening against the retained or current snapshot, not a frozen copy of what you saw.</p>
+    <% end %>
     <% if local_assigns[:texts].present? %>
       <div class="sh-dia sh-texts"><span class="eyebrow">text</span><% texts.each do |label, href| %><%= link_to label, href, class: 'tool', type: 'text/plain', rel: 'alternate', data: { share_text: true } %><% end %></div>
     <% end %>

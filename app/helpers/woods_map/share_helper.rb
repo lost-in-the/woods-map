@@ -95,6 +95,10 @@ module WoodsMap
       controller_name == 'units' && action_name == 'history'
     end
 
+    def saved_impact_route?
+      controller_name == 'impact' && action_name == 'saved'
+    end
+
     def share_scope_summary(query)
       return 'This page only (no query filters)' if query.empty?
 
@@ -114,6 +118,7 @@ module WoodsMap
     end
 
     def share_snapshot_note(query, unretained_generation)
+      return 'This link opens the stored comparison by its report ID.' if saved_impact_route?
       return 'No indexed snapshot is published yet.' unless current_repository
 
       requested_gen = query['gen'].to_s.strip
