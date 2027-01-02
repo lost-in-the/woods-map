@@ -41,8 +41,11 @@
       <%= render 'woods_map/components/diagram', title: panel[:title], facts: ["#{@page.identifier} #{@event}", pluralize(steps.size, 'step')], name: "#{@page.identifier} lifecycle #{@event} #{@view}", mermaid_url: woods_map.unit_lifecycle_mmd_path(type: @page.type, identifier: @page.identifier, event: @event, view: (@view == WoodsMap::Lifecycle::VIEWS.first ? nil : @view)), mermaid: mermaid, key: 'y', label: panel[:label], refusal: (@lifecycle.refusal(@event, view: @view) && "#{@lifecycle.refusal(@event, view: @view)}; the steps below list every one."), legend: panel[:legend] + (steps.any?(&:changed) ? [[chip(:modified), (@view == 'sequence' ? 'moved since base gen (marked in steps below)' : 'outlined: moved since base gen')]] : []), legend_note: panel[:note], provenance: ['resolved chain', "gen #{@repository.generation_number}"] %>
     </section>
     <section class="sec" aria-labelledby="ladder">
-      <% order = steps.any?(&:rollback?) ? 'commit and rollback are alternative outcomes' : 'in the order Rails runs them' %>
+      <% order = steps.any?(&:rollback?) ? 'commit or rollback at one transaction boundary' : 'in the order Rails runs them' %>
       <header><h2 class="t2" id="ladder">Steps for <%= @event %> <%= count_tag("#{pluralize(steps.size, 'step')}, #{order}") %><%= info_tip('Order is the resolved runtime chain, not file order. Side effects come from a regex analysis of the callback body; a proc callback is skipped.') %></h2></header>
+      <% if steps.any?(&:rollback?) %>
+        <p class="cap">An inner savepoint can roll back while the outer transaction commits. Callback metadata does not show the order of nested transactions or savepoints.</p>
+      <% end %>
       <%= render 'woods_map/units/ladder', steps: steps, owner: @page.identifier, label: "Steps for #{@event}", event: @event %>
     </section>
     <% @state_machines.each_with_index do |machine, index| %>
