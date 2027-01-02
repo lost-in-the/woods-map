@@ -1,0 +1,1 @@
+- Share menu now includes a sticky, accessible `Close` control (`>= 44px` touch target on mobile/coarse pointers) so touch users can dismiss the panel even when it overlays the `Share ▾` summary or scrolls after a denied clipboard copy.

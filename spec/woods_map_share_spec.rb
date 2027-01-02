@@ -31,7 +31,7 @@ RSpec.describe 'The Share menu in Chromium', type: :request do
   def share_browser_fixture
     root = File.expand_path('..', __dir__)
     styles = %w[tokens.css map.css].map { |name| File.read(File.join(root, 'app/assets/stylesheets/woods_map', name)) }
-    controllers = %w[share keys].index_with do |name|
+    controllers = %w[share copy keys].index_with do |name|
       File.read(File.join(root, "app/javascript/woods_map/controllers/#{name}_controller.js"))
     end
     get '/woods/units/model/User/schema'

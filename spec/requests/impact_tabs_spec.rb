@@ -116,6 +116,19 @@ RSpec.describe 'Impact tabs over a range report', type: :request do
     expect(doc.css('nav[aria-label="Impact tabs"] a').first['href']).to eq("/woods/impacts/#{'c' * 64}")
   end
 
+  it 'distinguishes the Share previews for live and saved comparisons' do
+    allow(WoodsMap::ImpactRange).to receive(:saved)
+      .and_return(instance_double(WoodsMap::ImpactRange, state: :available, data: range_report_data))
+
+    get '/woods/impact', params: { from: 'gen:1' }
+    expect(doc.at_css('.sh-snap-note').text)
+      .to eq('Reapplied on opening against the current snapshot, not a frozen copy.')
+
+    get "/woods/impacts/#{'c' * 64}", params: { lens: 'changed' }
+    expect(doc.at_css('.sh-snap-note').text).to eq('This link opens the stored comparison by its report ID.')
+    expect(doc.at_css('.share-panel').text).not_to include('not a frozen copy')
+  end
+
   it 'says a saved report is missing instead of rendering an empty one' do
     allow(WoodsMap::ImpactRange).to receive(:saved)
       .and_return(instance_double(WoodsMap::ImpactRange, state: :missing,

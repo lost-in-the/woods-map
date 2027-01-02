@@ -1,0 +1,15 @@
+{
+  "checks_per_arm": 69,
+  "base": "2a54b29284550eee07effde0576f4b4f6c83d26c",
+  "same_index": true,
+  "identical_structural_snapshots": true,
+  "warnings": [
+    "[WARN] desktop /woods/units/model/User/history",
+    "       - empty-state-orphan-shortcuts: status bar advertises row/expand shortcuts on a page with no table rows",
+    "[WARN] tablet  /woods/units/model/User/history",
+    "       - empty-state-orphan-shortcuts: status bar advertises row/expand shortcuts on a page with no table rows",
+    "[WARN] phone   /woods/units/model/User/history",
+    "       - empty-state-orphan-shortcuts: status bar advertises row/expand shortcuts on a page with no table rows"
+  ],
+  "note": "Same three History warnings retained; no clean-audit or pixel-equivalence claim."
+}

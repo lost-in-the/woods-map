@@ -1,0 +1,19 @@
+{
+  "summary": {
+    "duration": 163.581137053,
+    "example_count": 1651,
+    "failure_count": 1,
+    "pending_count": 6,
+    "errors_outside_of_examples_count": 0
+  },
+  "failures": [
+    {
+      "id": "./spec/woods_map/woods_diagrams_spec.rb[1:1]",
+      "description": "draws the same bytes as the map on every unit, depth, direction, filter and event",
+      "exception": {
+        "class": "RSpec::Expectations::ExpectationNotMetError",
+        "message": "[task-local path]: Accounts::Model7 schema, Billing::Model7 schema, Blog::Model7 schema, Admin::Model7 schema, Catalog::Model7 schema"
+      }
+    }
+  ]
+}

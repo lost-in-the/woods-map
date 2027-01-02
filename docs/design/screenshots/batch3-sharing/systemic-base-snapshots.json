@@ -1,0 +1,2026 @@
+{
+  "desktop:/woods/": {
+    "canonicalGutter": null,
+    "tabChrome": null,
+    "factsLineTruncated": false,
+    "segs": [],
+    "legends": [],
+    "toolbars": []
+  },
+  "desktop:/woods/units": {
+    "canonicalGutter": 24,
+    "tabChrome": null,
+    "factsLineTruncated": false,
+    "segs": [],
+    "legends": [],
+    "toolbars": []
+  },
+  "desktop:/woods/units/model/User": {
+    "canonicalGutter": 24,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 24,
+      "height": 41
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 30,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [],
+    "toolbars": []
+  },
+  "desktop:/woods/units/model/User/graph": {
+    "canonicalGutter": 24,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 24,
+      "height": 41
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 30,
+        "gap": 0,
+        "maxSeamGap": 0
+      },
+      {
+        "cls": "seg",
+        "height": 30,
+        "gap": 0,
+        "maxSeamGap": 0
+      },
+      {
+        "cls": "seg.dia-zoom",
+        "height": 28,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 2,
+        "hasNote": true,
+        "height": 89
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Connections",
+        "labels": [
+          "Open code: User",
+          "Edge list",
+          "Export ▾",
+          "Mermaid view"
+        ],
+        "heights": [
+          28,
+          28,
+          28,
+          28
+        ]
+      }
+    ]
+  },
+  "desktop:/woods/units/model/User/history": {
+    "canonicalGutter": 24,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 24,
+      "height": 41
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 30,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [],
+    "toolbars": []
+  },
+  "desktop:/woods/units/model/User/schema": {
+    "canonicalGutter": 24,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 24,
+      "height": 41
+    },
+    "factsLineTruncated": false,
+    "segs": [],
+    "legends": [
+      {
+        "bands": 1,
+        "hasNote": false,
+        "height": 33
+      },
+      {
+        "bands": 1,
+        "hasNote": false,
+        "height": 33
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Entity relationship",
+        "labels": [
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          28,
+          28
+        ]
+      },
+      {
+        "title": "Class diagram",
+        "labels": [
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          28,
+          28
+        ]
+      }
+    ]
+  },
+  "desktop:/woods/units/model/User/lifecycle": {
+    "canonicalGutter": 24,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 24,
+      "height": 41
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 32,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 2,
+        "hasNote": true,
+        "height": 65
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Sequence",
+        "labels": [
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          28,
+          28
+        ]
+      }
+    ]
+  },
+  "desktop:/woods/units/controller/UsersController": {
+    "canonicalGutter": 24,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 24,
+      "height": 41
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 30,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [],
+    "toolbars": []
+  },
+  "desktop:/woods/units/controller/UsersController/routes": {
+    "canonicalGutter": 24,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 24,
+      "height": 41
+    },
+    "factsLineTruncated": false,
+    "segs": [],
+    "legends": [],
+    "toolbars": []
+  },
+  "desktop:/woods/units/controller/UsersController/passage": {
+    "canonicalGutter": 24,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 24,
+      "height": 41
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 32,
+        "gap": 0,
+        "maxSeamGap": 0
+      },
+      {
+        "cls": "seg",
+        "height": 30,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 2,
+        "hasNote": true,
+        "height": 65
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Container flow",
+        "labels": [
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          28,
+          28
+        ]
+      }
+    ]
+  },
+  "desktop:/woods/units/controller/UsersController/lifecycle": {
+    "canonicalGutter": 24,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 24,
+      "height": 41
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 32,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 2,
+        "hasNote": true,
+        "height": 65
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Sequence",
+        "labels": [
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          28,
+          28
+        ]
+      }
+    ]
+  },
+  "desktop:/woods/landscape": {
+    "canonicalGutter": 24,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 24,
+      "height": 38
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 32,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 1,
+        "hasNote": false,
+        "height": 33
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Structure diagram",
+        "labels": [
+          "Hide Ungrouped",
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          28,
+          28,
+          28
+        ]
+      }
+    ]
+  },
+  "desktop:/woods/landscape?group=package": {
+    "canonicalGutter": 24,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 24,
+      "height": 38
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 32,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [],
+    "toolbars": []
+  },
+  "desktop:/woods/landscape/hotspots": {
+    "canonicalGutter": 24,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 24,
+      "height": 38
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 30,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [],
+    "toolbars": [
+      {
+        "title": "Forward flow",
+        "labels": [
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          28,
+          28
+        ]
+      },
+      {
+        "title": "Where the code is",
+        "labels": [
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          28,
+          28
+        ]
+      }
+    ]
+  },
+  "desktop:/woods/landscape/domains": {
+    "canonicalGutter": 24,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 24,
+      "height": 38
+    },
+    "factsLineTruncated": false,
+    "segs": [],
+    "legends": [],
+    "toolbars": [
+      {
+        "title": "Domain mindmap",
+        "labels": [
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          28,
+          28
+        ]
+      }
+    ]
+  },
+  "desktop:/woods/landscape/containers": {
+    "canonicalGutter": 24,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 24,
+      "height": 38
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg.dia-fit-seg",
+        "height": 28,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 1,
+        "hasNote": false,
+        "height": 33
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Container diagram",
+        "labels": [
+          "Fit widthFull size",
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          28,
+          28,
+          28
+        ]
+      }
+    ]
+  },
+  "desktop:/woods/landscape/context": {
+    "canonicalGutter": 24,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 24,
+      "height": 38
+    },
+    "factsLineTruncated": false,
+    "segs": [],
+    "legends": [
+      {
+        "bands": 1,
+        "hasNote": false,
+        "height": 33
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "System context diagram",
+        "labels": [
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          28,
+          28
+        ]
+      }
+    ]
+  },
+  "desktop:/woods/impact": {
+    "canonicalGutter": null,
+    "tabChrome": null,
+    "factsLineTruncated": false,
+    "segs": [],
+    "legends": [],
+    "toolbars": []
+  },
+  "desktop:/woods/impact?from=gen%3A1&to=now": {
+    "canonicalGutter": 24,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 24,
+      "height": 38
+    },
+    "factsLineTruncated": false,
+    "segs": [],
+    "legends": [],
+    "toolbars": []
+  },
+  "desktop:/woods/trail?entry=UsersController%23create": {
+    "canonicalGutter": 24,
+    "tabChrome": null,
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 30,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 1,
+        "hasNote": false,
+        "height": 33
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Lanes",
+        "labels": [
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          28,
+          28
+        ]
+      }
+    ]
+  },
+  "desktop:/woods/erd": {
+    "canonicalGutter": 24,
+    "tabChrome": null,
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 32,
+        "gap": 0,
+        "maxSeamGap": 0
+      },
+      {
+        "cls": "seg",
+        "height": 32,
+        "gap": 0,
+        "maxSeamGap": 0
+      },
+      {
+        "cls": "seg.dia-fit-seg",
+        "height": 28,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 1,
+        "hasNote": false,
+        "height": 33
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Ungrouped",
+        "labels": [
+          "‹ Previous group",
+          "Fit widthFull size",
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          28,
+          28,
+          28,
+          28
+        ]
+      }
+    ]
+  },
+  "desktop:/woods/search?q=User": {
+    "canonicalGutter": 24,
+    "tabChrome": null,
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 30,
+        "gap": 0,
+        "maxSeamGap": 0
+      },
+      {
+        "cls": "seg",
+        "height": 32,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [],
+    "toolbars": []
+  },
+  "desktop:/woods/history": {
+    "canonicalGutter": 24,
+    "tabChrome": null,
+    "factsLineTruncated": false,
+    "segs": [],
+    "legends": [],
+    "toolbars": []
+  },
+  "tablet:/woods/": {
+    "canonicalGutter": null,
+    "tabChrome": null,
+    "factsLineTruncated": false,
+    "segs": [],
+    "legends": [],
+    "toolbars": []
+  },
+  "tablet:/woods/units": {
+    "canonicalGutter": 16,
+    "tabChrome": null,
+    "factsLineTruncated": false,
+    "segs": [],
+    "legends": [],
+    "toolbars": []
+  },
+  "tablet:/woods/units/model/User": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 86
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 30,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [],
+    "toolbars": []
+  },
+  "tablet:/woods/units/model/User/graph": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 41
+    },
+    "factsLineTruncated": true,
+    "segs": [
+      {
+        "cls": "seg.dia-zoom",
+        "height": 28,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 2,
+        "hasNote": true,
+        "height": 89
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Connections",
+        "labels": [
+          "Open code: User",
+          "Edge list",
+          "Export ▾",
+          "Mermaid view"
+        ],
+        "heights": [
+          28,
+          28,
+          28,
+          28
+        ]
+      }
+    ]
+  },
+  "tablet:/woods/units/model/User/history": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 49
+    },
+    "factsLineTruncated": true,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 30,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [],
+    "toolbars": []
+  },
+  "tablet:/woods/units/model/User/schema": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 41
+    },
+    "factsLineTruncated": true,
+    "segs": [
+      {
+        "cls": "seg.dia-fit-seg",
+        "height": 28,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 1,
+        "hasNote": false,
+        "height": 33
+      },
+      {
+        "bands": 1,
+        "hasNote": false,
+        "height": 33
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Entity relationship",
+        "labels": [
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          28,
+          28
+        ]
+      },
+      {
+        "title": "Class diagram",
+        "labels": [
+          "Fit widthFull size",
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          28,
+          28,
+          28
+        ]
+      }
+    ]
+  },
+  "tablet:/woods/units/model/User/lifecycle": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 49
+    },
+    "factsLineTruncated": true,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 32,
+        "gap": 0,
+        "maxSeamGap": 0
+      },
+      {
+        "cls": "seg",
+        "height": 32,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 2,
+        "hasNote": true,
+        "height": 65
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Sequence",
+        "labels": [
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          28,
+          28
+        ]
+      }
+    ]
+  },
+  "tablet:/woods/units/controller/UsersController": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 86
+    },
+    "factsLineTruncated": true,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 30,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [],
+    "toolbars": []
+  },
+  "tablet:/woods/units/controller/UsersController/routes": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 41
+    },
+    "factsLineTruncated": true,
+    "segs": [],
+    "legends": [],
+    "toolbars": []
+  },
+  "tablet:/woods/units/controller/UsersController/passage": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 49
+    },
+    "factsLineTruncated": true,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 32,
+        "gap": 0,
+        "maxSeamGap": 0
+      },
+      {
+        "cls": "seg",
+        "height": 30,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 2,
+        "hasNote": true,
+        "height": 65
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Container flow",
+        "labels": [
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          28,
+          28
+        ]
+      }
+    ]
+  },
+  "tablet:/woods/units/controller/UsersController/lifecycle": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 49
+    },
+    "factsLineTruncated": true,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 32,
+        "gap": 0,
+        "maxSeamGap": 0
+      },
+      {
+        "cls": "seg",
+        "height": 32,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 2,
+        "hasNote": true,
+        "height": 65
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Sequence",
+        "labels": [
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          28,
+          28
+        ]
+      }
+    ]
+  },
+  "tablet:/woods/landscape": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 38
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 32,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 1,
+        "hasNote": false,
+        "height": 33
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Structure diagram",
+        "labels": [
+          "Hide Ungrouped",
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          28,
+          28,
+          28
+        ]
+      }
+    ]
+  },
+  "tablet:/woods/landscape?group=package": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 38
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 32,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [],
+    "toolbars": []
+  },
+  "tablet:/woods/landscape/hotspots": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 38
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 58,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [],
+    "toolbars": [
+      {
+        "title": "Forward flow",
+        "labels": [
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          28,
+          28
+        ]
+      },
+      {
+        "title": "Where the code is",
+        "labels": [
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          28,
+          28
+        ]
+      }
+    ]
+  },
+  "tablet:/woods/landscape/domains": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 38
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg.dia-fit-seg",
+        "height": 28,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [],
+    "toolbars": [
+      {
+        "title": "Domain mindmap",
+        "labels": [
+          "Fit widthFull size",
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          28,
+          28,
+          28
+        ]
+      }
+    ]
+  },
+  "tablet:/woods/landscape/containers": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 38
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg.dia-fit-seg",
+        "height": 28,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 1,
+        "hasNote": false,
+        "height": 33
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Container diagram",
+        "labels": [
+          "Fit widthFull size",
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          28,
+          28,
+          28
+        ]
+      }
+    ]
+  },
+  "tablet:/woods/landscape/context": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 38
+    },
+    "factsLineTruncated": false,
+    "segs": [],
+    "legends": [
+      {
+        "bands": 1,
+        "hasNote": false,
+        "height": 56
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "System context diagram",
+        "labels": [
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          28,
+          28
+        ]
+      }
+    ]
+  },
+  "tablet:/woods/impact": {
+    "canonicalGutter": null,
+    "tabChrome": null,
+    "factsLineTruncated": false,
+    "segs": [],
+    "legends": [],
+    "toolbars": []
+  },
+  "tablet:/woods/impact?from=gen%3A1&to=now": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 38
+    },
+    "factsLineTruncated": false,
+    "segs": [],
+    "legends": [],
+    "toolbars": []
+  },
+  "tablet:/woods/trail?entry=UsersController%23create": {
+    "canonicalGutter": 16,
+    "tabChrome": null,
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 30,
+        "gap": 0,
+        "maxSeamGap": 0
+      },
+      {
+        "cls": "seg.dia-fit-seg",
+        "height": 28,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 1,
+        "hasNote": false,
+        "height": 33
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Lanes",
+        "labels": [
+          "Fit widthFull size",
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          28,
+          28,
+          28
+        ]
+      }
+    ]
+  },
+  "tablet:/woods/erd": {
+    "canonicalGutter": 16,
+    "tabChrome": null,
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 32,
+        "gap": 0,
+        "maxSeamGap": 0
+      },
+      {
+        "cls": "seg",
+        "height": 32,
+        "gap": 0,
+        "maxSeamGap": 0
+      },
+      {
+        "cls": "seg.dia-fit-seg",
+        "height": 28,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 1,
+        "hasNote": false,
+        "height": 56
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Ungrouped",
+        "labels": [
+          "‹ Previous group",
+          "Fit widthFull size",
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          28,
+          28,
+          28,
+          28
+        ]
+      }
+    ]
+  },
+  "tablet:/woods/search?q=User": {
+    "canonicalGutter": 16,
+    "tabChrome": null,
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 30,
+        "gap": 0,
+        "maxSeamGap": 0
+      },
+      {
+        "cls": "seg",
+        "height": 32,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [],
+    "toolbars": []
+  },
+  "tablet:/woods/history": {
+    "canonicalGutter": 16,
+    "tabChrome": null,
+    "factsLineTruncated": false,
+    "segs": [],
+    "legends": [],
+    "toolbars": []
+  },
+  "phone:/woods/": {
+    "canonicalGutter": null,
+    "tabChrome": null,
+    "factsLineTruncated": false,
+    "segs": [],
+    "legends": [],
+    "toolbars": []
+  },
+  "phone:/woods/units": {
+    "canonicalGutter": 16,
+    "tabChrome": null,
+    "factsLineTruncated": false,
+    "segs": [],
+    "legends": [],
+    "toolbars": []
+  },
+  "phone:/woods/units/model/User": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 44
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 40,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [],
+    "toolbars": []
+  },
+  "phone:/woods/units/model/User/graph": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 44
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg.dia-zoom",
+        "height": 40,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 2,
+        "hasNote": true,
+        "height": 156
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Connections",
+        "labels": [
+          "Open code: User",
+          "Edge list",
+          "Export ▾",
+          "Mermaid view"
+        ],
+        "heights": [
+          36,
+          36,
+          36,
+          36
+        ]
+      }
+    ]
+  },
+  "phone:/woods/units/model/User/history": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 44
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 40,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [],
+    "toolbars": []
+  },
+  "phone:/woods/units/model/User/schema": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 44
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg.dia-fit-seg",
+        "height": 36,
+        "gap": 0,
+        "maxSeamGap": 0
+      },
+      {
+        "cls": "seg.dia-fit-seg",
+        "height": 36,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 1,
+        "hasNote": false,
+        "height": 56
+      },
+      {
+        "bands": 1,
+        "hasNote": false,
+        "height": 57
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Entity relationship",
+        "labels": [
+          "Fit widthFull size",
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          36,
+          36,
+          36
+        ]
+      },
+      {
+        "title": "Class diagram",
+        "labels": [
+          "Fit widthFull size",
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          36,
+          36,
+          36
+        ]
+      }
+    ]
+  },
+  "phone:/woods/units/model/User/lifecycle": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 44
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 38,
+        "gap": 0,
+        "maxSeamGap": 0
+      },
+      {
+        "cls": "seg",
+        "height": 38,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 2,
+        "hasNote": true,
+        "height": 89
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Sequence",
+        "labels": [
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          36,
+          36
+        ]
+      }
+    ]
+  },
+  "phone:/woods/units/controller/UsersController": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 44
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 40,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [],
+    "toolbars": []
+  },
+  "phone:/woods/units/controller/UsersController/routes": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 44
+    },
+    "factsLineTruncated": false,
+    "segs": [],
+    "legends": [],
+    "toolbars": []
+  },
+  "phone:/woods/units/controller/UsersController/passage": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 44
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 74,
+        "gap": 0,
+        "maxSeamGap": 0
+      },
+      {
+        "cls": "seg",
+        "height": 42,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 2,
+        "hasNote": true,
+        "height": 89
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Container flow",
+        "labels": [
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          36,
+          36
+        ]
+      }
+    ]
+  },
+  "phone:/woods/units/controller/UsersController/lifecycle": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 44
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 74,
+        "gap": 0,
+        "maxSeamGap": 0
+      },
+      {
+        "cls": "seg",
+        "height": 38,
+        "gap": 0,
+        "maxSeamGap": 0
+      },
+      {
+        "cls": "seg.dia-fit-seg",
+        "height": 36,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 2,
+        "hasNote": true,
+        "height": 65
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Sequence",
+        "labels": [
+          "Fit widthFull size",
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          36,
+          36,
+          36
+        ]
+      }
+    ]
+  },
+  "phone:/woods/landscape": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 42
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 38,
+        "gap": 0,
+        "maxSeamGap": 0
+      },
+      {
+        "cls": "seg.dia-fit-seg",
+        "height": 36,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 1,
+        "hasNote": false,
+        "height": 80
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Structure diagram",
+        "labels": [
+          "Hide Ungrouped",
+          "Fit widthFull size",
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          36,
+          36,
+          36,
+          36
+        ]
+      }
+    ]
+  },
+  "phone:/woods/landscape?group=package": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 42
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 38,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [],
+    "toolbars": []
+  },
+  "phone:/woods/landscape/hotspots": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 42
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg.dia-fit-seg",
+        "height": 36,
+        "gap": 0,
+        "maxSeamGap": 0
+      },
+      {
+        "cls": "seg",
+        "height": 122,
+        "gap": 0,
+        "maxSeamGap": 0
+      },
+      {
+        "cls": "seg.dia-fit-seg",
+        "height": 36,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [],
+    "toolbars": [
+      {
+        "title": "Forward flow",
+        "labels": [
+          "Fit widthFull size",
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          36,
+          36,
+          36
+        ]
+      },
+      {
+        "title": "Where the code is",
+        "labels": [
+          "Fit widthFull size",
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          36,
+          36,
+          36
+        ]
+      }
+    ]
+  },
+  "phone:/woods/landscape/domains": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 42
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg.dia-fit-seg",
+        "height": 36,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [],
+    "toolbars": [
+      {
+        "title": "Domain mindmap",
+        "labels": [
+          "Fit widthFull size",
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          36,
+          36,
+          36
+        ]
+      }
+    ]
+  },
+  "phone:/woods/landscape/containers": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 42
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg.dia-fit-seg",
+        "height": 36,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 1,
+        "hasNote": false,
+        "height": 56
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Container diagram",
+        "labels": [
+          "Fit widthFull size",
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          36,
+          36,
+          36
+        ]
+      }
+    ]
+  },
+  "phone:/woods/landscape/context": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 42
+    },
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg.dia-fit-seg",
+        "height": 36,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 1,
+        "hasNote": false,
+        "height": 83
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "System context diagram",
+        "labels": [
+          "Fit widthFull size",
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          36,
+          36,
+          36
+        ]
+      }
+    ]
+  },
+  "phone:/woods/impact": {
+    "canonicalGutter": null,
+    "tabChrome": null,
+    "factsLineTruncated": false,
+    "segs": [],
+    "legends": [],
+    "toolbars": []
+  },
+  "phone:/woods/impact?from=gen%3A1&to=now": {
+    "canonicalGutter": 16,
+    "tabChrome": {
+      "barLeft": 0,
+      "barRight": 0,
+      "firstTabTextLeft": 16,
+      "height": 42
+    },
+    "factsLineTruncated": false,
+    "segs": [],
+    "legends": [],
+    "toolbars": []
+  },
+  "phone:/woods/trail?entry=UsersController%23create": {
+    "canonicalGutter": 16,
+    "tabChrome": null,
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 42,
+        "gap": 0,
+        "maxSeamGap": 0
+      },
+      {
+        "cls": "seg.dia-fit-seg",
+        "height": 36,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 1,
+        "hasNote": false,
+        "height": 56
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Lanes",
+        "labels": [
+          "Fit widthFull size",
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          36,
+          36,
+          36
+        ]
+      }
+    ]
+  },
+  "phone:/woods/erd": {
+    "canonicalGutter": 16,
+    "tabChrome": null,
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 38,
+        "gap": 0,
+        "maxSeamGap": 0
+      },
+      {
+        "cls": "seg",
+        "height": 38,
+        "gap": 0,
+        "maxSeamGap": 0
+      },
+      {
+        "cls": "seg.dia-fit-seg",
+        "height": 36,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [
+      {
+        "bands": 1,
+        "hasNote": false,
+        "height": 80
+      }
+    ],
+    "toolbars": [
+      {
+        "title": "Ungrouped",
+        "labels": [
+          "‹ Previous group",
+          "Fit widthFull size",
+          "Export ▾",
+          "Mermaid source"
+        ],
+        "heights": [
+          36,
+          36,
+          36,
+          36
+        ]
+      }
+    ]
+  },
+  "phone:/woods/search?q=User": {
+    "canonicalGutter": 16,
+    "tabChrome": null,
+    "factsLineTruncated": false,
+    "segs": [
+      {
+        "cls": "seg",
+        "height": 42,
+        "gap": 0,
+        "maxSeamGap": 0
+      },
+      {
+        "cls": "seg",
+        "height": 38,
+        "gap": 0,
+        "maxSeamGap": 0
+      }
+    ],
+    "legends": [],
+    "toolbars": []
+  },
+  "phone:/woods/history": {
+    "canonicalGutter": 16,
+    "tabChrome": null,
+    "factsLineTruncated": false,
+    "segs": [],
+    "legends": [],
+    "toolbars": []
+  }
+}

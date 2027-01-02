@@ -1,0 +1,229 @@
+{
+  "map_base_revision": "2a54b29284550eee07effde0576f4b4f6c83d26c",
+  "capture_code_revision": "Published Share head plus focused uncommitted touch-close correction; capture-time runtime hashes identify the exact bytes.",
+  "runtime_source_sha256": {
+    "app/assets/stylesheets/woods_map/map.css": "428bc13496826d2abcd9aba5cc35cd7c77e7b493f0f2b3f615cf8be62b042eb3",
+    "app/helpers/woods_map/share_helper.rb": "9a63bbaf204a3f789cf1cb6a1c96a4aa51384e7d970586deb5ac6c9537b48e2a",
+    "app/javascript/woods_map/controllers/copy_controller.js": "970f2ce0ddaf71fd75651580a499cc49bb561df5c4f492d255d8c5622072dbbe",
+    "app/javascript/woods_map/controllers/share_controller.js": "08656600c516712a13212ed9bb37ccb23679e054d6e9627eae896c4449cfed0b",
+    "app/views/woods_map/shared/_share.html.erb": "f1c2cc50bdc67713e3cfdf9678eb3af93be474a5191d8182349b0668a9c3ce65"
+  },
+  "producer_revision": "3e8454ce29e9ff8ce88dfbe57363f85139a0b2ec",
+  "producer_clean": true,
+  "testbed_revision": "97a1b394565020411be184ee972ef82627ecb9f8",
+  "testbed_adaptation": "Isolated Ruby/path overlay. Retired console settings reproduced at boot then removed only in disposable testbed initializer following producer migration. SQLite schema loaded, no seeds/providers. Mounted bundle excludes production:test; owning RSpec enables test dependencies.",
+  "loaded_runtime": {
+    "ruby": "ruby 3.4.10 (2026-06-30 revision 2b0b7728dc) +PRISM [x86_64-linux]",
+    "rails": "8.0.0",
+    "gems": {
+      "woods": {
+        "version": "2.2.2.alpha",
+        "path": "/opt/data/workspace/suite-transfer-20261211/woods-1194"
+      },
+      "woods-map": {
+        "version": "0.1.0",
+        "path": "/opt/data/workspace/woods-map-batch3-sharing"
+      },
+      "puma": {
+        "version": "8.2.0",
+        "path": "/opt/data/workspace/suite-transfer-20261211/ruby-bundle/ruby/3.4.0/gems/puma-8.2.0"
+      },
+      "sqlite3": {
+        "version": "2.1.0",
+        "path": "/opt/data/workspace/suite-transfer-20261211/ruby-bundle/ruby/3.4.0/gems/sqlite3-2.1.0"
+      }
+    },
+    "index_dir": "/opt/data/workspace/woods-map-batch3-sharing/tmp/batch3-sharing/mounted/testbed/apps/rails-8.0/tmp/woods",
+    "generation": 1,
+    "generation_facts": {
+      "generation": 1,
+      "extracted_at": "2026-12-16T21:02:18Z",
+      "git_branch": "unknown",
+      "git_sha": "97a1b394565020411be184ee972ef82627ecb9f8",
+      "rails_version": "8.0.0",
+      "ruby_version": "3.4.10",
+      "woods_version": "2.2.2.alpha"
+    }
+  },
+  "generation": {
+    "number": 1,
+    "token": "fc40c4cd21cb68b4",
+    "updated_at": "2026-12-16T21:02:18Z",
+    "reason": "full",
+    "payload": "payloads/gen-1"
+  },
+  "manifest_sha256": "68881a75799b7a8bc2a270b9ae4779527edc69c9b3848edaefdf92319aa5cd05",
+  "manifest_facts": {
+    "extracted_at": "2026-12-16T21:02:18Z",
+    "woods_version": "2.2.2.alpha",
+    "woods_revision": "3e8454ce29e9ff8ce88dfbe57363f85139a0b2ec",
+    "woods_revision_dirty": false,
+    "rails_version": "8.0.0",
+    "ruby_version": "3.4.10",
+    "total_units": 364,
+    "git_sha": "97a1b394565020411be184ee972ef82627ecb9f8",
+    "schema_sha": "a3a2151a7fef927c4eedb57dd490ad0278c5a9783a36b5f7f862d2349451ca30"
+  },
+  "served_assets_verified": [
+    {
+      "source": "vendor/fonts/inter/inter-latin-400-normal.woff2",
+      "sha256": "8909904ab6c872eb994093482a88a28eca2cd95912d7b6fecd72103b0dc07edc"
+    },
+    {
+      "source": "vendor/fonts/fira-code/FiraCode-Regular.woff2",
+      "sha256": "a6ce59520b90e15d7062ffef214f94c8add5a4085c0bbb1683602ef227a4d1fe"
+    },
+    {
+      "source": "app/assets/stylesheets/woods_map/fonts.css",
+      "sha256": "54a49278f9a91a31bbf0d1e1265b6397b2c2dc8098d75b9f74eb2e3024ef4ec1"
+    },
+    {
+      "source": "app/assets/stylesheets/woods_map/tokens.css",
+      "sha256": "6791c42aa31a64705b28aaf0659d5961a5c032c82fe1da48bab046f16547e5c1"
+    },
+    {
+      "source": "app/assets/stylesheets/woods_map/map.css",
+      "sha256": "428bc13496826d2abcd9aba5cc35cd7c77e7b493f0f2b3f615cf8be62b042eb3"
+    },
+    {
+      "source": "app/javascript/woods_map/application.js",
+      "sha256": "b477a12e75a782169152642f9afff20780fb224664fa322f36e0e651f6a9fa2d"
+    },
+    {
+      "source": "vendor/javascript/stimulus.js",
+      "sha256": "23deecdac6f36c08e8f39fbed6b27f60c850cacad3a34eb71194462b7b1647f3"
+    },
+    {
+      "source": "app/javascript/woods_map/controllers/cliff_controller.js",
+      "sha256": "052b06373aad0a85a62723fbe6f087deb1cc98818d96264a916f1d9671f60d82"
+    },
+    {
+      "source": "app/javascript/woods_map/controllers/tooltip_controller.js",
+      "sha256": "d11100964c4e03b0c5fc3a0d663db5225534136497e4b967843907b7309ccd1e"
+    },
+    {
+      "source": "app/javascript/woods_map/controllers/rows_controller.js",
+      "sha256": "3aaf1d6ee47dfc36f7b48af4080cf36d0637c6df09d9827f3459c663240afebf"
+    },
+    {
+      "source": "app/javascript/woods_map/controllers/tree_controller.js",
+      "sha256": "c7e7b49e1013ad9d6b7a0dc16c305b77e59dc6f4ef50b597827aa89b19c4cc99"
+    },
+    {
+      "source": "app/javascript/woods_map/controllers/sheet_controller.js",
+      "sha256": "72d3bca45aec36311491a8689e7d5862bfc7cd3fc71d6ba10511e33608a23076"
+    },
+    {
+      "source": "app/javascript/woods_map/controllers/copy_controller.js",
+      "sha256": "970f2ce0ddaf71fd75651580a499cc49bb561df5c4f492d255d8c5622072dbbe"
+    },
+    {
+      "source": "app/javascript/woods_map/controllers/share_controller.js",
+      "sha256": "08656600c516712a13212ed9bb37ccb23679e054d6e9627eae896c4449cfed0b"
+    },
+    {
+      "source": "app/javascript/woods_map/controllers/palette_controller.js",
+      "sha256": "dc0506868e1fd63efeb62c52cf601c9778ad963a86bd560adc2dd20c8d30854d"
+    },
+    {
+      "source": "app/javascript/woods_map/controllers/peek_controller.js",
+      "sha256": "9de32ed2c3de5980b84b8a525bcb1d96159e93aa219e9a3ea749eb1c8394f1ab"
+    },
+    {
+      "source": "app/javascript/woods_map/controllers/card_controller.js",
+      "sha256": "16fd267baeb35df051b1542cafca05fb65bde7e0c1bac293abd0f9982c8aeb91"
+    },
+    {
+      "source": "app/javascript/woods_map/controllers/trail_controller.js",
+      "sha256": "3500a73e648a86671bccdebc1b4773e44ebe3953f5d768be4902c47555814ec5"
+    },
+    {
+      "source": "app/javascript/woods_map/controllers/keys_controller.js",
+      "sha256": "189de359586ec436bb6ee46848b70c4bcb851c5658b6e0390187b40fa2932779"
+    },
+    {
+      "source": "app/javascript/woods_map/controllers/help_controller.js",
+      "sha256": "302f32ce9e604b3cb6bb5980bc737815a67dbe325cfda4bf5f7594915974f993"
+    },
+    {
+      "source": "app/javascript/woods_map/controllers/settings_controller.js",
+      "sha256": "024ebf31367ad2036789e474971d8d6ef1a7c55b0729d587b0ded96fab533360"
+    },
+    {
+      "source": "app/javascript/woods_map/controllers/display_controller.js",
+      "sha256": "b9d955c87ed6803076d847e42fe941f9b8b9a70b3443db09804196d99fa5dfbd"
+    },
+    {
+      "source": "app/javascript/woods_map/controllers/diagram_controller.js",
+      "sha256": "b73c994217fef3f7ad667e773ed7a6a29547d1b5fc632d2acce683a4ffba4bfb"
+    },
+    {
+      "source": "app/javascript/woods_map/controllers/graph_controller.js",
+      "sha256": "ed838f1cb8e244dacce72b15ab5d12ea2a50e5bd39fe28899e4e35822f9aaf36"
+    },
+    {
+      "source": "app/javascript/woods_map/controllers/disambiguation_controller.js",
+      "sha256": "b70e4c63b1a6e94c5916ae21a99be65600c3cbf30dd294e6457a558841c45412"
+    },
+    {
+      "source": "app/javascript/woods_map/controllers/guide_controller.js",
+      "sha256": "43531f3633e1adae41d020b2578f5cd3d2bcbae298e21ffc3fa210d06a4aba5e"
+    },
+    {
+      "source": "app/javascript/woods_map/controllers/pinboard_controller.js",
+      "sha256": "aef97a8abd6f2df95b59a308e725a9771ceed297be4c118d0dd1797f60b40f05"
+    },
+    {
+      "source": "app/javascript/woods_map/controllers/brush_controller.js",
+      "sha256": "444c8f840932f3ee59452bc3bff296aa82b90edfd5402696251481bb61cf5b6d"
+    },
+    {
+      "source": "app/javascript/woods_map/controllers/matrix_controller.js",
+      "sha256": "8f95717be737261e3921cabed0ff83f748686bf3ca4f8da1c3b9301023f94e8b"
+    },
+    {
+      "source": "app/javascript/woods_map/controllers/reveal_controller.js",
+      "sha256": "f1f96179c5058b64a3984773e82bdf962bf0d04fd99955f05f337bc317115eed"
+    },
+    {
+      "source": "vendor/fonts/inter/inter-latin-500-normal.woff2",
+      "sha256": "f3779f1efccc4bdcdf9c0a02ab95bf6bd092ed09c48c08cedc725889edd1d19f"
+    },
+    {
+      "source": "vendor/fonts/inter/inter-latin-700-normal.woff2",
+      "sha256": "6f56409fd3d64bb85f7d070bce20749db2d66b6d63cec586cc22d1c761be2491"
+    },
+    {
+      "source": "vendor/fonts/fira-code/FiraCode-Medium.woff2",
+      "sha256": "0e04bafb989ea46e840a581e49557b229662a00021493a5744c595d0882adf28"
+    },
+    {
+      "source": "vendor/fonts/fira-code/FiraCode-Bold.woff2",
+      "sha256": "d778c19803c672d294663e9283c7b752cc125ab266f0ddb8e53b039da92caf67"
+    },
+    {
+      "source": "vendor/javascript/pele.js",
+      "sha256": "d1ebc1889f3069d7759fe5db34c4ad4b4823285edbee2b537d0ef3d505a76d8d"
+    }
+  ],
+  "browser": "158.0.8127.107",
+  "axe_version": "4.14.1",
+  "touch_viewports": [
+    {
+      "width": 390,
+      "height": 900,
+      "touch_emulated": true
+    },
+    {
+      "width": 390,
+      "height": 280,
+      "touch_emulated": true
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "touch_emulated": false
+    }
+  ],
+  "touch_note": "Native Chromium touchscreen events with center-point hit-tests; deliberate clipboard denial instrumentation. Not a physical device study."
+}
