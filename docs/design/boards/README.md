@@ -33,6 +33,7 @@ what is not designed yet. Three groups:
 | [B8-Impact-Unknown](B8-Impact-Unknown.html) ([png](B8-Impact-Unknown.png)) | Impact, Unknown | unknowns, what each layer proves |
 | [B8-States](B8-States.html) ([png](B8-States.png)) | states | first run, drifted, stale, degraded, empty, guide unavailable, refused, status page |
 | [B8-Widths](B8-Widths.html) ([png](B8-Widths.png)) | responsiveness | the Changed page at 960, 640 and 390 from the same markup |
+| [B10-Request-Flow-Chamber](B10-Request-Flow-Chamber.html) ([png](B10-Request-Flow-Chamber.png)) | proposal: Request flow Gate Chamber | aligned 6-stop gate diagram, Before/After compare, 4 non-overlapping source card lanes, dark and light tokens |
 
 ## Foundations and components
 
