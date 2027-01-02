@@ -109,7 +109,15 @@ module GeneratedDiagrams # rubocop:disable Metrics/ModuleLength -- one catalogue
       end
     end
     events + [['flowchart', 'dynamic async', view.lifecycle(models.first, async_steps, 'update')]] +
-      changed_step_diagrams + passage_dynamic_diagrams(repository, view)
+      outcome_diagrams(view, models.first) + changed_step_diagrams + passage_dynamic_diagrams(repository, view)
+  end
+
+  def outcome_diagrams(view, model)
+    steps = %w[after_commit after_rollback].each_with_index.map do |type, i|
+      WoodsMap::Lifecycle::Step.new(n: i + 1, type: type, filter: 'report', conditions: {}, side_effects: {})
+    end
+    [['flowchart', 'dynamic outcomes', view.lifecycle(model, steps, 'destroy')],
+     ['swimlane', 'lanes outcomes', WoodsMap::LifecycleChart.new(steps, 'Post destroy').lanes]]
   end
 
   # ?since= marks a moved step with `class sN chg` in both node views (E-8).
