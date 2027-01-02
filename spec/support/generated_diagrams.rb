@@ -14,7 +14,8 @@ module GeneratedDiagrams # rubocop:disable Metrics/ModuleLength -- one catalogue
     erds = [FIXTURE_INDEX, WoodsMap::LargeSchemaIndex.path].each_with_index.flat_map do |dir, i|
       WoodsMap::Repository.open(dir) { |repository| erd_diagrams(repository, i.zero? ? 'fixture' : '300') }
     end
-    unit_diagrams + landscape_diagrams + history_diagrams + erds + trail_diagrams + transition_callback_diagrams
+    unit_diagrams + landscape_diagrams + history_diagrams + erds + trail_diagrams + transition_callback_diagrams +
+      [typed_impact_diagram]
   end
 
   # The Trail's lanes for each kind of entry, and the pinned graph and ERD,
@@ -209,6 +210,17 @@ module GeneratedDiagrams # rubocop:disable Metrics/ModuleLength -- one catalogue
   def transition_callback_diagrams
     unit = StateMachineIndex.instance_method(:machine_unit).bind_call(self, true)
     [['state', 'state with transition callbacks', WoodsMap::StateMachineView.new(unit).mermaid]]
+  end
+
+  def typed_impact_diagram
+    sources = [%w[reports model], %w[reports factory], %w[Admin::User model], %w[Admin__User model],
+               %w[wm_1 model], %w[class model], %w[end model], ['A"B', 'model']]
+    edges = sources.map { |name, type| { 'source' => name, 'source_type' => type, 'via' => 'uses' } }
+    edges << { 'source' => 'Legacy', 'via' => 'uses' }
+    graph = { 'nodes' => { 'Focus' => { 'type' => 'model' }, 'Legacy' => { 'type' => 'model' } },
+              'reverse_via' => { 'Focus' => edges } }
+    repo = instance_double(WoodsMap::Repository, graph: graph, graph_analysis: {})
+    ['flowchart', 'impact typed identifiers', WoodsMap::BlastRadius.new(repo, focus: 'Focus').mermaid]
   end
 
   def graph_diagrams(repository, unit)

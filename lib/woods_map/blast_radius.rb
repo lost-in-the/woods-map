@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'set'
+require_relative 'blast_mermaid'
 
 module WoodsMap
   # The blast radius of a focus set (E-9, pre-change mode): the units the
@@ -151,12 +152,7 @@ module WoodsMap
 
     # @return [String] a flowchart of the paths, focus to affected, with the mechanism on each edge
     def mermaid
-      lines = ['flowchart LR']
-      involved.uniq.each { |id| lines << "  #{node_id(id)}[\"#{id}\"]" }
-      affected.each { |a| lines << "  #{node_id(a.from)} -- #{a.via} --> #{node_id(a.identifier)}" }
-      lines << '  classDef focus stroke-width:3px' if focus.any?
-      focus.each { |id| lines << "  class #{node_id(id)} focus" }
-      lines.join("\n")
+      BlastMermaid.new(focus.map { |id| [id, type_of(id)] }, affected, @graph, reached).render
     end
 
     private
@@ -221,10 +217,6 @@ module WoodsMap
       return false if @via && (affected.vias & @via).empty?
 
       HIDDEN.fetch(@show, []).exclude?(affected.type)
-    end
-
-    def node_id(identifier)
-      identifier.gsub(/[^A-Za-z0-9_]/, '_')
     end
   end
 end
