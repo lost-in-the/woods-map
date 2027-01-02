@@ -5,7 +5,7 @@ RSpec.describe WoodsMap::HoverCard do
     { 'nodes' => {}, 'pagerank' => { 'A' => 0.5, 'B' => 0.2, 'C' => 0.2, 'D' => 0.1, 'Odd' => 'x' } }
   end
   let(:repository) do
-    repo = instance_double(WoodsMap::Repository, graph: graph)
+    repo = instance_double(WoodsMap::Repository, graph: graph, graph_pagerank: graph['pagerank'])
     allow(repo).to receive(:graph_node) do |identifier, type: nil|
       { 'type' => type, 'file_path' => "app/#{identifier}.rb", 'commit_count' => 3 } unless identifier == 'Gone'
     end

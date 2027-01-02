@@ -29,10 +29,16 @@ module ActionFactsFixture
                                                        flows_state: :absent,
                                                        generation_key: ['action facts fixture', graph.object_id],
                                                        units_with: nil)
+    stub_action_repository(repository, graph, units)
+    repository
+  end
+
+  def stub_action_repository(repository, graph, units)
+    allow(repository).to receive(:type_index) { |type| Array(graph.dig('type_index', type.to_s)) }
+    allow(repository).to receive(:reverse_edges_to) { |id| Array(graph.dig('reverse_via', id.to_s)) }
     allow(repository).to receive(:unit) do |identifier, type: nil|
       units.find { |unit| unit['identifier'] == identifier && (!type || unit['type'] == type) }
     end
-    repository
   end
 
   def action_reverse_edges(graph, nodes, edges)

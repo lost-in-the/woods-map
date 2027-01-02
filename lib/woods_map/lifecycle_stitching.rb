@@ -66,7 +66,7 @@ module WoodsMap
     end
 
     def graph_jobs(unit)
-      Array(@repository.graph.dig('edges', unit)).filter_map do |edge|
+      @repository.edges_from(unit).filter_map do |edge|
         target = edge['target'].to_s
         target if edge['via'] == 'job_enqueue' && @repository.graph_node(target, type: 'job')
       end.uniq
