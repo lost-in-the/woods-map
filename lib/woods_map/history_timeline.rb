@@ -164,16 +164,14 @@ module WoodsMap
     end
 
     def lookup(value)
-      type, identifier = if value.include?(':') && value.split(':',
-                                                               2).first.match?(/\A[a-z0-9_]+\z/)
-                           value.split(':',
-                                       2)
-                         else
-                           [nil,
-                            value]
-                         end
-      type ||= @repository.identifier_types(identifier).first
-      type && @repository.unit(identifier, type: type)
+      prefix, identifier = value.split(':', 2)
+      if identifier && prefix.match?(/\A[a-z0-9_]+\z/)
+        typed = @repository.unit(identifier, type: prefix)
+        return typed if typed
+      end
+
+      type = @repository.identifier_types(value).first
+      type && @repository.unit(value, type: type)
     end
 
     def event(row)
