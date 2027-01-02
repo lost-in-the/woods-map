@@ -4,6 +4,7 @@ require 'fileutils'
 require 'json'
 require 'securerandom'
 require 'time'
+require_relative '../generation_locks'
 
 module WoodsMap
   module Guide
@@ -34,8 +35,9 @@ module WoodsMap
       # Raised for an id that is not one this store issued.
       class InvalidId < ArgumentError; end
 
-      LOCK = Mutex.new
-      private_constant :LOCK
+      # Keep one lock per active session until the last waiter leaves.
+      SESSION_LOCKS = GenerationLocks.new
+      private_constant :SESSION_LOCKS
 
       # @return [String]
       attr_reader :id
@@ -52,12 +54,12 @@ module WoodsMap
         raise InvalidId, 'not a guide session id' unless id.is_a?(String) && id.match?(ID)
 
         @dir = Pathname.new(dir.to_s)
-        @id = id
+        @id = id.dup.freeze
       end
 
       # @return [Hash] the session record
       def data
-        LOCK.synchronize { read }
+        SESSION_LOCKS.synchronize(@id) { read }
       end
 
       # @return [Array<Hash>] the current conversation's turns
@@ -223,7 +225,7 @@ module WoodsMap
       end
 
       def change
-        LOCK.synchronize do
+        SESSION_LOCKS.synchronize(@id) do
           FileUtils.mkdir_p(@dir)
           File.open(@dir.join(".#{@id}.lock"), File::RDWR | File::CREAT, 0o600) do |lock|
             lock.flock(File::LOCK_EX)

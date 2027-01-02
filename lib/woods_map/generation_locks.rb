@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 module WoodsMap
-  # Serialize builds for the same cache key without blocking other generations.
-  # Waiters retain their place in the registry even if the builder raises.
+  # Serialize work for the same key without blocking unrelated keys.
+  # Waiters retain their place in the registry even if the block raises.
   class GenerationLocks
     Entry = Struct.new(:lock, :users)
     private_constant :Entry
@@ -12,8 +12,8 @@ module WoodsMap
       @entries = {}
     end
 
-    # @param key [Array] generation and lookup options
-    # @yield the cache recheck and build
+    # @param key [Array, String] generation and lookup options, or a session id
+    # @yield the work for this key
     # @return [Object] the result of the block
     def synchronize(key, &block)
       entry = @mutex.synchronize do
