@@ -4,7 +4,7 @@ module WoodsMap
   # Woods' quick source check, kept per index and generation for a short
   # while. The check reads and hashes source files, so running it on
   # every request costs each page that time for an answer that rarely
-  # changes within seconds. A source edit shows within {TTL} seconds; a new
+  # changes within seconds. Reuse each completed check for {TTL} seconds. A new
   # generation is a new key and is checked at once.
   module FreshnessCache
     # Seconds a freshness answer is reused.
@@ -62,11 +62,10 @@ module WoodsMap
         cached = fresh_entry(key)
         return cached if cached
 
-        now = Time.current
         report = yield
         @mutex.synchronize do
           @entries.delete(key)
-          @entries[key] = [now, report]
+          @entries[key] = [Time.current, report]
           @entries.shift while @entries.size > MAX_ENTRIES
         end
         report

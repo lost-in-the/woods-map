@@ -50,6 +50,39 @@ RSpec.describe WoodsMap::GenerationLocks do
       expect(WoodsMap::FreshnessCache.fetch(key) { { 'status' => 'fresh' } }).to eq('status' => 'fresh')
     end
 
+    def overlapping_checks
+      started, finish = Array.new(2) { Queue.new }
+      calls = 0
+      fetch = lambda do
+        WoodsMap::FreshnessCache.fetch(['slow']) do
+          calls += 1
+          started << true
+          finish.pop if calls == 1
+          { 'status' => 'fresh' }
+        end
+      end
+      first = Thread.new(&fetch)
+      Timeout.timeout(5) { started.pop }
+      waiter = Thread.new(&fetch)
+      Timeout.timeout(5) { Thread.pass until waiter.status == 'sleep' }
+      yield
+      finish << true
+      [first.value, waiter.value, calls]
+    ensure
+      finish << true
+      [first, waiter].compact.each(&:join)
+    end
+
+    it 'shares a slow scan with a waiter for a full TTL after publication' do
+      now = Time.current
+      allow(Time).to receive(:current) { now }
+      first, waiter, calls = overlapping_checks { now += WoodsMap::FreshnessCache::TTL + 1 }
+      expect(waiter).to equal(first)
+      expect(calls).to eq(1)
+      now += WoodsMap::FreshnessCache::TTL
+      expect(WoodsMap::FreshnessCache.fetch(['slow']) { first.dup }).not_to equal(first)
+    end
+
     it 'computes FreshnessCache.fetch once across concurrent threads for the same key' do
       calls = 0
       mu = Mutex.new
