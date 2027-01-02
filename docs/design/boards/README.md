@@ -33,6 +33,7 @@ what is not designed yet. Three groups:
 | [B8-Impact-Unknown](B8-Impact-Unknown.html) ([png](B8-Impact-Unknown.png)) | Impact, Unknown | unknowns, what each layer proves |
 | [B8-States](B8-States.html) ([png](B8-States.png)) | states | first run, drifted, stale, degraded, empty, guide unavailable, refused, status page |
 | [B8-Widths](B8-Widths.html) ([png](B8-Widths.png)) | responsiveness | the Changed page at 960, 640 and 390 from the same markup |
+| [B11-Trail-Cascade-Chamber](B11-Trail-Cascade-Chamber.html) ([png](B11-Trail-Cascade-Chamber.png)) | proposal: Trail Async Cascade Chamber | aligned 6-stop async fan-out simulator, queue depth bars with Before/After ticks, Static only epistemic strip, 4 non-overlapping card lanes |
 
 ## Foundations and components
 
